@@ -40,7 +40,7 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
             <ul className="divide-y divide-garis">
               {leads.map((l) => (
                 <li key={l.id}>
-                  <Link href={`/pembeli?lead=${l.id}`} scroll={false} aria-current={l.id === lead?.id ? "true" : undefined}
+                  <Link href={`/pembeli?lead=${l.id}#percakapan`} aria-current={l.id === lead?.id ? "true" : undefined}
                     className={`block px-3 py-2.5 ${l.id === lead?.id ? "bg-utama-muda" : "hover:bg-latar"}`}>
                     <div className="flex items-center gap-2">
                       <span className="flex-1 truncate text-sm font-semibold">{l.nama}</span>
@@ -60,7 +60,7 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
           )}
         </section>
 
-        <section className="kartu flex min-h-[60vh] flex-col" aria-label="Percakapan">
+        <section id="percakapan" className="kartu flex min-h-[60vh] scroll-mt-16 flex-col" aria-label="Percakapan">
           {!lead ? <Kosong>Pilih calon pembeli.</Kosong> : (
             <>
               <div className="flex flex-wrap items-center gap-2 border-b border-garis px-4 py-3">

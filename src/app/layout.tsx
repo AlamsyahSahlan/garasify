@@ -7,6 +7,7 @@ const jakarta = localFont({
   variable: "--font-jakarta",
   weight: "200 800",
   display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
