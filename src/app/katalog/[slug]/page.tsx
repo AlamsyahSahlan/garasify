@@ -38,7 +38,7 @@ export default async function HalamanKatalog({ params }: { params: Promise<{ slu
                 <li key={m.id}>
                   <Link href={`/katalog/${s.slug}/mobil/${m.id}`} className="kartu block overflow-hidden hover:border-utama">
                     <div className="aspect-[16/10] bg-netral">
-                      {gambar && /* eslint-disable-next-line @next/next/no-img-element */ <img src={urlMedia(gambar)} alt={`${m.merek} ${m.model} ${m.tahun}`} className="size-full object-cover" loading="lazy" />}
+                      {gambar && <img src={urlMedia(gambar)} alt={`${m.merek} ${m.model} ${m.tahun}`} className="size-full object-cover" loading="lazy" />}
                     </div>
                     <div className="p-3">
                       <div className="flex items-start gap-2">

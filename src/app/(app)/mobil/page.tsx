@@ -49,7 +49,7 @@ export default async function HalamanMobil({ searchParams }: { searchParams: Pro
                     <td>
                       <Link href={`/mobil/${c.id}`} className="flex items-center gap-3">
                         <span className="block h-11 w-16 shrink-0 overflow-hidden rounded-k border border-garis bg-netral">
-                          {gambar && /* eslint-disable-next-line @next/next/no-img-element */ <img src={urlMedia(gambar)} alt="" className="size-full object-cover" />}
+                          {gambar && <img src={urlMedia(gambar)} alt="" className="size-full object-cover" />}
                         </span>
                         <span>
                           <span className="block font-semibold">{c.merek} {c.model} {c.tahun}</span>

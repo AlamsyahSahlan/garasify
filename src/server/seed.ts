@@ -47,27 +47,27 @@ export const MOBIL_SEED: MobilSeed[] = [
   },
   {
     kunci: "innova", merek: "Toyota", model: "Kijang Innova", varian: "2.4 Venturer AT", tahun: 2021, transmisi: "otomatis", bahan_bakar: "Diesel",
-    warna: "Hitam", km: 56000, harga: 415_000_000, pajak: "2027-06-05", status: "dipesan", hariLalu: 9, foto: "/demo/photos/innova.jpg",
+    warna: "Putih", km: 56000, harga: 415_000_000, pajak: "2027-06-05", status: "dipesan", hariLalu: 9, foto: "/demo/photos/innova.jpg",
     kondisi: "Mesin diesel halus, kaki-kaki senyap", kelengkapan: "BPKB, STNK, buku servis",
   },
   {
     kunci: "hrv", merek: "Honda", model: "HR-V", varian: "1.5 E CVT", tahun: 2015, transmisi: "otomatis", bahan_bakar: "Bensin",
-    warna: "Putih", km: 92000, harga: 198_000_000, pajak: "2026-11-30", status: "tersedia", hariLalu: 16, foto: "/demo/photos/hrv.jpg",
+    warna: "Silver", km: 92000, harga: 198_000_000, pajak: "2026-11-30", status: "tersedia", hariLalu: 16, foto: "/demo/photos/hrv.jpg",
     kondisi: "Pajak perlu diperpanjang, kondisi mesin baik", kelengkapan: "BPKB, STNK",
   },
   {
     kunci: "xpander", merek: "Mitsubishi", model: "Xpander Cross", varian: "1.5 CVT", tahun: 2022, transmisi: "otomatis", bahan_bakar: "Bensin",
-    warna: "Oranye", km: 22000, harga: 268_000_000, pajak: "2027-09-12", status: "tersedia", hariLalu: 6, foto: "/demo/photos/xpander.jpg",
+    warna: "Putih", km: 22000, harga: 268_000_000, pajak: "2027-09-12", status: "tersedia", hariLalu: 6, foto: "/demo/photos/xpander.jpg",
     kondisi: "Tangan pertama, servis resmi", kelengkapan: "BPKB, STNK, buku servis, kunci cadangan",
   },
   {
     kunci: "fortuner", merek: "Toyota", model: "Fortuner", varian: "2.4 VRZ AT", tahun: 2017, transmisi: "otomatis", bahan_bakar: "Diesel",
-    warna: "Putih", km: 88000, harga: 365_000_000, pajak: "2027-02-28", status: "terjual", hariLalu: 20, foto: "/demo/photos/fortuner.jpg",
+    warna: "Abu-abu metalik", km: 88000, harga: 365_000_000, pajak: "2027-02-28", status: "terjual", hariLalu: 20, foto: "/demo/photos/fortuner.jpg",
     kondisi: "Mesin diesel terawat, interior kulit", kelengkapan: "BPKB, STNK, buku servis",
   },
   {
-    kunci: "ertiga", merek: "Suzuki", model: "Ertiga", varian: "GX MT", tahun: 2019, transmisi: "manual", bahan_bakar: "Bensin",
-    warna: "Abu-abu", km: 64000, harga: 165_000_000, pajak: "2027-04-18", status: "tersedia", hariLalu: 12, foto: "/demo/photos/ertiga.jpg",
+    kunci: "ertiga", merek: "Suzuki", model: "Ertiga", varian: "GX MT", tahun: 2017, transmisi: "manual", bahan_bakar: "Bensin",
+    warna: "Abu-abu tua", km: 64000, harga: 148_000_000, pajak: "2027-04-18", status: "tersedia", hariLalu: 12, foto: "/demo/photos/ertiga.jpg",
     kondisi: "Kabin lega, AC dingin", kelengkapan: "BPKB, STNK, kunci cadangan",
   },
 ];

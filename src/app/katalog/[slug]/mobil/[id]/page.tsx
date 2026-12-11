@@ -41,7 +41,6 @@ export default async function HalamanMobilKatalog({ params }: { params: Promise<
                 <source src={urlMedia(video.path_atau_isi)} type="video/mp4" />
               </video>
             ) : foto[0] ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
               <img src={urlMedia(foto[0].path)} alt={namaMobil(car)} className="aspect-video w-full bg-netral object-cover" />
             ) : <div className="aspect-video bg-netral" />}
           </div>

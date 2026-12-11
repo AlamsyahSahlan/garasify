@@ -150,7 +150,7 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
                   <li key={m.id} className="text-xs">
                     {m.jenis === "video"
                       ? <video src={urlMedia(m.path)} preload="metadata" muted controls playsInline className="aspect-video w-full rounded-k border border-garis bg-black object-cover" />
-                      : /* eslint-disable-next-line @next/next/no-img-element */ <img src={urlMedia(m.path)} alt={`Foto ${m.label}`} className="aspect-video w-full rounded-k border border-garis object-cover" />}
+                      : <img src={urlMedia(m.path)} alt={`Foto ${m.label}`} className="aspect-video w-full rounded-k border border-garis object-cover" />}
                     <p className="mt-1 font-semibold capitalize">{m.label}{m.durasi_detik ? ` · ${Math.round(m.durasi_detik)} detik` : ""}</p>
                   </li>
                 ))}
