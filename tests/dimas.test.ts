@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { kenaliNiat, periksaJawabanCopilot, PESAN_PERLU_PEMILIK, putuskanCadangan } from "@/agents/dimas";
 import { adaEmoji, lolosGayaFormal } from "@/agents/gaya";
+import { cariMobilDariTeks } from "@/server/repo";
 import type { Car, Showroom } from "@/lib/types";
 import { dariWita } from "@/lib/waktu";
 
@@ -68,6 +69,18 @@ describe("Dimas: mode cadangan", () => {
 
   it("mengenali beberapa niat sekaligus", () => {
     expect(kenaliNiat("Harganya berapa dan pajaknya hidup?")).toEqual(expect.arrayContaining(["harga", "pajak"]));
+  });
+
+  it("mengenali mobil dari nama model lengkap atau sebagian", () => {
+    const daftar = [
+      { ...car, id: 1, model: "Xpander Cross" },
+      { ...car, id: 2, model: "Kijang Innova" },
+      { ...car, id: 3, model: "MX-5" },
+    ] as Car[];
+    expect(cariMobilDariTeks("simulasi Xpander dp 30%", daftar)?.id).toBe(1);
+    expect(cariMobilDariTeks("Innova masih ada?", daftar)?.id).toBe(2);
+    expect(cariMobilDariTeks("harga mx5 berapa", daftar)?.id).toBe(3);
+    expect(cariMobilDariTeks("ada mobil keluarga?", daftar)).toBeUndefined();
   });
 });
 

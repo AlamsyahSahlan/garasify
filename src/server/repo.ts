@@ -4,7 +4,8 @@ import { getDb, sekarangIso, type Db } from "@/server/db";
 export function ambilShowroom(db: Db = getDb()): Showroom {
   const row = db.prepare("SELECT * FROM showroom ORDER BY id LIMIT 1").get() as Showroom | undefined;
   if (!row) throw new Error("Data showroom belum ada. Jalankan npm run seed.");
-  return row;
+  // Baris node:sqlite berprototipe null; salin agar aman dikirim ke Client Component.
+  return { ...row };
 }
 
 export function ambilMobil(id: number, db: Db = getDb()): Car | undefined {
@@ -102,11 +103,14 @@ export function progresJob(id: number, progres: number, keterangan: string, db: 
 }
 
 export function cariMobilDariTeks(teks: string, mobil: Car[]): Car | undefined {
-  const t = teks.toLowerCase();
   const normal = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-  const tNormal = normal(t);
-  return mobil.find((m) => {
+  const tNormal = normal(teks);
+  const kata = new Set(teks.toLowerCase().split(/[^a-z0-9-]+/).map(normal).filter(Boolean));
+  const penuh = mobil.find((m) => {
     const model = normal(m.model);
     return model.length >= 3 && tNormal.includes(model);
   });
+  if (penuh) return penuh;
+  // Cocokkan sebagian nama model, misalnya "Xpander" untuk "Xpander Cross" atau "Innova" untuk "Kijang Innova".
+  return mobil.find((m) => m.model.toLowerCase().split(/[\s]+/).map(normal).some((k) => k.length >= 4 && kata.has(k)));
 }

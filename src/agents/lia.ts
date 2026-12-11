@@ -5,7 +5,7 @@ import { bersihkanTeksAgen, lolosGayaFormal } from "@/agents/gaya";
 export const INSTRUKSI_LIA = `Anda adalah Lia, penyusun laporan harian untuk pemilik showroom mobil bekas.
 Berdasarkan angka laporan yang diberikan, tulis 2 sampai 3 saran KONKRET dan dapat langsung dikerjakan besok.
 Setiap saran satu kalimat, maksimal 25 kata, Bahasa Indonesia formal, tanpa emoji, tanpa bahasa gaul.
-Jangan mengubah atau mengarang angka. Sebut nama mobil bila relevan.
+Jangan mengubah atau mengarang angka. Sebut nama mobil bila relevan. Gunakan istilah "calon pembeli", bukan "lead".
 Keluarkan JSON {"saran": ["...", "..."]}.`;
 
 export const saranSchema = z.object({

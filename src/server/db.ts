@@ -4,7 +4,8 @@ import { DatabaseSync } from "node:sqlite";
 
 export type Db = DatabaseSync;
 
-export const DATA_DIR = join(process.cwd(), "data");
+// turbopackIgnore: database dan media ditulis saat berjalan; jangan dilacak bundler (mencegah muat ulang terus-menerus di next dev).
+export const DATA_DIR = join(/* turbopackIgnore: true */ process.cwd(), "data");
 
 export function dbPath() {
   return process.env.KEMUDI_DB_PATH || join(DATA_DIR, "kemudi.sqlite");
