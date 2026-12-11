@@ -1,0 +1,151 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const palsu = vi.hoisted(() => ({
+  teks: vi.fn<(instruksi: string, input: unknown) => Promise<string>>(),
+  json: vi.fn<(instruksi: string, input: unknown, schema: unknown) => Promise<unknown>>(),
+}));
+
+vi.mock("@/server/copilot", () => ({ copilotTeks: palsu.teks, copilotJson: palsu.json }));
+
+import { balasPesan, jalankanAksi } from "@/agents/percakapan";
+import { jalankanLia, jalankanSinta } from "@/agents/tugas";
+import { DISCLAIMER_FAJAR } from "@/agents/fajar";
+import { lolosGayaFormal } from "@/agents/gaya";
+import type { AgentActivity, Lead, Message, Tombol } from "@/lib/types";
+import { bukaDb, sekarangIso, setDb, type Db } from "@/server/db";
+import { isiDataContoh } from "@/server/seed";
+import { simpanPesanMasuk } from "@/server/repo";
+
+let db: Db;
+let carId: number;
+let leadId: number;
+
+function pesanKeluar(): Message[] {
+  return db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'keluar' ORDER BY id").all(leadId) as Message[];
+}
+const terakhir = () => pesanKeluar().at(-1)!;
+const tombol = (m: Message) => (m.tombol_json ? (JSON.parse(m.tombol_json) as Tombol[]) : []);
+const lead = () => db.prepare("SELECT * FROM leads WHERE id = ?").get(leadId) as Lead;
+
+beforeEach(async () => {
+  db = bukaDb(":memory:");
+  setDb(db);
+  await isiDataContoh(db, { tanpaVideo: true });
+  carId = (db.prepare("SELECT id FROM cars WHERE model = 'Xpander Cross'").get() as { id: number }).id;
+  db.prepare("INSERT INTO ad_assets(car_id, jenis, path_atau_isi, status, dibuat_pada) VALUES (?, 'video_tegak', 'media/iklan/9/1-tegak.mp4', 'disetujui', ?)").run(carId, sekarangIso());
+  leadId = Number(db.prepare("INSERT INTO leads(nama, car_id_diminati, sumber, status, dibuat_pada) VALUES ('Budi', ?, 'katalog', 'baru', ?)").run(carId, sekarangIso()).lastInsertRowid);
+  palsu.teks.mockReset().mockRejectedValue(new Error("Copilot mati"));
+  palsu.json.mockReset().mockRejectedValue(new Error("Copilot mati"));
+});
+afterEach(() => { setDb(undefined); db.close(); });
+
+describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
+  it("Dimas → Fajar → Sinta → jadwal → Lia", async () => {
+    simpanPesanMasuk(leadId, "Apakah mobil ini masih tersedia?", db);
+    await balasPesan(leadId, db);
+    const jawab = terakhir();
+    expect(jawab.pengirim).toBe("dimas");
+    expect(jawab.isi).toMatch(/Mitsubishi Xpander Cross 2022 masih tersedia dengan harga Rp 268\.000\.000/);
+    expect(lolosGayaFormal(jawab.isi)).toBe(true);
+    expect(jawab.lampiran_path).toBe("media/iklan/9/1-tegak.mp4");
+    expect(jawab.status_kirim).toBe("terkirim");
+    expect(tombol(jawab).map((t) => t.teks)).toEqual(["Simulasi kredit", "Jadwalkan kunjungan"]);
+    expect(lead().status).toBe("tertarik");
+    const aktivitas = db.prepare("SELECT * FROM agent_activity WHERE agen = 'dimas' ORDER BY id DESC LIMIT 1").get() as AgentActivity;
+    expect(aktivitas.mode).toBe("cadangan");
+
+    await jalankanAksi(leadId, `k:${carId}`, db);
+    expect(terakhir().pengirim).toBe("fajar");
+    expect(tombol(terakhir()).map((t) => t.data)).toEqual([`dp:${carId}:20`, `dp:${carId}:30`]);
+
+    await jalankanAksi(leadId, `dp:${carId}:20`, db);
+    const simulasi = terakhir();
+    expect(simulasi.isi).toContain("```");
+    expect(simulasi.isi).toContain("5 tahun");
+    expect(simulasi.isi.endsWith(DISCLAIMER_FAJAR)).toBe(true);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM credit_simulations WHERE lead_id = ?").get(leadId)).toEqual({ n: 5 });
+
+    const hasilSinta = jalankanSinta({ paksa: true }, db);
+    expect(hasilSinta.pengingat).toBeGreaterThanOrEqual(1);
+    const pengingat = terakhir();
+    expect(pengingat.pengirim).toBe("sinta");
+    const slot = tombol(pengingat);
+    expect(slot).toHaveLength(3);
+    expect(slot[2].teks).toBe("Pilih waktu lain");
+
+    await jalankanAksi(leadId, slot[0].data, db);
+    expect(lead().status).toBe("dijadwalkan");
+    expect(db.prepare("SELECT COUNT(*) AS n FROM appointments WHERE lead_id = ? AND status = 'terjadwal'").get(leadId)).toEqual({ n: 1 });
+    expect(terakhir().isi).toMatch(/telah kami jadwalkan/);
+
+    const laporan = await jalankanLia({}, db);
+    expect(laporan.mode).toBe("cadangan");
+    expect(laporan.data.chat_masuk).toBeGreaterThanOrEqual(1);
+    expect(laporan.data.lead_serius).toBeGreaterThanOrEqual(1);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM daily_reports WHERE id = ?").get(laporan.laporanId)).toEqual({ n: 1 });
+  });
+
+  it("menolak potongan harga tanpa memanggil Copilot", async () => {
+    simpanPesanMasuk(leadId, "Bisa nego harganya?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toMatch(/tidak dapat memberikan potongan harga/);
+    expect(palsu.teks).not.toHaveBeenCalled();
+  });
+
+  it("pertanyaan di luar data → perlu pemilik dan pemberitahuan pemilik diantre", async () => {
+    simpanPesanMasuk(leadId, "Apakah bisa tukar tambah dengan motor?", db);
+    await balasPesan(leadId, db);
+    expect(lead().perlu_pemilik).toBe(1);
+    expect(terakhir().isi).toBe("Baik, Bapak/Ibu. Pertanyaan ini akan dijawab langsung oleh pemilik showroom.");
+    expect(db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE jenis = 'kirim_pemilik'").get()).toEqual({ n: 1 });
+  });
+
+  it("membatasi 20 pesan per 10 menit dan membalas sekali dengan sopan", async () => {
+    for (let i = 0; i < 21; i++) simpanPesanMasuk(leadId, `halo ${i}`, db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toMatch(/terlalu banyak/);
+    simpanPesanMasuk(leadId, "halo lagi", db);
+    const jumlah = pesanKeluar().length;
+    await balasPesan(leadId, db);
+    expect(pesanKeluar()).toHaveLength(jumlah);
+  });
+
+  it("tidak membalas otomatis saat diambil alih pemilik", async () => {
+    db.prepare("UPDATE leads SET agen_aktif = 'pemilik' WHERE id = ?").run(leadId);
+    simpanPesanMasuk(leadId, "Masih ada?", db);
+    await balasPesan(leadId, db);
+    expect(pesanKeluar()).toHaveLength(0);
+  });
+});
+
+describe("Dimas dengan Copilot (dipalsukan)", () => {
+  it("memakai jawaban Copilot yang lolos pemeriksaan, emoji dibuang", async () => {
+    palsu.teks.mockResolvedValue("Selamat malam, Bapak. 🚗 Mobil tersebut masih tersedia dengan harga Rp 268.000.000.");
+    simpanPesanMasuk(leadId, "Masih tersedia?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toBe("Selamat malam, Bapak. Mobil tersebut masih tersedia dengan harga Rp 268.000.000.");
+    const a = db.prepare("SELECT * FROM agent_activity WHERE agen = 'dimas' ORDER BY id DESC LIMIT 1").get() as AgentActivity;
+    expect(a.mode).toBe("copilot");
+  });
+
+  it("jawaban Copilot dengan harga karangan diganti templat cadangan", async () => {
+    palsu.teks.mockResolvedValue("Selamat malam, Bapak. Harganya Rp 250.000.000 saja.");
+    simpanPesanMasuk(leadId, "Harganya berapa?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toContain("Rp 268.000.000");
+  });
+
+  it("Copilot menjawab PERLU_PEMILIK", async () => {
+    palsu.teks.mockResolvedValue("PERLU_PEMILIK");
+    simpanPesanMasuk(leadId, "Apakah servisnya selalu di bengkel resmi?", db);
+    await balasPesan(leadId, db);
+    expect(lead().perlu_pemilik).toBe(1);
+  });
+
+  it("Lia memakai saran Copilot bila valid", async () => {
+    palsu.json.mockResolvedValue({ saran: ["Unggah video baru Honda HR-V 2015 karena belum ditanyakan selama 7 hari.", "Konfirmasi kunjungan besok melalui telepon pada pagi hari."] });
+    const hasil = await jalankanLia({}, db);
+    expect(hasil.mode).toBe("copilot");
+    expect(hasil.saran).toHaveLength(2);
+  });
+});

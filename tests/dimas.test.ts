@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import { kenaliNiat, periksaJawabanCopilot, PESAN_PERLU_PEMILIK, putuskanCadangan } from "@/agents/dimas";
+import { adaEmoji, lolosGayaFormal } from "@/agents/gaya";
+import type { Car, Showroom } from "@/lib/types";
+import { dariWita } from "@/lib/waktu";
+
+const showroom = { nama: "Jaya Motor", alamat: "Jalan Perintis Kemerdekaan", kota: "Makassar", jam_buka: "08.00–17.00 WITA" } as Showroom;
+const car = {
+  id: 3, merek: "Mitsubishi", model: "Xpander", varian: "Ultimate", tahun: 2019, transmisi: "otomatis", bahan_bakar: "Bensin", warna: "Putih",
+  jarak_tempuh_km: 45000, harga: 195_000_000, pajak_berlaku_sampai: "2027-08-01", status: "tersedia",
+} as Car;
+const malam = dariWita(2026, 12, 12, 19);
+
+function semuaTeks(k: ReturnType<typeof putuskanCadangan>) {
+  return "pesan" in k ? k.pesan : "";
+}
+
+describe("Dimas: mode cadangan", () => {
+  it("menolak permintaan potongan harga dan mengarahkan ke pemilik saat berkunjung", () => {
+    for (const teks of ["Bisa nego?", "Ada diskon tidak?", "harga pas berapa", "Bisa kurang sedikit?"]) {
+      const k = putuskanCadangan(teks, { car, showroom, waktu: malam });
+      expect(k.jenis).toBe("tolak_nego");
+      expect(semuaTeks(k)).toMatch(/tidak dapat memberikan potongan harga/);
+      expect(semuaTeks(k)).toMatch(/pemilik showroom/);
+    }
+  });
+
+  it("pertanyaan kredit, cicilan, DP, uang muka, leasing diteruskan ke Fajar", () => {
+    for (const teks of ["Bisa kredit?", "cicilannya berapa per bulan", "DP minimal berapa?", "uang muka 30 juta", "lewat leasing apa?"]) {
+      expect(putuskanCadangan(teks, { car, showroom, waktu: malam }).jenis).toBe("ke_fajar");
+    }
+  });
+
+  it("ingin datang atau melihat langsung diteruskan ke Sinta", () => {
+    for (const teks of ["Saya mau datang besok", "Bisa lihat langsung?", "boleh test drive?"]) {
+      expect(putuskanCadangan(teks, { car, showroom, waktu: malam }).jenis).toBe("ke_sinta");
+    }
+  });
+
+  it("menjawab ketersediaan dari data mobil, formal, maksimal 3 kalimat", () => {
+    const k = putuskanCadangan("Apakah mobil ini masih tersedia?", { car, showroom, waktu: malam });
+    expect(k.jenis).toBe("jawab");
+    const teks = semuaTeks(k);
+    expect(teks).toBe("Selamat malam, Bapak/Ibu. Mitsubishi Xpander 2019 masih tersedia dengan harga Rp 195.000.000. Jarak tempuhnya 45.000 kilometer dan pajak berlaku hingga Agustus 2027.");
+    expect(teks.split(/(?<=\.)\s+/)).toHaveLength(3);
+  });
+
+  it("pertanyaan di luar data menandai perlu pemilik", () => {
+    const k = putuskanCadangan("Apakah mobil ini pernah banjir dan bisa tukar tambah?", { car, showroom, waktu: malam });
+    expect(k.jenis).toBe("pemilik");
+    expect(semuaTeks(k)).toBe(PESAN_PERLU_PEMILIK);
+  });
+
+  it("tanpa mobil yang jelas meminta pembeli memilih mobil", () => {
+    expect(putuskanCadangan("harganya berapa?", { showroom, waktu: malam }).jenis).toBe("pilih_mobil");
+  });
+
+  it("semua templat formal, memakai Bapak/Ibu, tanpa emoji dan tanpa bahasa gaul", () => {
+    const pertanyaan = ["masih ada?", "harganya?", "km berapa", "pajak sampai kapan", "lokasinya di mana", "halo", "bisa nego", "apakah ada garansi mesin?"];
+    for (const p of pertanyaan) {
+      const teks = semuaTeks(putuskanCadangan(p, { car, showroom, waktu: malam }));
+      if (!teks) continue;
+      expect(lolosGayaFormal(teks), p).toBe(true);
+      expect(adaEmoji(teks)).toBe(false);
+      expect(teks).toMatch(/Bapak\/Ibu/);
+    }
+  });
+
+  it("mengenali beberapa niat sekaligus", () => {
+    expect(kenaliNiat("Harganya berapa dan pajaknya hidup?")).toEqual(expect.arrayContaining(["harga", "pajak"]));
+  });
+});
+
+describe("Dimas: pemeriksaan jawaban Copilot", () => {
+  it("menerima jawaban formal yang sesuai data", () => {
+    const hasil = periksaJawabanCopilot("Selamat malam, Bapak. Mobil tersebut masih tersedia dengan harga Rp 195.000.000.", car);
+    expect(hasil.ok).toBe(true);
+  });
+
+  it("menghapus emoji, membatasi 3 kalimat", () => {
+    const hasil = periksaJawabanCopilot("Selamat malam, Bapak. 🚗 Mobil masih tersedia. Jarak tempuh 45.000 kilometer. Warnanya putih. Pajak berlaku.", car);
+    expect(hasil.ok && hasil.pesan).toBe("Selamat malam, Bapak. Mobil masih tersedia. Jarak tempuh 45.000 kilometer.");
+  });
+
+  it("menolak bahasa gaul, harga karangan, dan janji diskon", () => {
+    expect(periksaJawabanCopilot("Masih ada gan, harga nego.", car).ok).toBe(false);
+    expect(periksaJawabanCopilot("Harganya Rp 180.000.000 saja, Bapak.", car).ok).toBe(false);
+    expect(periksaJawabanCopilot("Ada diskon 5 juta untuk Bapak.", car).ok).toBe(false);
+  });
+
+  it("PERLU_PEMILIK diteruskan ke pemilik", () => {
+    expect(periksaJawabanCopilot("PERLU_PEMILIK", car)).toEqual({ ok: false, perluPemilik: true });
+  });
+});

@@ -1,0 +1,52 @@
+{
+  "name": "kemudi",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "demo": "tsx scripts/siapkan.ts && concurrently -k -n web,agen -c green,blue \"next dev -p 3000\" \"tsx scripts/worker.ts\"",
+    "dev": "next dev -p 3000",
+    "worker": "tsx scripts/worker.ts",
+    "seed": "tsx scripts/seed.ts",
+    "demo:reset": "tsx scripts/seed.ts --reset",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "test": "vitest run",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@github/copilot-sdk": "1.0.22",
+    "concurrently": "^10.1.0",
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0",
+    "grammy": "^1.48.0",
+    "lucide-react": "^1.57.0",
+    "next": "16.4.6",
+    "qrcode": "^1.5.4",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1",
+    "tsx": "^4.23.15",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.0.4"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "ffmpeg-static@5.3.0": true,
+    "koffi@3.2.1": true
+  }
+}

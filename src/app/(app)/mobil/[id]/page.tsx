@@ -1,0 +1,164 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Download, ExternalLink } from "lucide-react";
+import { aksiBuatUlangVideo, aksiSetujuiAset, aksiStatusMobil } from "@/app/aksi";
+import { Penyegar } from "@/components/penyegar";
+import { TombolKirim } from "@/components/tombol-kirim";
+import { TombolSalin } from "@/components/tombol-salin";
+import { JudulHalaman, Kosong, Lencana } from "@/components/ui";
+import { LABEL_STATUS_MOBIL } from "@/lib/agen";
+import { formatAngka, formatRupiah, LABEL_TRANSMISI, namaMobil } from "@/lib/format";
+import { urlMedia } from "@/lib/media";
+import type { AdAsset } from "@/lib/types";
+import { formatBulanTahun, formatTanggalJam } from "@/lib/waktu";
+import { jobRaraAktif, jobRaraTerakhir } from "@/server/kueri";
+import { ambilMobil, ambilShowroom, asetIklan, mediaMobil } from "@/server/repo";
+
+const JUDUL_TEKS: Record<string, string> = { teks_olx: "OLX", teks_facebook: "Facebook Marketplace", teks_instagram: "Instagram", teks_telegram: "Telegram" };
+const NADA_STATUS = { disetujui: "utama", draf: "aksen", ditolak: "netral" } as const;
+const LABEL_STATUS_ASET = { disetujui: "Disetujui", draf: "Draf, menunggu persetujuan", ditolak: "Ditolak" };
+
+function TombolPersetujuan({ aset, paket = false }: { aset: AdAsset; paket?: boolean }) {
+  if (aset.status !== "draf") return null;
+  return (
+    <div className="flex gap-2">
+      <form action={aksiSetujuiAset}>
+        <input type="hidden" name="id" value={aset.id} /><input type="hidden" name="status" value="disetujui" />
+        {paket && <input type="hidden" name="paket" value="1" />}
+        <TombolKirim className="tombol tombol-utama">{paket ? "Setujui semua" : "Setujui"}</TombolKirim>
+      </form>
+      <form action={aksiSetujuiAset}>
+        <input type="hidden" name="id" value={aset.id} /><input type="hidden" name="status" value="ditolak" />
+        {paket && <input type="hidden" name="paket" value="1" />}
+        <TombolKirim className="tombol">Tolak</TombolKirim>
+      </form>
+    </div>
+  );
+}
+
+export default async function HalamanDetailMobil({ params }: { params: Promise<{ id: string }> }) {
+  await connection();
+  const { id } = await params;
+  const car = ambilMobil(Number(id));
+  if (!car) notFound();
+  const media = mediaMobil(car.id);
+  const aset = asetIklan(car.id);
+  const showroom = ambilShowroom();
+  const job = jobRaraAktif(car.id);
+  const terakhir = jobRaraTerakhir(car.id);
+  const terbaru = aset[0]?.dibuat_pada;
+  const paket = aset.filter((a) => a.dibuat_pada === terbaru);
+  const vTegak = paket.find((a) => a.jenis === "video_tegak");
+  const vDatar = paket.find((a) => a.jenis === "video_mendatar");
+  const teks = paket.filter((a) => a.jenis.startsWith("teks_"));
+  const adaDraf = paket.some((a) => a.status === "draf");
+
+  return (
+    <>
+      <Penyegar detik={job ? 3 : 8} />
+      <JudulHalaman judul={namaMobil(car)} keterangan={`${car.warna} · ${LABEL_TRANSMISI[car.transmisi]} · ${formatRupiah(car.harga)}`}
+        aksi={<>
+          <Link href={`/katalog/${showroom.slug}/mobil/${car.id}`} target="_blank" className="tombol"><ExternalLink size={15} aria-hidden="true" />Lihat di katalog</Link>
+          <form action={aksiBuatUlangVideo}><input type="hidden" name="car_id" value={car.id} /><TombolKirim className="tombol" disabled={!!job}>Buat ulang video</TombolKirim></form>
+        </>} />
+
+      {job && (
+        <section className="kartu mb-5 p-4" aria-live="polite">
+          <p className="text-sm font-semibold">Rara sedang bekerja: {job.keterangan ?? "Menunggu giliran di antrean"}</p>
+          <div className="mt-2 h-2 overflow-hidden rounded-k bg-netral"><div className="h-full bg-utama transition-all" style={{ width: `${job.progres}%` }} /></div>
+          <p className="mt-1 text-xs text-redup">{job.progres}% · video tegak dan mendatar dibuat berurutan</p>
+        </section>
+      )}
+      {!job && terakhir?.status === "gagal" && (
+        <p role="alert" className="mb-5 rounded-k border border-[#EBC7AE] bg-aksen-muda px-3 py-2 text-sm text-aksen">Pembuatan video terakhir gagal: {terakhir.error}</p>
+      )}
+
+      <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
+        <div className="space-y-5">
+          <section className="kartu" aria-labelledby="j-iklan">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-garis px-4 py-3">
+              <h2 id="j-iklan" className="judul-bagian">Iklan dari Rara {terbaru && <span className="normal-case tracking-normal">· {formatTanggalJam(terbaru)}</span>}</h2>
+              {adaDraf && vTegak && <TombolPersetujuan aset={vTegak} paket />}
+            </div>
+            {!vTegak && !vDatar ? <Kosong>{job ? "Video sedang dibuat." : "Belum ada video. Tekan \"Buat ulang video\"."}</Kosong> : (
+              <div className="grid gap-4 p-4 md:grid-cols-[minmax(0,240px)_1fr]">
+                {[vTegak, vDatar].map((v) => v && (
+                  <figure key={v.id} className="min-w-0">
+                    <video controls preload="metadata" playsInline poster={urlMedia(v.path_atau_isi.replace(/\.mp4$/, ".jpg"))}
+                      className={`w-full rounded-k border border-garis bg-black ${v.jenis === "video_tegak" ? "aspect-[9/16]" : "aspect-video"}`}>
+                      <source src={urlMedia(v.path_atau_isi)} type="video/mp4" />
+                    </video>
+                    <figcaption className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-semibold">{v.jenis === "video_tegak" ? "Tegak 1080×1920" : "Mendatar 1920×1080"}</span>
+                      <Lencana nada={NADA_STATUS[v.status]}>{LABEL_STATUS_ASET[v.status]}</Lencana>
+                      <a href={urlMedia(v.path_atau_isi)} download className="tombol ml-auto py-1"><Download size={14} aria-hidden="true" />Unduh</a>
+                    </figcaption>
+                    <div className="mt-2"><TombolPersetujuan aset={v} /></div>
+                  </figure>
+                ))}
+              </div>
+            )}
+          </section>
+          {teks.length > 0 && (
+            <section className="kartu" aria-labelledby="j-teks">
+              <h2 id="j-teks" className="judul-bagian border-b border-garis px-4 py-3">Teks iklan</h2>
+              <ul className="divide-y divide-garis">
+                {teks.map((t) => (
+                  <li key={t.id} className="p-4">
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-bold">{JUDUL_TEKS[t.jenis]}</h3>
+                      <Lencana nada={NADA_STATUS[t.status]}>{LABEL_STATUS_ASET[t.status]}</Lencana>
+                      <span className="ml-auto flex gap-2"><TombolSalin teks={t.path_atau_isi} /><TombolPersetujuan aset={t} /></span>
+                    </div>
+                    <p className="whitespace-pre-line text-sm text-redup">{t.path_atau_isi}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+        <div className="space-y-5">
+          <section className="kartu" aria-labelledby="j-data">
+            <h2 id="j-data" className="judul-bagian border-b border-garis px-4 py-3">Data mobil</h2>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 p-4 text-sm">
+              <dt className="text-samar">Merek/model</dt><dd>{car.merek} {car.model} {car.varian}</dd>
+              <dt className="text-samar">Tahun</dt><dd>{car.tahun}</dd>
+              <dt className="text-samar">Transmisi</dt><dd>{LABEL_TRANSMISI[car.transmisi]}</dd>
+              <dt className="text-samar">Bahan bakar</dt><dd>{car.bahan_bakar}</dd>
+              <dt className="text-samar">Warna</dt><dd>{car.warna}</dd>
+              <dt className="text-samar">Jarak tempuh</dt><dd>{formatAngka(car.jarak_tempuh_km)} km</dd>
+              <dt className="text-samar">Harga</dt><dd className="font-bold">{formatRupiah(car.harga)}</dd>
+              <dt className="text-samar">Pajak</dt><dd>{car.pajak_berlaku_sampai ? formatBulanTahun(car.pajak_berlaku_sampai) : "-"}</dd>
+              <dt className="text-samar">Kondisi</dt><dd>{car.kondisi ?? "-"}</dd>
+              <dt className="text-samar">Kelengkapan</dt><dd>{car.kelengkapan ?? "-"}</dd>
+            </dl>
+            <form action={aksiStatusMobil} className="flex gap-2 border-t border-garis p-4">
+              <input type="hidden" name="car_id" value={car.id} />
+              <label className="sr-only" htmlFor="status-mobil">Status</label>
+              <select id="status-mobil" name="status" defaultValue={car.status} className="masukan">
+                {Object.entries(LABEL_STATUS_MOBIL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+              <TombolKirim className="tombol">Ubah status</TombolKirim>
+            </form>
+          </section>
+          <section className="kartu" aria-labelledby="j-media">
+            <h2 id="j-media" className="judul-bagian border-b border-garis px-4 py-3">Klip dan foto asli ({media.length})</h2>
+            {media.length ? (
+              <ul className="grid grid-cols-2 gap-2 p-3">
+                {media.map((m) => (
+                  <li key={m.id} className="text-xs">
+                    {m.jenis === "video"
+                      ? <video src={urlMedia(m.path)} preload="metadata" muted controls playsInline className="aspect-video w-full rounded-k border border-garis bg-black object-cover" />
+                      : /* eslint-disable-next-line @next/next/no-img-element */ <img src={urlMedia(m.path)} alt={`Foto ${m.label}`} className="aspect-video w-full rounded-k border border-garis object-cover" />}
+                    <p className="mt-1 font-semibold capitalize">{m.label}{m.durasi_detik ? ` · ${Math.round(m.durasi_detik)} detik` : ""}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : <Kosong>Belum ada media.</Kosong>}
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}

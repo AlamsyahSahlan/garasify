@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import { type BahanKlip, pilihPotongan, rencanakanSegmen, tebakLabel, urutkanKlip, type Sampel } from "@/agents/rara-logika";
+import { teksLayarCadangan, teksRaraValid } from "@/agents/rara";
+import { parseAnalisis } from "@/server/video";
+import type { Car } from "@/lib/types";
+
+function sampel(durasi: number, kecerahan: (t: number) => number, adegan: (t: number) => number = () => 0.01): Sampel[] {
+  return Array.from({ length: durasi * 2 }, (_, i) => ({ t: i / 2, kecerahan: kecerahan(i / 2), adegan: adegan(i / 2) }));
+}
+
+describe("Rara: pemilihan dan urutan klip", () => {
+  it("tebak otomatis mengikuti urutan unggah", () => {
+    expect([0, 1, 2, 3, 4, 5, 6].map(tebakLabel)).toEqual(["depan", "samping", "interior", "dasbor", "mesin", "lainnya", "lainnya"]);
+  });
+
+  it("mengurutkan depan, samping, interior, dasbor, mesin, lainnya", () => {
+    const klip = [
+      { id: 1, label: "mesin" as const, urutan: 0 }, { id: 2, label: "depan" as const, urutan: 1 },
+      { id: 3, label: "lainnya" as const, urutan: 2 }, { id: 4, label: "interior" as const, urutan: 3 },
+      { id: 5, label: "samping" as const, urutan: 4 }, { id: 6, label: "dasbor" as const, urutan: 5 },
+    ];
+    expect(urutkanKlip(klip).map((k) => k.id)).toEqual([2, 5, 4, 6, 1, 3]);
+  });
+
+  it("memilih potongan paling terang dan menghindari detik awal/akhir", () => {
+    // Paling terang di detik 7-10, tetapi akhir klip (11-12) lebih terang lagi dan harus dihindari.
+    const s = sampel(12, (t) => (t >= 11 ? 250 : t >= 6 && t < 10 ? 180 : 60));
+    const p = pilihPotongan(s, 12, 4);
+    expect(p.mulai).toBeGreaterThanOrEqual(1);
+    expect(p.mulai + p.panjang).toBeLessThanOrEqual(11);
+    expect(p.mulai).toBe(6);
+  });
+
+  it("menghindari pergantian adegan/goyangan", () => {
+    const s = sampel(12, () => 150, (t) => (t >= 2 && t < 5 ? 0.6 : 0.01));
+    const p = pilihPotongan(s, 12, 4);
+    expect(p.mulai >= 5 || p.mulai + p.panjang <= 2).toBe(true);
+  });
+
+  it("merencanakan 20-30 detik total (dengan kartu penutup 3 detik) dalam urutan label", () => {
+    const bahan: BahanKlip[] = [
+      { id: 1, jenis: "video", label: "mesin", urutan: 0, durasi: 10, sampel: sampel(10, () => 120) },
+      { id: 2, jenis: "video", label: "depan", urutan: 1, durasi: 12, sampel: sampel(12, () => 120) },
+      { id: 3, jenis: "video", label: "interior", urutan: 2, durasi: 8, sampel: sampel(8, () => 120) },
+      { id: 4, jenis: "foto", label: "samping", urutan: 3, durasi: 0 },
+    ];
+    const seg = rencanakanSegmen(bahan);
+    expect(seg.map((s) => s.mediaId)).toEqual([2, 4, 3, 1]);
+    const total = seg.reduce((a, s) => a + s.panjang, 0) + 3;
+    expect(total).toBeGreaterThanOrEqual(20);
+    expect(total).toBeLessThanOrEqual(30);
+    for (const s of seg) {
+      expect(s.panjang).toBeGreaterThanOrEqual(3);
+      expect(s.panjang).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it("dengan satu klip panjang mengambil potongan kedua tanpa tumpang tindih", () => {
+    const seg = rencanakanSegmen([{ id: 9, jenis: "video", label: "depan", urutan: 0, durasi: 40, sampel: sampel(40, (t) => 100 + t) }]);
+    expect(seg.length).toBeGreaterThan(1);
+    const [a, b] = seg;
+    expect(a.mulai + a.panjang <= b.mulai || b.mulai + b.panjang <= a.mulai).toBe(true);
+  });
+
+  it("membaca keluaran analisis FFmpeg", () => {
+    const teks = "frame:0    pts:0       pts_time:0\nlavfi.signalstats.YAVG=88.5\nlavfi.scene_score=0.000\nframe:1    pts:1  pts_time:0.5\nlavfi.signalstats.YAVG=90\nlavfi.scene_score=0.42\n";
+    expect(parseAnalisis(teks)).toEqual([{ t: 0, kecerahan: 88.5, adegan: 0 }, { t: 0.5, kecerahan: 90, adegan: 0.42 }]);
+  });
+});
+
+describe("Rara: teks iklan", () => {
+  const car = { id: 1, merek: "Mitsubishi", model: "Xpander", tahun: 2019, transmisi: "otomatis", jarak_tempuh_km: 45000, harga: 195_000_000, pajak_berlaku_sampai: "2099-01-01" } as Car;
+
+  it("teks layar cadangan maksimal 6 kata", () => {
+    expect(teksLayarCadangan(car)).toEqual(["Xpander 2019 · Matic", "45.000 km · Pajak hidup", "Rp 195 juta"]);
+  });
+
+  it("menolak teks Copilot dengan emoji, harga lain, atau teks layar terlalu panjang", () => {
+    const baik = { teks_layar: ["Xpander 2019 · Matic", "45.000 km · Pajak hidup", "Rp 195 juta"], olx: "Dijual Mitsubishi Xpander 2019 harga Rp 195.000.000. Silakan berkunjung.", facebook: "Dijual Mitsubishi Xpander 2019, harga Rp 195.000.000.", instagram: "Mitsubishi Xpander 2019 tersedia di showroom kami.", telegram: "Xpander 2019, Rp 195.000.000." };
+    expect(teksRaraValid(baik, car)).not.toBeNull();
+    expect(teksRaraValid({ ...baik, olx: "Dijual murah gan 🚗 Rp 195.000.000 saja" }, car)).toBeNull();
+    expect(teksRaraValid({ ...baik, facebook: "Dijual Xpander 2019 harga Rp 175.000.000 untuk pembeli pertama." }, car)).toBeNull();
+    expect(teksRaraValid({ ...baik, teks_layar: ["Mitsubishi Xpander Ultimate 2019 putih matic istimewa", "a b", "c d"] }, car)).toBeNull();
+  });
+});

@@ -1,0 +1,147 @@
+import { statSync } from "node:fs";
+import { Bot, GrammyError, InlineKeyboard, InputFile, Keyboard } from "grammy";
+import type { Message, Tombol } from "@/lib/types";
+import { keHtmlTelegram, saringUpdate, type UpdateRingkas } from "@/lib/telegram-aturan";
+import { getSetting, setSetting, type Db } from "@/server/db";
+import { pathDisk } from "@/server/media";
+import { prosesMasukan } from "@/server/telegram-masuk";
+
+const tidur = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const BATAS_VIDEO = 50 * 1024 * 1024;
+
+/** Maksimal 2 kali coba ulang; menghormati retry_after dari Telegram. */
+export async function denganRetry<T>(fn: () => Promise<T>, tunggu: (ms: number) => Promise<unknown> = tidur): Promise<T> {
+  for (let percobaan = 0; ; percobaan++) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (percobaan >= 2) throw error;
+      if (error instanceof GrammyError) {
+        const retryAfter = error.parameters?.retry_after;
+        if (retryAfter) { await tunggu(retryAfter * 1000); continue; }
+        if (error.error_code < 500) throw error;
+      }
+      await tunggu(1000 * (percobaan + 1));
+    }
+  }
+}
+
+function keyboard(tombol: Tombol[] | null) {
+  if (!tombol?.length) return undefined;
+  const inline = tombol.filter((t) => !t.data.startsWith("__"));
+  if (inline.length) {
+    const kb = new InlineKeyboard();
+    inline.forEach((t, i) => { kb.text(t.teks.slice(0, 60), t.data); if (i < inline.length - 1) kb.row(); });
+    return kb;
+  }
+  if (tombol.some((t) => t.data === "__kontak")) return new Keyboard().requestContact("Bagikan nomor telepon").oneTime().resized();
+  return undefined;
+}
+
+export class PengelolaTelegram {
+  bot: Bot | null = null;
+  token: string | null = null;
+  siap = false;
+
+  constructor(private db: Db, private log: (pesan: string) => void) {}
+
+  /** Membaca token dari database; memulai ulang long polling bila token berubah (tanpa restart proses). */
+  async sinkron() {
+    const token = getSetting("telegram_bot_token", this.db);
+    if (token === this.token) return;
+    await this.berhenti();
+    this.token = token;
+    if (!token) {
+      setSetting("telegram_status", JSON.stringify({ ok: false, pesan: "Telegram belum tersambung. Tempel token bot di halaman Pengaturan." }), this.db);
+      return;
+    }
+    const bot = new Bot(token);
+    try {
+      await bot.init();
+    } catch (error) {
+      const pesan = error instanceof GrammyError && error.error_code === 401 ? "Token bot ditolak Telegram. Buat token baru di @BotFather." : "Tidak dapat menghubungi Telegram. Periksa koneksi internet.";
+      setSetting("telegram_status", JSON.stringify({ ok: false, pesan }), this.db);
+      this.log(`Telegram: ${pesan}`);
+      if (!(error instanceof GrammyError)) this.token = null; // coba lagi pada sinkron berikutnya
+      return;
+    }
+    setSetting("telegram_bot_username", bot.botInfo.username ?? null, this.db);
+    setSetting("telegram_bot_nama", bot.botInfo.first_name, this.db);
+    bot.on(["message", "callback_query"], async (ctx) => {
+      const masukan = saringUpdate(ctx.update as unknown as UpdateRingkas);
+      if (!masukan) return;
+      if (masukan.jenis === "tombol") await ctx.answerCallbackQuery().catch(() => undefined);
+      await prosesMasukan(masukan, this.db, (chatId, teks, tombol) => this.kirimTeks(chatId, teks, tombol ?? null).then(() => undefined));
+    });
+    bot.catch((err) => this.log(`Telegram: galat saat memproses pesan: ${err.message.slice(0, 200)}`));
+    this.bot = bot;
+    this.siap = true;
+    setSetting("telegram_status", JSON.stringify({ ok: true, pesan: `Tersambung sebagai @${bot.botInfo.username}` }), this.db);
+    this.log(`Telegram tersambung sebagai @${bot.botInfo.username} (long polling).`);
+    bot.start({ allowed_updates: ["message", "callback_query"], drop_pending_updates: false }).catch((error: unknown) => {
+      const pesan = error instanceof GrammyError && error.error_code === 409
+        ? "Bot sedang dipakai proses lain (konflik long polling). Hentikan proses lain lalu tunggu sebentar."
+        : `Long polling berhenti: ${error instanceof Error ? error.message.slice(0, 160) : "galat"}`;
+      setSetting("telegram_status", JSON.stringify({ ok: false, pesan }), this.db);
+      this.log(`Telegram: ${pesan}`);
+      this.siap = false;
+      this.bot = null;
+      this.token = null;
+    });
+  }
+
+  async berhenti() {
+    const bot = this.bot;
+    this.bot = null;
+    this.siap = false;
+    if (bot) await bot.stop().catch(() => undefined);
+  }
+
+  async kirimTeks(chatId: string, isi: string, tombol: Tombol[] | null) {
+    if (!this.bot) throw new Error("Bot belum tersambung.");
+    const bot = this.bot;
+    return denganRetry(() => bot.api.sendMessage(chatId, keHtmlTelegram(isi).slice(0, 4000) || ".", { parse_mode: "HTML", reply_markup: keyboard(tombol) }));
+  }
+
+  /** Mengirim satu pesan antrean: aksi mengetik, jeda 1–3 detik, lalu teks/video/lokasi. */
+  async kirimPesan(pesan: Message, chatId: string): Promise<string> {
+    if (!this.bot) throw new Error("Bot belum tersambung.");
+    const bot = this.bot;
+    const tombol = pesan.tombol_json ? (JSON.parse(pesan.tombol_json) as Tombol[]) : null;
+    const video = pesan.lampiran_path && !pesan.lampiran_path.startsWith("lokasi:") ? pesan.lampiran_path : null;
+    await bot.api.sendChatAction(chatId, video ? "upload_video" : "typing").catch(() => undefined);
+    await tidur(1000 + Math.floor(Math.random() * 2000));
+    if (video) {
+      const file = pathDisk(video);
+      const ukuran = statSync(file).size;
+      if (ukuran < BATAS_VIDEO) {
+        const caption = keHtmlTelegram(pesan.isi);
+        const muatCaption = caption.length <= 1000;
+        const simpanan = getSetting(`tg_file:${video}`, this.db);
+        const kirim = (sumber: string | InputFile) => bot.api.sendVideo(chatId, sumber, {
+          caption: muatCaption ? caption : undefined, parse_mode: "HTML", supports_streaming: true,
+          reply_markup: muatCaption ? keyboard(tombol) : undefined,
+        });
+        let hasil;
+        try {
+          hasil = await denganRetry(() => kirim(simpanan ?? new InputFile(file)));
+        } catch (error) {
+          if (!simpanan) throw error;
+          hasil = await denganRetry(() => kirim(new InputFile(file)));
+        }
+        if (hasil.video?.file_id) setSetting(`tg_file:${video}`, hasil.video.file_id, this.db);
+        if (!muatCaption) {
+          const teks = await this.kirimTeks(chatId, pesan.isi, tombol);
+          return String(teks.message_id);
+        }
+        return String(hasil.message_id);
+      }
+    }
+    const hasil = await this.kirimTeks(chatId, pesan.isi, tombol);
+    if (pesan.lampiran_path?.startsWith("lokasi:")) {
+      const [lat, lng] = pesan.lampiran_path.slice(7).split(",").map(Number);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) await denganRetry(() => bot.api.sendLocation(chatId, lat, lng)).catch(() => undefined);
+    }
+    return String(hasil.message_id);
+  }
+}

@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+@theme {
+  --color-latar: #FAFAF7;
+  --color-teks: #1C1C1A;
+  --color-redup: #5E5C55;
+  --color-samar: #8A877F;
+  --color-utama: #1F5F4A;
+  --color-utama-muda: #E7F0EC;
+  --color-aksen: #C2571A;
+  --color-aksen-muda: #FBEFE6;
+  --color-garis: #E4E2DC;
+  --color-panel: #FFFFFF;
+  --color-netral: #EFEDE7;
+  --radius-k: 6px;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  background: var(--color-latar);
+  color: var(--color-teks);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-utama);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .kartu {
+    background: var(--color-panel);
+    border: 1px solid var(--color-garis);
+    border-radius: var(--radius-k);
+  }
+  .tombol {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: var(--radius-k);
+    border: 1px solid var(--color-garis);
+    background: var(--color-panel);
+    padding: 0.45rem 0.8rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    color: var(--color-teks);
+    white-space: nowrap;
+  }
+  .tombol:hover {
+    background: var(--color-netral);
+  }
+  .tombol:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .tombol-utama {
+    background: var(--color-utama);
+    border-color: var(--color-utama);
+    color: #fff;
+  }
+  .tombol-utama:hover {
+    background: #194E3D;
+  }
+  .tombol-aksen {
+    background: var(--color-aksen);
+    border-color: var(--color-aksen);
+    color: #fff;
+  }
+  .tombol-aksen:hover {
+    background: #A84B16;
+  }
+  .masukan {
+    width: 100%;
+    border-radius: var(--radius-k);
+    border: 1px solid var(--color-garis);
+    background: #fff;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.9rem;
+    color: var(--color-teks);
+  }
+  .masukan:focus {
+    outline: 2px solid var(--color-utama);
+    outline-offset: 0;
+    border-color: var(--color-utama);
+  }
+  .label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-redup);
+    margin-bottom: 0.25rem;
+  }
+  .judul-bagian {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-samar);
+  }
+  .tabel {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  .tabel th {
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-samar);
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--color-garis);
+    white-space: nowrap;
+  }
+  .tabel td {
+    padding: 0.55rem 0.75rem;
+    border-bottom: 1px solid var(--color-garis);
+    vertical-align: middle;
+  }
+  .tabel tr:last-child td {
+    border-bottom: 0;
+  }
+}

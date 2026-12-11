@@ -1,0 +1,188 @@
+import Link from "next/link";
+import { connection } from "next/server";
+import { X } from "lucide-react";
+import { aksiBuatLaporan, aksiBuatUlangVideo, aksiJalankanSinta, aksiPerintah } from "@/app/aksi";
+import { Penyegar } from "@/components/penyegar";
+import { TombolKirim } from "@/components/tombol-kirim";
+import { Inisial, JudulHalaman, Kosong, Lencana, Titik } from "@/components/ui";
+import { AGEN, infoAgen } from "@/lib/agen";
+import { namaMobilPendek, persen } from "@/lib/format";
+import type { Agen, AgentActivity } from "@/lib/types";
+import { relatif } from "@/lib/waktu";
+import { aktivitasTerbaru, asetMenunggu, daftarLead, statusMeja, type StatusMeja } from "@/server/kueri";
+import { ambilShowroom, daftarMobil } from "@/server/repo";
+
+export const metadata = { title: "Kantor Virtual" };
+
+const CONTOH_PERINTAH: Record<Agen, string> = {
+  rara: "Contoh: buat ulang video Avanza",
+  dimas: "Contoh: sampaikan bahwa showroom tutup pada hari libur nasional",
+  sinta: "Contoh: jalankan tindak lanjut sekarang",
+  fajar: "Contoh: simulasi Xpander dp 30%",
+  lia: "Contoh: buat laporan hari ini",
+};
+
+function Meja({ m, nomor, dipilih }: { m: StatusMeja; nomor: number; dipilih: boolean }) {
+  const info = infoAgen(m.kode)!;
+  return (
+    <Link href={`/kantor?agen=${m.kode}`} scroll={false} aria-label={`Buka meja ${info.nama}`}
+      className={`kartu block p-4 transition-colors hover:border-utama ${dipilih ? "border-utama ring-1 ring-utama" : ""}`}>
+      <div className="flex items-start gap-3">
+        <Inisial huruf={info.inisial} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-bold">{info.nama}</p>
+            <span className="text-[11px] font-semibold text-samar">Meja {nomor}</span>
+          </div>
+          <p className="text-xs text-redup">{info.peran}</p>
+        </div>
+      </div>
+      <p className={`mt-3 flex items-center gap-1.5 text-sm font-semibold ${m.aktif ? "text-utama" : "text-samar"}`}>
+        <Titik warna={m.aktif ? "hijau" : "abu"} />
+        <span className="truncate">{m.aktif ? m.status : "Menunggu"}</span>
+      </p>
+      <p className="mt-1 line-clamp-2 min-h-[2.5rem] text-xs text-redup">
+        {m.terakhir ? `${m.terakhir.ringkasan} · ${relatif(m.terakhir.waktu)}` : "Belum ada pekerjaan."}
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-garis pt-2.5 text-xs">
+        <span className="font-semibold">{m.tugasHariIni} tugas hari ini</span>
+        <span className="ml-auto flex gap-1.5">
+          {m.menunggu > 0 && <Lencana nada="aksen">Menunggu persetujuan</Lencana>}
+          {m.mode === "cadangan" ? <Lencana nada="aksen">Mode cadangan</Lencana> : m.mode === "copilot" ? <Lencana nada="utama">Copilot</Lencana> : <Lencana>Aturan</Lencana>}
+        </span>
+      </div>
+    </Link>
+  );
+}
+
+function BarisAktivitas({ a }: { a: AgentActivity }) {
+  const info = infoAgen(a.agen);
+  const warna = a.status === "gagal" ? "aksen" : a.status === "berjalan" ? "hijau" : a.status === "menunggu_persetujuan" ? "kuning" : "abu";
+  return (
+    <li className="flex gap-3 px-4 py-2.5">
+      <Inisial huruf={info?.inisial ?? "?"} ukuran="sm" />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm"><span className="font-semibold">{info?.nama}</span> <span className="whitespace-pre-line text-redup">{a.ringkasan}</span></p>
+        <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-samar">
+          <Titik warna={warna} />
+          {a.status === "menunggu_persetujuan" ? "Menunggu persetujuan" : a.status === "berjalan" ? "Berjalan" : a.status === "gagal" ? "Gagal" : "Selesai"}
+          {" · "}{relatif(a.waktu)}{a.mode === "cadangan" ? " · mode cadangan" : a.mode === "copilot" ? " · Copilot" : ""}
+        </p>
+      </div>
+    </li>
+  );
+}
+
+function PanelAgen({ kode }: { kode: Agen }) {
+  const info = infoAgen(kode)!;
+  const riwayat = aktivitasTerbaru(15, kode);
+  const mobil = daftarMobil();
+  const showroom = ambilShowroom();
+  return (
+    <aside className="kartu flex flex-col" aria-label={`Panel ${info.nama}`}>
+      <div className="flex items-start gap-3 border-b border-garis p-4">
+        <Inisial huruf={info.inisial} ukuran="lg" />
+        <div className="flex-1">
+          <h2 className="text-lg font-extrabold">{info.nama}</h2>
+          <p className="text-sm text-redup">{info.peran} · {info.tugas}</p>
+        </div>
+        <Link href="/kantor" scroll={false} className="tombol px-2" aria-label="Tutup panel"><X size={16} /></Link>
+      </div>
+      <div className="space-y-3 border-b border-garis p-4">
+        {kode === "rara" && (
+          <form action={aksiBuatUlangVideo} className="flex flex-wrap gap-2">
+            <label className="sr-only" htmlFor="car_id">Mobil</label>
+            <select id="car_id" name="car_id" className="masukan min-w-0 flex-1">
+              {mobil.map((c) => <option key={c.id} value={c.id}>{namaMobilPendek(c)}</option>)}
+            </select>
+            <TombolKirim className="tombol tombol-utama">Buat ulang video</TombolKirim>
+            <Link href="/mobil/baru" className="tombol">Tambah mobil + klip</Link>
+          </form>
+        )}
+        {kode === "sinta" && (
+          <form action={aksiJalankanSinta} className="flex flex-wrap items-center gap-2">
+            <TombolKirim className="tombol tombol-utama">Jalankan sekarang</TombolKirim>
+            <span className="text-xs text-redup">Untuk demo: mengabaikan syarat 24 jam dan jam tenang 21.00–07.00.</span>
+          </form>
+        )}
+        {kode === "lia" && (
+          <form action={aksiBuatLaporan} className="flex flex-wrap items-center gap-2">
+            <TombolKirim className="tombol tombol-utama">Buat laporan sekarang</TombolKirim>
+            <Link href="/laporan" className="tombol">Lihat laporan</Link>
+          </form>
+        )}
+        {kode === "dimas" && <Link href="/pembeli" className="tombol tombol-utama">Buka kotak masuk pembeli</Link>}
+        {kode === "fajar" && <p className="text-sm text-redup">Bunga flat {persen(showroom.bunga_flat_per_tahun)} per tahun, tenor 1–5 tahun. Ubah di <Link href="/pengaturan" className="font-semibold text-utama">Pengaturan</Link>.</p>}
+        <form action={aksiPerintah} className="space-y-2">
+          <input type="hidden" name="agen" value={kode} />
+          <label className="label" htmlFor="teks-perintah">Beri perintah</label>
+          <textarea id="teks-perintah" name="teks" rows={2} required minLength={2} maxLength={500} className="masukan" placeholder={CONTOH_PERINTAH[kode]} />
+          <TombolKirim className="tombol">Kirim perintah</TombolKirim>
+        </form>
+      </div>
+      <div className="flex-1">
+        <h3 className="judul-bagian px-4 pt-3">Riwayat pekerjaan</h3>
+        {riwayat.length ? <ul className="divide-y divide-garis">{riwayat.map((a) => <BarisAktivitas key={a.id} a={a} />)}</ul> : <Kosong>Belum ada pekerjaan.</Kosong>}
+      </div>
+    </aside>
+  );
+}
+
+export default async function HalamanKantor({ searchParams }: { searchParams: Promise<{ agen?: string }> }) {
+  await connection();
+  const { agen } = await searchParams;
+  const dipilih = AGEN.find((a) => a.kode === agen)?.kode;
+  const meja = statusMeja();
+  const menunggu = asetMenunggu();
+  const perluPemilik = daftarLead().filter((l) => l.perlu_pemilik);
+  const linimasa = aktivitasTerbaru(25);
+  const showroom = ambilShowroom();
+  return (
+    <>
+      <Penyegar detik={4} />
+      <JudulHalaman judul="Kantor Virtual" keterangan={`Lima agen bekerja untuk ${showroom.nama}. Klik meja untuk melihat riwayat dan memberi perintah.`} />
+      <div className={`grid gap-5 ${dipilih ? "xl:grid-cols-[1fr_400px]" : ""}`}>
+        <div className="space-y-5">
+          <section aria-label="Denah kantor" className="rounded-k border border-dashed border-[#CFCBC1] bg-[#F4F3EE] p-3 sm:p-4">
+            <p className="judul-bagian mb-3">Denah kantor · {showroom.nama}</p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {meja.map((m, i) => <Meja key={m.kode} m={m} nomor={i + 1} dipilih={m.kode === dipilih} />)}
+              <div className="hidden rounded-k border border-dashed border-[#CFCBC1] p-4 text-xs text-samar lg:block">
+                <p className="font-semibold text-redup">Ruang pemilik</p>
+                <p className="mt-1">Pak Anwar menerima laporan Lia dan pertanyaan yang perlu dijawab langsung.</p>
+              </div>
+            </div>
+          </section>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <section className="kartu" aria-labelledby="judul-persetujuan">
+              <h2 id="judul-persetujuan" className="judul-bagian border-b border-garis px-4 py-3">Menunggu persetujuan</h2>
+              {menunggu.length === 0 && perluPemilik.length === 0 ? <Kosong>Tidak ada yang menunggu.</Kosong> : (
+                <ul className="divide-y divide-garis">
+                  {menunggu.map((a) => (
+                    <li key={a.car_id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                      <Titik warna="kuning" />
+                      <span className="flex-1">Iklan {a.merek} {a.model} {a.tahun} dari Rara ({a.jumlah} berkas)</span>
+                      <Link href={`/mobil/${a.car_id}`} className="tombol">Tinjau</Link>
+                    </li>
+                  ))}
+                  {perluPemilik.map((l) => (
+                    <li key={l.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                      <Titik warna="aksen" />
+                      <span className="flex-1">{l.nama} menunggu jawaban pemilik</span>
+                      <Link href={`/pembeli?lead=${l.id}`} className="tombol">Balas</Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className="kartu" aria-labelledby="judul-linimasa">
+              <h2 id="judul-linimasa" className="judul-bagian border-b border-garis px-4 py-3">Linimasa aktivitas</h2>
+              {linimasa.length ? <ul className="max-h-[520px] divide-y divide-garis overflow-y-auto">{linimasa.map((a) => <BarisAktivitas key={a.id} a={a} />)}</ul> : <Kosong>Belum ada aktivitas.</Kosong>}
+            </section>
+          </div>
+        </div>
+        {dipilih && <PanelAgen kode={dipilih} />}
+      </div>
+    </>
+  );
+}

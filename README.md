@@ -1,0 +1,113 @@
+# Kemudi
+
+**Kantor virtual untuk showroom mobil bekas.**
+
+Kemudi berisi lima agen yang membantu showroom melayani calon pembeli, dari iklan sampai pembeli datang ke showroom:
+
+| Agen | Peran | Yang dikerjakan |
+| --- | --- | --- |
+| Rara | Promosi | Memotong klip ponsel menjadi video iklan tegak (1080×1920) dan mendatar (1920×1080), serta teks iklan OLX, Facebook Marketplace, Instagram, dan Telegram |
+| Dimas | Layanan Pembeli | Membalas chat Telegram dan katalog 24 jam, hanya dari data mobil, tanpa potongan harga |
+| Sinta | Tindak Lanjut | Mengingatkan pembeli yang diam 24 jam, menawarkan 2 jadwal kunjungan, pengingat H-1 dengan lokasi |
+| Fajar | Simulasi Kredit | Menghitung cicilan bunga flat tenor 1–5 tahun |
+| Lia | Laporan | Laporan harian pukul 20.00 WITA, dikirim ke Telegram pemilik bila tertaut |
+
+Data contoh: showroom **Jaya Motor**, Jalan Perintis Kemerdekaan, Makassar.
+
+## Menjalankan
+
+Syarat: Windows, Node.js 22.5 atau lebih baru (disarankan versi terbaru), koneksi internet untuk `npm install`.
+
+```powershell
+cd D:\Alam\garasi-pintar
+npm install
+npm run demo
+```
+
+Buka <http://localhost:3000>, tekan **Coba demo**, lalu **Masuk sebagai demo** (akun `demo@kemudi.id` / `demo123` sudah terisi).
+
+Saat pertama kali dijalankan, `npm run demo` otomatis:
+
+1. membuat `.env.local` dari `.env.example` (semua nilai punya bawaan, tidak perlu diedit);
+2. membuat database `./data/kemudi.sqlite` dan mengisi data contoh (8 mobil, 6 calon pembeli dengan riwayat chat, 2 jadwal kunjungan, laporan 7 hari);
+3. meminta Rara membuat video iklan contoh Mazda MX-5 (sekitar 1–2 menit);
+4. menjalankan web (Next.js) dan pekerja latar (antrean agen, bot Telegram, penjadwal) bersamaan;
+5. memeriksa Copilot, FFmpeg, Telegram, dan database, lalu menampilkan hasil serta cara memperbaikinya di terminal dan di halaman **Pengaturan**.
+
+### Skrip npm
+
+| Perintah | Fungsi |
+| --- | --- |
+| `npm run demo` | Siapkan data bila perlu, lalu jalankan web + pekerja latar |
+| `npm run dev` | Hanya web (Next.js dev) |
+| `npm run worker` | Hanya pekerja latar |
+| `npm run seed` | Isi data contoh (termasuk video Rara) bila database masih kosong |
+| `npm run demo:reset` | Isi ulang semua data demo. Token bot Telegram dan akun pemilik tetap tersimpan |
+| `npm run test` | Tes Vitest (Copilot dan Telegram dipalsukan) |
+| `npm run lint` / `npm run typecheck` / `npm run build` | Pemeriksaan kode dan build produksi |
+
+### Kecerdasan buatan (GitHub Copilot)
+
+Agen memakai `@github/copilot-sdk` 1.0.22 dengan login OAuth Copilot milik pengguna Windows yang menjalankan server. Tidak ada kunci API. Model: `COPILOT_MODEL=claude-sonnet-5.5`.
+
+- Copilot hanya menulis kalimat: jawaban Dimas, teks iklan dan teks layar Rara, kalimat pembuka Fajar, saran Lia. Angka (cicilan, laporan) selalu dihitung kode.
+- Satu sesi Copilot aktif sekaligus (antrean di pekerja latar), batas waktu 45 detik, sesi terisolasi tanpa alat.
+- **Mode cadangan**: bila Copilot belum login, gagal, atau melewati batas waktu, agen memakai templat berbasis aturan. Demo tidak gagal; meja agen menampilkan lencana **Mode cadangan**.
+- Untuk mematikan Copilot sepenuhnya, isi `KEMUDI_COPILOT=mati` di `.env.local`.
+
+## Menyambungkan Telegram
+
+Telegram dipakai untuk uji coba chat dengan pembeli. Tanpa Telegram, semua fitur tetap berjalan melalui widget chat di katalog publik.
+
+### 1. Membuat bot di @BotFather
+
+1. Buka Telegram, cari **@BotFather**.
+2. Kirim `/newbot`.
+3. Isi nama bot, misalnya **Jaya Motor**.
+4. Isi username yang berakhiran `bot`, misalnya **JayaMotorDemoBot**.
+5. Salin token yang diberikan.
+
+### 2. Menempel token
+
+Buka **Pengaturan → Telegram**, tempel token di kolom **Token Bot Telegram**, lalu tekan **Sambungkan**. Kemudi memeriksa token ke Telegram (`getMe`) dan menampilkan nama serta username bot. Pekerja latar mulai menerima pesan dalam beberapa detik tanpa restart. Header berubah menjadi **Telegram tersambung (@namabot)**.
+
+Token disimpan di database, tidak pernah dikirim ke browser (hanya 4 karakter terakhir yang ditampilkan). Tombol **Putuskan Telegram** menghapus token.
+
+### 3. Menautkan akun pemilik
+
+Di **Pengaturan**, ada kode 6 digit. Dari akun Telegram pemilik, kirim ke bot:
+
+```
+/pemilik 123456
+```
+
+Setelah tertaut, laporan Lia dan pemberitahuan "pembeli membutuhkan jawaban pemilik" dikirim ke akun tersebut. Tekan **Balas pembeli ini** pada pemberitahuan, lalu ketik balasan: pesan diteruskan ke pembeli dengan pengirim "pemilik".
+
+Catatan: bot hanya bisa mengirim pesan lebih dulu kepada orang yang pernah menekan `/start`. Karena itu Sinta hanya menindaklanjuti calon pembeli dari Telegram dan katalog.
+
+## Naskah demo 5 menit
+
+1. **Kantor Virtual** (`/kantor`, 30 detik). Tunjukkan lima meja: status langsung, pekerjaan terakhir, jumlah tugas hari ini. Klik meja Dimas untuk melihat riwayat dan kolom **Beri perintah**.
+2. **Tambah mobil + klip** (`/mobil/baru`, 1 menit). Tekan **Isi data contoh**, unggah 4–5 klip (misalnya file di `public\demo\videos`) dengan label, atau centang **pakai 4 klip contoh**. Tekan **Simpan dan buat video iklan**. Halaman mobil menampilkan progres Rara, misalnya "Memotong klip 2 dari 4 (45%)".
+3. **Video tegak dan mendatar** (1 menit). Putar kedua video, salin teks OLX, lalu tekan **Setujui semua**.
+4. **Pembeli bertanya** (1 menit). Buka katalog publik (`/katalog/jaya-motor`), pilih mobil, isi nama, kirim **"Apakah mobil ini masih tersedia?"** (atau dari Telegram). Dimas menjawab formal beserta video tegak.
+5. **Simulasi kredit**. Tekan **Simulasi kredit**, pilih **Uang muka 20%**. Fajar mengirim tabel cicilan 1–5 tahun.
+6. **Tindak lanjut** (30 detik). Di Kantor Virtual, klik meja Sinta, tekan **Jalankan sekarang**. Di widget katalog muncul pengingat dengan 2 tombol jadwal. Pilih salah satu: jadwal muncul di **Jadwal**.
+7. **Laporan** (30 detik). Klik meja Lia atau buka **Laporan**, tekan **Buat laporan sekarang**. Laporan muncul dengan grafik 7 hari (dan terkirim ke Telegram pemilik bila tertaut).
+8. Tutup dengan **Pembeli**: semua percakapan berlabel pengirim, tombol **Ambil alih** dan balasan manual.
+
+## Struktur singkat
+
+- `src/app` – halaman (App Router), Route Handlers (`/api/mobil`, `/api/katalog/chat`, `/api/media`), Server Actions (`src/app/aksi.ts`).
+- `src/agents` – lima agen: instruksi sistem, fungsi utama, aturan keamanan, mode cadangan, log `agent_activity`.
+- `src/worker` dan `scripts/worker.ts` – pekerja latar: bot Telegram (long polling, grammY), antrean `jobs`, penjadwal tiap menit.
+- `src/server` – database SQLite (`node:sqlite`), adapter Copilot, FFmpeg, seed.
+- Web dan pekerja latar hanya berkomunikasi lewat database.
+
+## Sumber video, foto, dan musik
+
+Semua media contoh adalah rekaman/foto asli berlisensi gratis. Rincian (judul, pembuat, URL, lisensi, tanggal unduh) ada di [SUMBER.md](SUMBER.md).
+
+## Catatan produksi
+
+Telegram dipakai untuk uji coba. Untuk produksi, sebaiknya tambahkan **WhatsApp Business** resmi (WhatsApp Business Platform), karena sebagian besar pembeli mobil bekas di Indonesia menghubungi showroom lewat WhatsApp. Aplikasi ini dirancang untuk satu showroom dan berjalan lokal; sebelum dibuka ke internet, tambahkan HTTPS, kata sandi pemilik yang kuat, dan cadangan database.

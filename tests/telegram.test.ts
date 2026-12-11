@@ -1,0 +1,122 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/server/copilot", () => ({
+  copilotTeks: vi.fn(async () => { throw new Error("Copilot dipalsukan: tidak tersedia"); }),
+  copilotJson: vi.fn(async () => { throw new Error("Copilot dipalsukan: tidak tersedia"); }),
+}));
+
+import { bacaPemilik, bacaStart, keHtmlTelegram, saringUpdate, type UpdateRingkas } from "@/lib/telegram-aturan";
+import { bukaDb, getSetting, setDb, setSetting, type Db } from "@/server/db";
+import { isiDataContoh } from "@/server/seed";
+import { prosesMasukan } from "@/server/telegram-masuk";
+import type { Lead, Message } from "@/lib/types";
+
+const orang = { id: 777, is_bot: false, first_name: "Budi", last_name: "Santoso", username: "budi_s" };
+const pesan = (teks: string, extra: Partial<NonNullable<UpdateRingkas["message"]>> = {}): UpdateRingkas => ({
+  message: { message_id: 1, chat: { id: 777, type: "private" }, from: orang, text: teks, ...extra },
+});
+
+describe("Telegram: penyaring update", () => {
+  it("menerima chat pribadi dari manusia", () => {
+    expect(saringUpdate(pesan("Halo"))).toMatchObject({ jenis: "pesan", chatId: "777", nama: "Budi Santoso", username: "budi_s", teks: "Halo" });
+  });
+
+  it("mengabaikan grup, channel, bot, dan pesan diedit", () => {
+    expect(saringUpdate(pesan("Halo", { chat: { id: -100, type: "group" } }))).toBeNull();
+    expect(saringUpdate(pesan("Halo", { chat: { id: -100, type: "supergroup" } }))).toBeNull();
+    expect(saringUpdate({ channel_post: { text: "x" } })).toBeNull();
+    expect(saringUpdate(pesan("Halo", { from: { ...orang, is_bot: true } }))).toBeNull();
+    expect(saringUpdate({ edited_message: { text: "ubah" } })).toBeNull();
+    expect(saringUpdate(pesan("", {}))).toBeNull();
+  });
+
+  it("tombol inline dan kontak", () => {
+    expect(saringUpdate({ callback_query: { id: "q1", from: orang, message: { chat: { id: 777, type: "private" } }, data: "k:3" } }))
+      .toMatchObject({ jenis: "tombol", data: "k:3", chatId: "777" });
+    expect(saringUpdate({ callback_query: { id: "q2", from: { ...orang, is_bot: true }, data: "k:3" } })).toBeNull();
+    expect(saringUpdate(pesan("", { text: undefined, contact: { phone_number: "0812", user_id: 777 } }))).toMatchObject({ jenis: "kontak", telepon: "0812" });
+    expect(saringUpdate(pesan("", { text: undefined, contact: { phone_number: "0812", user_id: 999 } }))).toBeNull();
+  });
+
+  it("deep link /start mobil_<id> dan /pemilik <kode>", () => {
+    expect(bacaStart("/start")).toEqual({ start: true, carId: null });
+    expect(bacaStart("/start mobil_12")).toEqual({ start: true, carId: 12 });
+    expect(bacaStart("/start@JayaMotorDemoBot mobil_7")).toEqual({ start: true, carId: 7 });
+    expect(bacaStart("/start mobil_abc")).toEqual({ start: true, carId: null });
+    expect(bacaStart("mulai")).toEqual({ start: false, carId: null });
+    expect(bacaPemilik("/pemilik 123456")).toBe("123456");
+    expect(bacaPemilik("/pemilik 12345")).toBeNull();
+    expect(bacaPemilik("/pemilik abcdef")).toBeNull();
+  });
+
+  it("blok tabel menjadi <pre> dan karakter HTML di-escape", () => {
+    expect(keHtmlTelegram("Simulasi <A&B>\n```\n1 tahun  Rp 1\n```\nSelesai")).toBe("Simulasi &lt;A&amp;B&gt;\n<pre>1 tahun  Rp 1</pre>\nSelesai");
+  });
+});
+
+describe("Telegram: pemrosesan pesan (bot dipalsukan)", () => {
+  let db: Db;
+  const terkirim: { chatId: string; teks: string }[] = [];
+  const kirim = async (chatId: string, teks: string) => { terkirim.push({ chatId, teks }); };
+
+  beforeEach(async () => {
+    db = bukaDb(":memory:");
+    setDb(db);
+    await isiDataContoh(db, { tanpaVideo: true });
+    terkirim.length = 0;
+  });
+  afterEach(() => { setDb(undefined); db.close(); });
+
+  it("/start mobil_<id> membuat lead yang terkait mobil dan mengirim detail", async () => {
+    const car = db.prepare("SELECT * FROM cars WHERE model = 'Avanza'").get() as { id: number };
+    db.prepare("INSERT INTO ad_assets(car_id, jenis, path_atau_isi, status, dibuat_pada) VALUES (?, 'video_tegak', 'media/iklan/x.mp4', 'disetujui', ?)").run(car.id, new Date().toISOString());
+    const m = saringUpdate(pesan(`/start mobil_${car.id}`))!;
+    await prosesMasukan(m, db, kirim);
+    const lead = db.prepare("SELECT * FROM leads WHERE telegram_chat_id = '777'").get() as Lead;
+    expect(lead.car_id_diminati).toBe(car.id);
+    expect(lead.sumber).toBe("telegram");
+    expect(lead.status).toBe("tertarik");
+    const keluar = db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'keluar' ORDER BY id").all(lead.id) as Message[];
+    expect(keluar).toHaveLength(2);
+    expect(keluar.every((k) => k.status_kirim === "antre")).toBe(true);
+    expect(keluar[0].isi).toMatch(/Selamat (pagi|siang|sore|malam), Bapak\/Ibu Budi Santoso/);
+    expect(keluar[1].isi).toContain("Toyota Avanza");
+    expect(keluar[1].lampiran_path).toBe("media/iklan/x.mp4");
+    expect(JSON.parse(keluar[1].tombol_json!).map((t: { teks: string }) => t.teks)).toEqual(["Simulasi kredit", "Jadwalkan kunjungan"]);
+  });
+
+  it("/start tanpa mobil menampilkan 3 mobil terbaru sebagai tombol", async () => {
+    await prosesMasukan(saringUpdate(pesan("/start"))!, db, kirim);
+    const keluar = db.prepare("SELECT * FROM messages WHERE arah = 'keluar' ORDER BY id DESC LIMIT 1").get() as Message;
+    expect(JSON.parse(keluar.tombol_json!)).toHaveLength(3);
+  });
+
+  it("/pemilik <kode> menautkan akun pemilik dan kode lama tidak berlaku lagi", async () => {
+    const kode = getSetting("telegram_owner_link_code", db)!;
+    await prosesMasukan(saringUpdate(pesan("/pemilik 000000"))!, db, kirim);
+    expect(getSetting("telegram_owner_chat_id", db)).toBeNull();
+    expect(terkirim.at(-1)!.teks).toMatch(/tidak sesuai/);
+    await prosesMasukan(saringUpdate(pesan(`/pemilik ${kode}`))!, db, kirim);
+    expect(getSetting("telegram_owner_chat_id", db)).toBe("777");
+    expect(getSetting("telegram_owner_link_code", db)).not.toBe(kode);
+    expect(terkirim.at(-1)!.teks).toMatch(/tertaut sebagai pemilik Jaya Motor/);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM leads WHERE telegram_chat_id = '777'").get()).toEqual({ n: 0 });
+  });
+
+  it("pemilik membalas pembeli lewat tombol Balas pembeli ini", async () => {
+    setSetting("telegram_owner_chat_id", "555", db);
+    const lead = db.prepare("SELECT * FROM leads ORDER BY id LIMIT 1").get() as Lead;
+    const pemilik = { ...orang, id: 555 };
+    await prosesMasukan({ jenis: "tombol", chatId: "555", nama: "Anwar", username: null, data: `pb:${lead.id}`, callbackId: "x" }, db, kirim);
+    await prosesMasukan(saringUpdate({ message: { message_id: 3, chat: { id: 555, type: "private" }, from: pemilik, text: "Silakan datang besok, Pak." } })!, db, kirim);
+    const terakhir = db.prepare("SELECT * FROM messages WHERE lead_id = ? ORDER BY id DESC LIMIT 1").get(lead.id) as Message;
+    expect(terakhir.pengirim).toBe("pemilik");
+    expect(terakhir.isi).toBe("Silakan datang besok, Pak.");
+  });
+
+  it("pesan biasa masuk antrean balasan Dimas", async () => {
+    await prosesMasukan(saringUpdate(pesan("Apakah Brio masih ada?"))!, db, kirim);
+    const job = db.prepare("SELECT * FROM jobs WHERE jenis = 'balas_pesan'").get() as { payload_json: string };
+    expect(job).toBeTruthy();
+  });
+});

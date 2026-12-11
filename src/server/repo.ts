@@ -1,0 +1,112 @@
+import type { AdAsset, Agen, AgentActivity, Car, CarMedia, Job, Lead, Message, Pengirim, Showroom, Tombol } from "@/lib/types";
+import { getDb, sekarangIso, type Db } from "@/server/db";
+
+export function ambilShowroom(db: Db = getDb()): Showroom {
+  const row = db.prepare("SELECT * FROM showroom ORDER BY id LIMIT 1").get() as Showroom | undefined;
+  if (!row) throw new Error("Data showroom belum ada. Jalankan npm run seed.");
+  return row;
+}
+
+export function ambilMobil(id: number, db: Db = getDb()): Car | undefined {
+  return db.prepare("SELECT * FROM cars WHERE id = ?").get(id) as Car | undefined;
+}
+
+export function daftarMobil(db: Db = getDb()): Car[] {
+  return db.prepare("SELECT * FROM cars ORDER BY dibuat_pada DESC, id DESC").all() as Car[];
+}
+
+export function mediaMobil(carId: number, db: Db = getDb()): CarMedia[] {
+  return db.prepare("SELECT * FROM car_media WHERE car_id = ? ORDER BY urutan, id").all(carId) as CarMedia[];
+}
+
+export function asetIklan(carId: number, db: Db = getDb()): AdAsset[] {
+  return db.prepare("SELECT * FROM ad_assets WHERE car_id = ? ORDER BY id DESC").all(carId) as AdAsset[];
+}
+
+/** Aset terbaru per jenis yang tidak ditolak. */
+export function asetTerbaru(carId: number, jenis: AdAsset["jenis"], db: Db = getDb(), hanyaDisetujui = false): AdAsset | undefined {
+  const sql = hanyaDisetujui
+    ? "SELECT * FROM ad_assets WHERE car_id = ? AND jenis = ? AND status = 'disetujui' ORDER BY id DESC LIMIT 1"
+    : "SELECT * FROM ad_assets WHERE car_id = ? AND jenis = ? AND status != 'ditolak' ORDER BY id DESC LIMIT 1";
+  return db.prepare(sql).get(carId, jenis) as AdAsset | undefined;
+}
+
+export function fotoUtama(carId: number, db: Db = getDb()): string | null {
+  const foto = db.prepare("SELECT path FROM car_media WHERE car_id = ? AND jenis = 'foto' ORDER BY urutan, id LIMIT 1").get(carId) as { path: string } | undefined;
+  return foto?.path ?? null;
+}
+
+export function ambilLead(id: number, db: Db = getDb()): Lead | undefined {
+  return db.prepare("SELECT * FROM leads WHERE id = ?").get(id) as Lead | undefined;
+}
+
+export function pesanLead(leadId: number, db: Db = getDb(), setelahId = 0): Message[] {
+  return db.prepare("SELECT * FROM messages WHERE lead_id = ? AND id > ? ORDER BY id").all(leadId, setelahId) as Message[];
+}
+
+export function perbaruiLead(id: number, data: Partial<Omit<Lead, "id">>, db: Db = getDb()) {
+  const kunci = Object.keys(data);
+  if (!kunci.length) return;
+  const nilai = kunci.map((k) => (data as Record<string, unknown>)[k] as string | number | null);
+  db.prepare(`UPDATE leads SET ${kunci.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`).run(...nilai, id);
+}
+
+export type PesanKeluar = { isi: string; pengirim: Pengirim; tombol?: Tombol[]; lampiran?: string | null };
+
+/** Menyimpan pesan keluar. Pesan Telegram diantre untuk dikirim worker; katalog langsung terbaca di widget. */
+export function simpanPesanKeluar(lead: Lead, pesan: PesanKeluar, db: Db = getDb()): number {
+  const status = lead.telegram_chat_id ? "antre" : lead.sumber === "katalog" ? "terkirim" : "demo";
+  const waktu = sekarangIso();
+  const hasil = db.prepare(`INSERT INTO messages(lead_id, arah, isi, lampiran_path, pengirim, status_kirim, tombol_json, waktu)
+    VALUES (?, 'keluar', ?, ?, ?, ?, ?, ?)`).run(lead.id, pesan.isi, pesan.lampiran ?? null, pesan.pengirim, status,
+    pesan.tombol?.length ? JSON.stringify(pesan.tombol) : null, waktu);
+  db.prepare("UPDATE leads SET terakhir_dihubungi = ? WHERE id = ?").run(waktu, lead.id);
+  return Number(hasil.lastInsertRowid);
+}
+
+export function simpanPesanMasuk(leadId: number, isi: string, db: Db = getDb(), telegramMessageId?: string): number {
+  const waktu = sekarangIso();
+  const hasil = db.prepare(`INSERT INTO messages(lead_id, arah, isi, pengirim, status_kirim, telegram_message_id, waktu)
+    VALUES (?, 'masuk', ?, 'pembeli', 'terkirim', ?, ?)`).run(leadId, isi.slice(0, 2000), telegramMessageId ?? null, waktu);
+  db.prepare("UPDATE leads SET terakhir_pesan_masuk = ? WHERE id = ?").run(waktu, leadId);
+  return Number(hasil.lastInsertRowid);
+}
+
+export function catatAktivitas(
+  data: { agen: Agen; aksi: string; ringkasan: string; status?: AgentActivity["status"]; mode?: AgentActivity["mode"]; ref_id?: number | null },
+  db: Db = getDb(),
+): number {
+  const hasil = db.prepare("INSERT INTO agent_activity(agen, aksi, ringkasan, status, mode, waktu, ref_id) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .run(data.agen, data.aksi, data.ringkasan.slice(0, 400), data.status ?? "selesai", data.mode ?? null, sekarangIso(), data.ref_id ?? null);
+  return Number(hasil.lastInsertRowid);
+}
+
+export function perbaruiAktivitas(id: number, data: Partial<Pick<AgentActivity, "ringkasan" | "status" | "mode">>, db: Db = getDb()) {
+  const kunci = Object.keys(data) as (keyof typeof data)[];
+  if (!kunci.length) return;
+  db.prepare(`UPDATE agent_activity SET ${kunci.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`)
+    .run(...kunci.map((k) => (data[k] as string | null) ?? null), id);
+}
+
+export function antrekanJob(jenis: string, payload: Record<string, unknown> = {}, db: Db = getDb()): number {
+  const hasil = db.prepare("INSERT INTO jobs(jenis, payload_json, dibuat_pada) VALUES (?, ?, ?)").run(jenis, JSON.stringify(payload), sekarangIso());
+  return Number(hasil.lastInsertRowid);
+}
+
+export function ambilJob(id: number, db: Db = getDb()): Job | undefined {
+  return db.prepare("SELECT * FROM jobs WHERE id = ?").get(id) as Job | undefined;
+}
+
+export function progresJob(id: number, progres: number, keterangan: string, db: Db = getDb()) {
+  db.prepare("UPDATE jobs SET progres = ?, keterangan = ? WHERE id = ?").run(Math.max(0, Math.min(100, Math.round(progres))), keterangan, id);
+}
+
+export function cariMobilDariTeks(teks: string, mobil: Car[]): Car | undefined {
+  const t = teks.toLowerCase();
+  const normal = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const tNormal = normal(t);
+  return mobil.find((m) => {
+    const model = normal(m.model);
+    return model.length >= 3 && tNormal.includes(model);
+  });
+}
