@@ -5,7 +5,16 @@ import { jalankanProses, pathFfmpeg, pathFfprobe } from "@/server/video";
 
 export type HasilPeriksa = { nama: string; ok: boolean; pesan: string; perbaikan?: string };
 
+let cacheFfmpeg: { waktu: number; hasil: HasilPeriksa } | null = null;
+
 export async function periksaFfmpeg(): Promise<HasilPeriksa> {
+  if (cacheFfmpeg && Date.now() - cacheFfmpeg.waktu < 60_000) return cacheFfmpeg.hasil;
+  const hasil = await periksaFfmpegLangsung();
+  cacheFfmpeg = { waktu: Date.now(), hasil };
+  return hasil;
+}
+
+async function periksaFfmpegLangsung(): Promise<HasilPeriksa> {
   const ff = pathFfmpeg();
   const fp = pathFfprobe();
   if (!ff || !fp || !existsSync(ff) || !existsSync(fp)) {

@@ -75,13 +75,13 @@ export const MOBIL_SEED: MobilSeed[] = [
 type Percakapan = { dari: "pembeli" | "dimas" | "sinta" | "fajar" | "pemilik"; isi: string; menit: number; lampiran?: string | null };
 
 type LeadSeed = {
-  nama: string; sumber: "telegram" | "katalog"; status: Lead["status"]; mobil: string; hariLalu: number; telepon?: string;
+  nama: string; sumber: "telegram" | "katalog"; status: Lead["status"]; mobil: string; hariLalu: number; jam: number; telepon?: string;
   username?: string; perluPemilik?: boolean; pengingat?: number; catatan?: string; chat: Percakapan[];
 };
 
 const LEAD_SEED: LeadSeed[] = [
   {
-    nama: "Budi Santoso", sumber: "telegram", status: "dijadwalkan", mobil: "avanza", hariLalu: 2, telepon: "081241110001", username: "budisantoso",
+    nama: "Budi Santoso", sumber: "telegram", status: "dijadwalkan", mobil: "avanza", hariLalu: 2, jam: 19, telepon: "081241110001", username: "budisantoso",
     catatan: "Mencari mobil keluarga untuk 7 orang.",
     chat: [
       { dari: "pembeli", isi: "Selamat malam. Apakah Avanza 2022 masih tersedia?", menit: 0 },
@@ -93,7 +93,7 @@ const LEAD_SEED: LeadSeed[] = [
     ],
   },
   {
-    nama: "Siti Rahmawati", sumber: "katalog", status: "tertarik", mobil: "brio", hariLalu: 3,
+    nama: "Siti Rahmawati", sumber: "katalog", status: "tertarik", mobil: "brio", hariLalu: 3, jam: 12,
     chat: [
       { dari: "pembeli", isi: "Selamat siang. Honda Brio ini jarak tempuhnya berapa?", menit: 0 },
       { dari: "dimas", isi: "Selamat siang, Ibu. Honda Brio 2020 memiliki jarak tempuh 41.000 kilometer dan pajak berlaku hingga Januari 2027. Harganya Rp 158.000.000.", menit: 1 },
@@ -102,14 +102,14 @@ const LEAD_SEED: LeadSeed[] = [
     ],
   },
   {
-    nama: "Andi Pratama", sumber: "telegram", status: "baru", mobil: "xpander", hariLalu: 0, username: "andipratama", perluPemilik: true,
+    nama: "Andi Pratama", sumber: "telegram", status: "baru", mobil: "xpander", hariLalu: 0, jam: 8, username: "andipratama", perluPemilik: true,
     chat: [
       { dari: "pembeli", isi: "Selamat pagi. Xpander Cross ini bisa tukar tambah dengan Ertiga saya?", menit: 0 },
       { dari: "dimas", isi: "Baik, Bapak/Ibu. Pertanyaan ini akan dijawab langsung oleh pemilik showroom.", menit: 1 },
     ],
   },
   {
-    nama: "Hendra Wijaya", sumber: "katalog", status: "membeli", mobil: "fortuner", hariLalu: 6, telepon: "081355520002",
+    nama: "Hendra Wijaya", sumber: "katalog", status: "membeli", mobil: "fortuner", hariLalu: 6, jam: 16, telepon: "081355520002",
     chat: [
       { dari: "pembeli", isi: "Selamat sore. Apakah Fortuner VRZ 2017 masih ada?", menit: 0 },
       { dari: "dimas", isi: "Selamat sore, Bapak. Toyota Fortuner 2017 masih tersedia dengan harga Rp 365.000.000. Jarak tempuhnya 88.000 kilometer dan pajak berlaku hingga Februari 2027.", menit: 1 },
@@ -119,7 +119,7 @@ const LEAD_SEED: LeadSeed[] = [
     ],
   },
   {
-    nama: "Rina Kartika", sumber: "telegram", status: "datang", mobil: "innova", hariLalu: 4, username: "rinakartika",
+    nama: "Rina Kartika", sumber: "telegram", status: "datang", mobil: "innova", hariLalu: 4, jam: 13, username: "rinakartika",
     chat: [
       { dari: "pembeli", isi: "Permisi, Innova Venturer diesel ini pajaknya sampai kapan?", menit: 0 },
       { dari: "dimas", isi: "Selamat siang, Ibu. Pajak Toyota Kijang Innova 2021 berlaku hingga Juni 2027. Mobil ini bertransmisi Matic dengan jarak tempuh 56.000 kilometer.", menit: 1 },
@@ -128,21 +128,21 @@ const LEAD_SEED: LeadSeed[] = [
     ],
   },
   {
-    nama: "Yusuf Hamzah", sumber: "katalog", status: "tidak_aktif", mobil: "hrv", hariLalu: 13, pengingat: 3,
+    nama: "Yusuf Hamzah", sumber: "katalog", status: "tidak_aktif", mobil: "hrv", hariLalu: 13, jam: 19, pengingat: 3,
     chat: [
       { dari: "pembeli", isi: "Selamat malam. HR-V 2015 masih tersedia?", menit: 0 },
       { dari: "dimas", isi: "Selamat malam, Bapak. Honda HR-V 2015 masih tersedia dengan harga Rp 198.000.000. Jarak tempuhnya 92.000 kilometer dan pajak perlu diperpanjang.", menit: 1 },
-      { dari: "sinta", isi: "Selamat siang, Bapak Yusuf Hamzah. Kami dari Jaya Motor ingin menyampaikan bahwa Honda HR-V 2015 masih dapat Bapak lihat langsung di showroom. Silakan pilih waktu kunjungan yang sesuai.", menit: 1500 },
+      { dari: "sinta", isi: "Selamat malam, Bapak Yusuf Hamzah. Kami dari Jaya Motor ingin menyampaikan bahwa Honda HR-V 2015 masih dapat Bapak lihat langsung di showroom. Silakan pilih waktu kunjungan yang sesuai.", menit: 1500 },
     ],
   },
 ];
 
-const AKTIVITAS_SEED: { agen: string; aksi: string; ringkasan: string; jamLalu: number; mode?: string | null }[] = [
-  { agen: "lia", aksi: "laporan", ringkasan: "Laporan kemarin selesai dan disimpan", jamLalu: 14, mode: "cadangan" },
+const AKTIVITAS_SEED: { agen: string; aksi: string; ringkasan: string; jamLalu: number }[] = [
+  { agen: "lia", aksi: "laporan", ringkasan: "Laporan kemarin selesai dan disimpan", jamLalu: 14 },
   { agen: "sinta", aksi: "pengingat", ringkasan: "Mengirim pengingat kepada Siti Rahmawati tentang Honda Brio 2020", jamLalu: 9 },
-  { agen: "fajar", aksi: "simulasi_kredit", ringkasan: "Simulasi kredit Toyota Avanza 2022 untuk Budi Santoso, uang muka Rp 68.400.000", jamLalu: 30, mode: "copilot" },
-  { agen: "dimas", aksi: "balas_chat", ringkasan: "Membalas Andi Pratama tentang Mitsubishi Xpander Cross 2022", jamLalu: 2, mode: "copilot" },
-  { agen: "dimas", aksi: "perlu_pemilik", ringkasan: "Pertanyaan tukar tambah dari Andi Pratama diteruskan ke pemilik", jamLalu: 2, mode: "copilot" },
+  { agen: "fajar", aksi: "simulasi_kredit", ringkasan: "Simulasi kredit Toyota Avanza 2022 untuk Budi Santoso, uang muka Rp 68.400.000", jamLalu: 30 },
+  { agen: "dimas", aksi: "balas_chat", ringkasan: "Membalas Andi Pratama tentang Mitsubishi Xpander Cross 2022", jamLalu: 2 },
+  { agen: "dimas", aksi: "perlu_pemilik", ringkasan: "Pertanyaan tukar tambah dari Andi Pratama diteruskan ke pemilik", jamLalu: 2 },
 ];
 
 function iso(ms: number) {
@@ -203,9 +203,9 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
   for (const l of LEAD_SEED) {
     const carId = idMobil.get(l.mobil)!;
     const car = MOBIL_SEED.find((m) => m.kunci === l.mobil)!;
-    // Percakapan dimulai pukul 10.00 WITA pada hari tersebut (atau 2 jam lalu untuk hari ini).
+    // Percakapan dimulai pada jam yang sesuai salam pada hari tersebut (paling lambat 2 jam lalu).
     const hariMulai = tambahHari(hariIni, -l.hariLalu).split("-").map(Number);
-    let mulai = dariWita(hariMulai[0], hariMulai[1], hariMulai[2], 10).getTime();
+    let mulai = dariWita(hariMulai[0], hariMulai[1], hariMulai[2], l.jam).getTime();
     if (mulai > now - 2 * JAM) mulai = now - 2 * JAM;
     let terakhirMasuk: string | null = null;
     let terakhirKeluar: string | null = null;
@@ -241,7 +241,7 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
   }
 
   const simpanAktivitas = db.prepare("INSERT INTO agent_activity(agen, aksi, ringkasan, status, mode, waktu) VALUES (?, ?, ?, 'selesai', ?, ?)");
-  for (const a of AKTIVITAS_SEED) simpanAktivitas.run(a.agen, a.aksi, a.ringkasan, a.mode ?? null, iso(now - a.jamLalu * JAM));
+  for (const a of AKTIVITAS_SEED) simpanAktivitas.run(a.agen, a.aksi, a.ringkasan, null, iso(now - a.jamLalu * JAM));
 
   // Laporan 7 hari terakhir (angka dari data contoh, dihitung kode).
   for (let i = 7; i >= 1; i--) {
@@ -249,7 +249,7 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
     const data = dataLaporanDb(tanggal, db);
     const tambahan = [3, 5, 2, 6, 4, 7, 5][7 - i];
     const dataTampil = { ...data, chat_masuk: data.chat_masuk + tambahan };
-    db.prepare("INSERT INTO daily_reports(tanggal, data_json, saran_teks, terkirim_telegram, mode, dibuat_pada) VALUES (?, ?, ?, 0, 'cadangan', ?)")
+    db.prepare("INSERT INTO daily_reports(tanggal, data_json, saran_teks, terkirim_telegram, mode, dibuat_pada) VALUES (?, ?, ?, 0, NULL, ?)")
       .run(tanggal, JSON.stringify(dataTampil), saranCadangan(dataTampil).join("\n"), iso(awal(tanggal) + 20 * JAM));
   }
 
@@ -264,7 +264,7 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
       try {
         await jalankanRara(jobId, mx5, { tanpaCopilot: true }, db);
         db.prepare("UPDATE ad_assets SET status = 'disetujui' WHERE car_id = ?").run(mx5);
-        db.prepare("UPDATE agent_activity SET status = 'selesai', ringkasan = 'Video iklan Mazda MX-5 2016 dibuat dan disetujui pemilik' WHERE agen = 'rara' AND ref_id = ?").run(mx5);
+        db.prepare("UPDATE agent_activity SET status = 'selesai', mode = NULL, ringkasan = 'Video iklan Mazda MX-5 2016 dibuat dan disetujui pemilik' WHERE agen = 'rara' AND ref_id = ?").run(mx5);
         db.prepare("UPDATE jobs SET status = 'selesai', progres = 100, selesai_pada = ? WHERE id = ?").run(sekarangIso(), jobId);
         log("Video iklan contoh selesai.");
       } catch (error) {

@@ -1,4 +1,5 @@
 import { formatRupiah, namaMobilPendek } from "@/lib/format";
+import { sapaNama } from "@/agents/gaya";
 import type { Appointment, Car, Lead, Showroom, Tombol } from "@/lib/types";
 import { bagianWita, dariWita, formatJam, formatTanggal, formatTanggalJam, salamWaktu, tambahHari, tanggalWita } from "@/lib/waktu";
 
@@ -54,7 +55,7 @@ export function tombolSlot(slot: Date[]): Tombol[] {
 
 export function pesanPengingat(lead: Lead, car: Car | undefined, showroom: Showroom, waktu = new Date()): string {
   const mobil = car ? `${namaMobilPendek(car)} seharga ${formatRupiah(car.harga)}` : "mobil yang Bapak/Ibu tanyakan";
-  return `${salamWaktu(waktu)}, Bapak/Ibu ${lead.nama}. Kami dari ${showroom.nama} ingin menyampaikan bahwa ${mobil} masih dapat Bapak/Ibu lihat langsung di showroom. Silakan pilih waktu kunjungan yang sesuai.`;
+  return `${salamWaktu(waktu)}, ${sapaNama(lead.nama)}. Kami dari ${showroom.nama} ingin menyampaikan bahwa ${mobil} masih dapat Bapak/Ibu lihat langsung di showroom. Silakan pilih waktu kunjungan yang sesuai.`;
 }
 
 export function pesanTawarJadwal(car: Car | undefined, showroom: Showroom): string {

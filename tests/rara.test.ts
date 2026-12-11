@@ -31,6 +31,13 @@ describe("Rara: pemilihan dan urutan klip", () => {
     expect(p.mulai).toBe(6);
   });
 
+  it("menghindari kilatan lampu yang membuat kecerahan melonjak", () => {
+    const kilat = [38, 40, 46, 70, 120, 140, 149, 120, 66, 65, 65, 64, 60, 56, 54, 53];
+    const s = kilat.map((k, i) => ({ t: i / 2, kecerahan: k, adegan: 0.01 }));
+    const p = pilihPotongan(s, 8, 3);
+    expect(p.mulai).toBeGreaterThan(3.5); // kilatan berakhir pada detik 3,5
+  });
+
   it("menghindari pergantian adegan/goyangan", () => {
     const s = sampel(12, () => 150, (t) => (t >= 2 && t < 5 ? 0.6 : 0.01));
     const p = pilihPotongan(s, 12, 4);

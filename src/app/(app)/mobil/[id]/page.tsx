@@ -51,7 +51,7 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
   const paket = aset.filter((a) => a.dibuat_pada === terbaru);
   const vTegak = paket.find((a) => a.jenis === "video_tegak");
   const vDatar = paket.find((a) => a.jenis === "video_mendatar");
-  const teks = paket.filter((a) => a.jenis.startsWith("teks_"));
+  const teks = paket.filter((a) => a.jenis.startsWith("teks_")).sort((a, b) => Object.keys(JUDUL_TEKS).indexOf(a.jenis) - Object.keys(JUDUL_TEKS).indexOf(b.jenis));
   const adaDraf = paket.some((a) => a.status === "draf");
 
   return (

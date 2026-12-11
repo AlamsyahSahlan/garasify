@@ -39,12 +39,13 @@ export function pilihPotongan(sampel: Sampel[], durasi: number, panjang: number,
     if (hindari.some((h) => mulai < h.selesai && selesai > h.mulai)) continue;
     const jendela = sampel.filter((s) => s.t >= mulai && s.t < selesai);
     if (!jendela.length) continue;
-    const terang = jendela.reduce((a, s) => a + s.kecerahan, 0) / jendela.length;
+    const terang = jendela.reduce((a, s) => a + Math.min(s.kecerahan, 110), 0) / jendela.length;
+    const rata = jendela.reduce((a, s) => a + s.kecerahan, 0) / jendela.length;
+    // Kilatan/lampu sorot membuat kecerahan melonjak: stabilitas lebih penting daripada sekadar paling terang.
+    const simpangan = Math.sqrt(jendela.reduce((a, s) => a + (s.kecerahan - rata) ** 2, 0) / jendela.length);
     const adeganMaks = Math.max(...jendela.map((s) => s.adegan));
     const goyang = jendela.reduce((a, s) => a + s.adegan, 0) / jendela.length;
-    // Terlalu terang (silau) juga kurang baik.
-    const silau = terang > 200 ? (terang - 200) * 2 : 0;
-    const skor = terang - silau - (adeganMaks > 0.3 ? 120 : 0) - goyang * 150;
+    const skor = terang - simpangan * 2.5 - (adeganMaks > 0.3 ? 120 : 0) - goyang * 150;
     if (skor > terbaik.skor) terbaik = { mulai, panjang: p, skor };
   }
   if (terbaik.skor === -Infinity) terbaik = { mulai: awal, panjang: p, skor: 0 };

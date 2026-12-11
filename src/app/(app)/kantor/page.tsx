@@ -41,14 +41,14 @@ function Meja({ m, nomor, dipilih }: { m: StatusMeja; nomor: number; dipilih: bo
         <Titik warna={m.aktif ? "hijau" : "abu"} />
         <span className="truncate">{m.aktif ? m.status : "Menunggu"}</span>
       </p>
-      <p className="mt-1 line-clamp-2 min-h-[2.5rem] text-xs text-redup">
+      <p className="mt-1 line-clamp-2 min-h-8 text-xs text-redup">
         {m.terakhir ? `${m.terakhir.ringkasan} · ${relatif(m.terakhir.waktu)}` : "Belum ada pekerjaan."}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-garis pt-2.5 text-xs">
         <span className="font-semibold">{m.tugasHariIni} tugas hari ini</span>
         <span className="ml-auto flex gap-1.5">
           {m.menunggu > 0 && <Lencana nada="aksen">Menunggu persetujuan</Lencana>}
-          {m.mode === "cadangan" ? <Lencana nada="aksen">Mode cadangan</Lencana> : m.mode === "copilot" ? <Lencana nada="utama">Copilot</Lencana> : <Lencana>Aturan</Lencana>}
+          {m.mode === "cadangan" ? <Lencana nada="aksen">Mode cadangan</Lencana> : m.mode === "copilot" ? <Lencana nada="utama">Copilot</Lencana> : null}
         </span>
       </div>
     </Link>

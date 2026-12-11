@@ -101,7 +101,7 @@ export function WidgetChat({ carId, namaShowroom, saran }: { carId?: number | nu
                 </div>
               </li>
             ))}
-            {mengetik && <li className="text-xs text-samar">Dimas sedang mengetik...</li>}
+            {mengetik && <li className="text-xs text-samar">Petugas sedang mengetik...</li>}
           </ol>
           {galat && <p role="alert" className="border-t border-garis px-4 py-2 text-xs text-aksen">{galat}</p>}
           <form className="flex gap-2 border-t border-garis p-3" onSubmit={async (e) => {

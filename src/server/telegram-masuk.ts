@@ -3,6 +3,7 @@ import type { Lead, Tombol } from "@/lib/types";
 import { salamWaktu } from "@/lib/waktu";
 import { bacaPemilik, bacaStart, kodePemilikBaru, type MasukanTelegram } from "@/lib/telegram-aturan";
 import { detailMobil, tombolMobil } from "@/agents/dimas";
+import { sapaNama } from "@/agents/gaya";
 import { cekBatasPesan, labelAksi, mobilTerbaru, PESAN_BATAS, POLA_AKSI, tombolPilihMobil } from "@/agents/percakapan";
 import { getSetting, sekarangIso, setSetting, type Db } from "@/server/db";
 import { ambilLead, ambilMobil, ambilShowroom, antrekanJob, asetTerbaru, catatAktivitas, perbaruiLead, simpanPesanKeluar, simpanPesanMasuk } from "@/server/repo";
@@ -90,7 +91,7 @@ export async function prosesMasukan(m: MasukanTelegram, db: Db, kirim: KirimLang
   const start = bacaStart(m.teks);
   if (start.start) {
     simpanPesanMasuk(lead.id, m.teks, db, String(m.messageId));
-    const sapa = `${salamWaktu()}, Bapak/Ibu ${lead.nama}. Selamat datang di ${showroom.nama}, ${showroom.alamat}, ${showroom.kota}. Saya Dimas, siap membantu informasi mobil kami.`;
+    const sapa = `${salamWaktu()}, ${sapaNama(lead.nama)}. Selamat datang di ${showroom.nama}, ${showroom.alamat}, ${showroom.kota}. Saya Dimas, siap membantu informasi mobil kami.`;
     const car = start.carId ? ambilMobil(start.carId, db) : undefined;
     simpanPesanKeluar(lead, { pengirim: "dimas", isi: sapa, tombol: [{ teks: "Bagikan nomor telepon", data: "__kontak" }] }, db);
     if (car) {

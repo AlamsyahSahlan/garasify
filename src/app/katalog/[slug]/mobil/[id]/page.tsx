@@ -14,6 +14,12 @@ import { getDb, getSetting } from "@/server/db";
 import { svgQr } from "@/server/qr";
 import { ambilMobil, asetTerbaru, mediaMobil } from "@/server/repo";
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const car = ambilMobil(Number(id));
+  return { title: car ? `${namaMobil(car)} · ${formatRupiah(car.harga)}` : "Mobil" };
+}
+
 export default async function HalamanMobilKatalog({ params }: { params: Promise<{ slug: string; id: string }> }) {
   await connection();
   const { slug, id } = await params;

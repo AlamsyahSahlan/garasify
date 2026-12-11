@@ -21,6 +21,11 @@ export function lolosGayaFormal(teks: string): boolean {
   return !adaEmoji(teks) && !GAUL.test(teks);
 }
 
+/** "Bapak/Ibu Budi", tetapi "Pak Budi" tetap "Pak Budi" agar sapaan tidak berulang. */
+export function sapaNama(nama: string): string {
+  return /^(pak|bapak|bu|ibu|bpk)\b\.?/i.test(nama.trim()) ? nama.trim() : `Bapak/Ibu ${nama.trim()}`;
+}
+
 /** Memotong ke maksimal n kalimat. */
 export function batasiKalimat(teks: string, n = 3): string {
   const kalimat = teks.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/);

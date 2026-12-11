@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { ffmpeg, infoVideo } from "@/server/video";
 
-export type BahanRender = { file: string; jenis: "foto" | "video"; mulai: number; panjang: number; teks?: string | null };
+export type BahanRender = { file: string; jenis: "foto" | "video"; mulai: number; panjang: number; teks?: string | null; kecerahan?: number | null };
 
 export type KartuPenutup = { nama: string; harga: string; telepon: string; bot?: string | null; alamat: string };
 
@@ -22,6 +22,12 @@ export type OpsiRender = {
 };
 
 const FADE = 0.2;
+
+/** Koreksi warna ringan; klip gelap sedikit dicerahkan. */
+export function koreksiWarna(kecerahan?: number | null): string {
+  const gamma = kecerahan == null ? 1.08 : kecerahan < 55 ? 1.4 : kecerahan < 80 ? 1.25 : kecerahan < 110 ? 1.12 : 1.04;
+  return `eq=contrast=1.05:brightness=0.02:saturation=1.08:gamma=${gamma},format=yuv420p`;
+}
 
 function ukuran(orientasi: OpsiRender["orientasi"]) {
   return orientasi === "tegak"
@@ -44,8 +50,7 @@ export async function renderIklan(o: OpsiRender): Promise<{ durasi: number; ukur
   await writeFile(join(o.kerja, "nama.txt"), o.namaShowroom, "utf8");
   const total = o.segmen.length + 3;
   const daftar: string[] = [];
-  const dasar = `scale=${u.W}:${u.H}:force_original_aspect_ratio=increase,crop=${u.W}:${u.H},setsar=1,fps=30,` +
-    "eq=contrast=1.05:brightness=0.03:saturation=1.08:gamma=1.08,format=yuv420p";
+  const skala = `scale=${u.W}:${u.H}:force_original_aspect_ratio=increase,crop=${u.W}:${u.H},setsar=1,fps=30`;
   const label = `drawtext=fontfile=font.ttf:textfile=nama.txt:expansion=none:fontcolor=white@0.92:fontsize=${u.kecil}:` +
     `x=w-tw-${u.pad}:y=${u.pad}:shadowcolor=black@0.55:shadowx=2:shadowy=2`;
 
@@ -53,7 +58,7 @@ export async function renderIklan(o: OpsiRender): Promise<{ durasi: number; ukur
     const s = o.segmen[i];
     o.onProgres?.(i + 1, total, `Memotong klip ${i + 1} dari ${o.segmen.length}`);
     const p = Math.max(1, s.panjang);
-    const filter = [dasar, `fade=t=in:st=0:d=${FADE}`, `fade=t=out:st=${(p - FADE).toFixed(2)}:d=${FADE}`, label];
+    const filter = [skala, koreksiWarna(s.kecerahan), `fade=t=in:st=0:d=${FADE}`, `fade=t=out:st=${(p - FADE).toFixed(2)}:d=${FADE}`, label];
     if (s.teks) {
       await writeFile(join(o.kerja, `t${i}.txt`), s.teks, "utf8");
       const akhir = Math.min(p - 0.3, 2.9).toFixed(2);

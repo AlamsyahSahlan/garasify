@@ -135,7 +135,11 @@ export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCo
     }
     const byId = new Map(bahan.map((b) => [b.id, b]));
     const urutTeks = teks.teks_layar;
-    const segmenRender = segmen.map((s, i) => ({ file: byId.get(s.mediaId)!.file, jenis: s.jenis, mulai: s.mulai, panjang: s.panjang, teks: urutTeks[i] ?? null }));
+    const segmenRender = segmen.map((s, i) => {
+      const sampel = (byId.get(s.mediaId)!.sampel ?? []).filter((x) => x.t >= s.mulai && x.t < s.mulai + s.panjang);
+      const kecerahan = sampel.length ? sampel.reduce((a, x) => a + x.kecerahan, 0) / sampel.length : null;
+      return { file: byId.get(s.mediaId)!.file, jenis: s.jenis, mulai: s.mulai, panjang: s.panjang, teks: urutTeks[i] ?? null, kecerahan };
+    });
     const folder = join(MEDIA_DIR, "iklan", String(carId));
     await mkdir(folder, { recursive: true });
     const kartu = {
