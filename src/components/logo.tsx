@@ -2,70 +2,96 @@ import { useId } from "react";
 import { MEREK, NAMA_APLIKASI } from "@/lib/merek";
 
 /**
- * Bentuk logo Garasify (viewBox 64): siluet mobil coupe modern menghadap kanan (putih)
- * di atas lencana hijau emerald segar dengan aksen emas hangat pada velg dan lampu depan.
- * Dipakai seragam oleh src/app/icon.svg dan papan merek Kantor Virtual 3D.
+ * Bentuk logo Garasify (viewBox 64): garis coupe sport berwarna emas sampanye di atas lencana grafit.
+ * Dipakai seragam oleh komponen ini, src/app/icon.svg, dan papan merek Kantor Virtual 3D (Path2D).
  */
 export const BENTUK_LOGO = {
-  lencanaAtas: "#12A374",
-  lencanaBawah: "#0B7051",
-  lencanaSolid: "#0E8A63",
-  kaca: "#0B7051",
-  bodi: "#FFFFFF",
-  emasTerang: "#F7CF7E",
-  emasDalam: "#E0A33A",
-  emasSolid: "#ECB44F",
-  pusatRoda: "#0A5E44",
-  siluetBodi:
-    "M7.5 36.2 L8.4 32.2 C8.8 30.9 10 30.1 11.6 29.8 L14.4 29.3 C19.8 23.6 25.4 21.2 32.8 21.2 C38.8 21.2 42.6 23.4 46 28 L53.4 29.7 C55.8 30.3 57 31.9 57 34.2 L57 36.6 C57 38 55.9 39 54.4 39 L51.2 39 A6.4 6.4 0 0 0 38.8 39 L25.2 39 A6.4 6.4 0 0 0 12.8 39 L9.6 39 C8.1 39 7.2 37.8 7.5 36.2 Z",
-  siluetKaca: "M18.6 28.9 C22.8 25 27.2 23.8 32.6 23.8 C37.2 23.8 40.4 25.3 43.2 28.9 Z",
-  lampuDepan: "M49.6 31.1 L55.8 32.3 L55.2 34.1 L48.8 32.8 Z",
-  roda: [
-    { cx: 19, cy: 39 },
-    { cx: 45, cy: 39 },
+  lencana: ["#2A2C31", "#151619", "#0A0B0D"] as const,
+  bingkai: ["#E9CC8A", "#5E4A24"] as const,
+  emas: ["#8F6E33", "#F4D898", "#B98F45"] as const,
+  /** Mobil digeser sedikit ke atas agar tepat di tengah lencana. */
+  geserY: -3.2,
+  /** Garis atap dan kap (bentuk terisi, menipis di kedua ujung). */
+  atap: "M6.5 38C11 34 17.5 29.6 26 27C32.5 25 38.5 25.2 44.5 28.4C48.5 30.6 53.5 32.6 59.5 33.6C55 34.6 50.5 33.9 46.8 32.3C40.5 29.5 34 28.6 27.2 29.6C19.5 30.8 12.6 34.2 6.5 38Z",
+  /** Garis tipis: jendela, garis samping, lampu depan, bodi bawah dengan lengkung roda, bayangan jalan. */
+  garis: [
+    { d: "M19.6 31.9C25.8 29.6 33.4 29.1 39.8 31", lebar: 0.95, opasitas: 0.8 },
+    { d: "M55.5 36.6C42 36 27 36.4 12 39.2", lebar: 0.9, opasitas: 0.7 },
+    { d: "M52.4 35.2L57.4 35.8", lebar: 1.3, opasitas: 1 },
+    { d: "M8.6 42.4H14.2A6 6 0 0 1 26.2 42.4H39.8A6 6 0 0 1 51.8 42.4H56.8", lebar: 1.6, opasitas: 1 },
+    { d: "M11 50.6H53", lebar: 0.8, opasitas: 0.35 },
   ],
 } as const;
 
-const L = BENTUK_LOGO;
-
-export function IkonMerek({ ukuran = 28 }: { ukuran?: number }) {
-  const uid = useId().replace(/:/g, "");
-  const bgId = `g-bg-${uid}`;
-  const goldId = `g-em-${uid}`;
+/** Garis mobil saja (tanpa lencana), dipakai di ikon dan ornamen latar. */
+function GarisMobilSvg({ isi }: { isi: string }) {
   return (
-    <svg width={ukuran} height={ukuran} viewBox="0 0 64 64" aria-hidden="true" className="shrink-0">
+    <g transform={`translate(0 ${BENTUK_LOGO.geserY})`}>
+      <path fill={isi} d={BENTUK_LOGO.atap} />
+      {BENTUK_LOGO.garis.map((g) => (
+        <path key={g.d} d={g.d} fill="none" stroke={isi} strokeWidth={g.lebar} strokeOpacity={g.opasitas} strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+    </g>
+  );
+}
+
+/** Lencana logo: coupe emas di atas grafit. */
+export function IkonMerek({ ukuran = 32, className = "" }: { ukuran?: number; className?: string }) {
+  const id = useId().replace(/:/g, "");
+  return (
+    <svg width={ukuran} height={ukuran} viewBox="0 0 64 64" aria-hidden="true" className={`shrink-0 ${className}`}>
       <defs>
-        <linearGradient id={bgId} x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor={L.lencanaAtas} />
-          <stop offset="100%" stopColor={L.lencanaBawah} />
+        <linearGradient id={`${id}l`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor={BENTUK_LOGO.lencana[0]} />
+          <stop offset="0.55" stopColor={BENTUK_LOGO.lencana[1]} />
+          <stop offset="1" stopColor={BENTUK_LOGO.lencana[2]} />
         </linearGradient>
-        <linearGradient id={goldId} x1="8" y1="24" x2="58" y2="44" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor={L.emasTerang} />
-          <stop offset="100%" stopColor={L.emasDalam} />
+        <linearGradient id={`${id}b`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor={BENTUK_LOGO.bingkai[0]} stopOpacity="0.85" />
+          <stop offset="1" stopColor={BENTUK_LOGO.bingkai[1]} stopOpacity="0.35" />
+        </linearGradient>
+        <linearGradient id={`${id}e`} x1="0" y1="0" x2="1" y2="0.25">
+          <stop offset="0" stopColor={BENTUK_LOGO.emas[0]} />
+          <stop offset="0.5" stopColor={BENTUK_LOGO.emas[1]} />
+          <stop offset="1" stopColor={BENTUK_LOGO.emas[2]} />
         </linearGradient>
       </defs>
-      <rect width="64" height="64" rx="16" fill={`url(#${bgId})`} />
-      <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" fill="none" stroke="#FFFFFF" strokeOpacity="0.2" strokeWidth="1.5" />
-      <path d={L.siluetBodi} fill={L.bodi} />
-      <path d={L.siluetKaca} fill={L.kaca} />
-      <path d={L.lampuDepan} fill={`url(#${goldId})`} />
-      {L.roda.map(({ cx, cy }) => (
-        <g key={cx}>
-          <circle cx={cx} cy={cy} r="4.6" fill={L.pusatRoda} stroke={`url(#${goldId})`} strokeWidth="2.5" />
-          <circle cx={cx} cy={cy} r="1.4" fill={L.bodi} />
-        </g>
-      ))}
+      <rect x="1" y="1" width="62" height="62" rx="15" fill={`url(#${id}l)`} stroke={`url(#${id}b)`} strokeWidth="1.1" />
+      <GarisMobilSvg isi={`url(#${id}e)`} />
     </svg>
   );
 }
 
+/** Ornamen besar garis mobil emas untuk latar (sampul beranda, panel masuk, banner dasbor). */
+export function OrnamenMobil({ className = "", opasitas = 1 }: { className?: string; opasitas?: number }) {
+  const id = useId().replace(/:/g, "");
+  return (
+    <svg viewBox="4 20 58 33" aria-hidden="true" className={className} style={{ opacity: opasitas }} preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <linearGradient id={`${id}e`} x1="0" y1="0" x2="1" y2="0.2">
+          <stop offset="0" stopColor="#8F6E33" stopOpacity="0.2" />
+          <stop offset="0.45" stopColor="#F4D898" />
+          <stop offset="1" stopColor="#B98F45" stopOpacity="0.6" />
+        </linearGradient>
+      </defs>
+      <g transform={`translate(0 ${-BENTUK_LOGO.geserY})`}>
+        <GarisMobilSvg isi={`url(#${id}e)`} />
+      </g>
+    </svg>
+  );
+}
+
+/** Logo lengkap: lencana + tulisan GARASIFY berjarak lebar ala merek otomotif. gelap = untuk latar gelap. */
 export function Logo({ ukuran = 28, teks = true, gelap = false }: { ukuran?: number; teks?: boolean; gelap?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5" aria-label={NAMA_APLIKASI}>
       <IkonMerek ukuran={ukuran} />
       {teks && (
-        <span className="font-extrabold tracking-tight" style={{ fontSize: Math.max(14, Math.round(ukuran * 0.68)) }}>
-          <span className={gelap ? "text-white" : "text-teks"}>{MEREK.depan}</span>
+        <span
+          className={`font-bold uppercase leading-none tracking-[0.2em] ${gelap ? "text-white" : "text-teks"}`}
+          style={{ fontSize: Math.max(11, Math.round(ukuran * 0.52)) }}
+        >
+          {MEREK.depan}
           <span className={gelap ? "text-emas-terang" : "text-utama"}>{MEREK.belakang}</span>
         </span>
       )}

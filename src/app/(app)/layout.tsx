@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Building2, ExternalLink, LogOut, Store } from "lucide-react";
 import { aksiKeluar } from "@/app/aksi";
 import { BilahPerintah } from "@/components/bilah-perintah";
-import { Logo } from "@/components/logo";
+import { Logo, OrnamenMobil } from "@/components/logo";
 import { NavBawah, NavSamping } from "@/components/nav";
 import { Titik } from "@/components/ui";
 import { angkaDasbor, statusTelegram, workerHidup } from "@/server/kueri";
@@ -21,37 +21,39 @@ export default async function LayoutAplikasi({ children }: { children: React.Rea
   const inisialPemilik = pengguna.nama.trim().slice(0, 1).toUpperCase() || "P";
 
   return (
-    <div className="min-h-dvh bg-latar lg:grid lg:grid-cols-[248px_1fr]">
-      <aside className="hidden border-r border-garis bg-panel lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:px-3 lg:py-4">
+    <div className="latar-aplikasi min-h-dvh lg:grid lg:grid-cols-[256px_1fr]">
+      <aside className="latar-gelap hidden overflow-hidden border-r border-black/40 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:px-3 lg:py-4">
+        <OrnamenMobil className="pointer-events-none absolute -left-24 bottom-28 -z-10 w-[26rem] max-w-none" opasitas={0.08} />
         <div className="flex h-10 items-center px-3">
-          <Link href="/kantor"><Logo ukuran={28} /></Link>
+          <Link href="/kantor"><Logo ukuran={30} gelap /></Link>
         </div>
+        <div className="garis-emas mx-3 mt-5" />
 
-        <div className="mt-6">
-          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-samar">Menu</p>
+        <div className="mt-5">
+          <p className="px-3 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-white/35">Menu</p>
           <NavSamping perluPemilik={perluPemilik} peran={pengguna.peran} />
         </div>
 
         <div className="mt-auto space-y-1">
-          <div className="rounded-xl border border-garis bg-latar p-3">
+          <div className="kaca-gelap p-3">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-garis bg-panel text-utama">
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-emas/30 bg-emas/10 text-emas-terang">
                 <Store size={16} aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-teks">{showroom.nama}</p>
-                <p className="truncate text-xs text-samar">{showroom.kota}</p>
+                <p className="truncate text-sm font-semibold text-white">{showroom.nama}</p>
+                <p className="truncate text-xs text-white/45">{showroom.kota}</p>
               </div>
             </div>
-            <Link href={`/katalog/${showroom.slug}`} target="_blank" className="tombol mt-3 w-full py-1.5 text-xs">
+            <Link href={`/katalog/${showroom.slug}`} target="_blank" className="tombol tombol-emas mt-3 w-full py-1.5 text-xs">
               Buka katalog publik
               <ExternalLink size={13} aria-hidden="true" />
             </Link>
           </div>
 
           <form action={aksiKeluar}>
-            <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-redup transition-colors hover:bg-latar hover:text-teks">
-              <LogOut size={18} strokeWidth={1.8} aria-hidden="true" className="text-samar" />
+            <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white">
+              <LogOut size={18} strokeWidth={1.8} aria-hidden="true" className="text-white/35" />
               Keluar
             </button>
           </form>
@@ -59,7 +61,7 @@ export default async function LayoutAplikasi({ children }: { children: React.Rea
       </aside>
 
       <div className="flex min-w-0 flex-col pb-20 lg:pb-0">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-garis bg-panel/85 px-4 backdrop-blur-md lg:px-8">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-garis/70 bg-[#F8F6F1]/80 px-4 backdrop-blur-xl lg:px-8">
           <Link href="/kantor" className="lg:hidden" aria-label="Kantor Virtual"><Logo ukuran={28} teks={false} /></Link>
           <BilahPerintah slugShowroom={showroom.slug} />
           <div className="ml-auto flex items-center gap-2 text-xs font-medium">
@@ -85,7 +87,7 @@ export default async function LayoutAplikasi({ children }: { children: React.Rea
             <Link
               href="/pengaturan"
               title={`${pengguna.nama} · ${showroom.nama}`}
-              className="hidden size-8 items-center justify-center rounded-full border border-utama-garis bg-utama-muda text-xs font-bold text-utama sm:inline-flex"
+              className="hidden size-8 items-center justify-center rounded-full bg-[linear-gradient(145deg,#2A2C31,#111215)] text-xs font-bold text-emas-terang ring-2 ring-emas/40 sm:inline-flex"
             >
               {inisialPemilik}
             </Link>

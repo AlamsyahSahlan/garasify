@@ -31,12 +31,12 @@ export function GrafikTren({ data }: { data: TitikTrenHarian[] }) {
   const areaW = lebar - kiri - kanan;
   const areaH = tinggi - atas - bawah;
 
-  const warnaChat = "#0E8A63";
-  const warnaLead = "#E0A33A";
+  const warnaChat = "#A9843F";
+  const warnaLead = "#55575D";
   const teksLead = "#9A6512";
   const warnaGaris = "#E3E8E5";
   const warnaSumbu = "#7A8680";
-  const warnaAktif = "#14201B";
+  const warnaAktif = "#16171A";
   const isiTitik = "#FFFFFF";
 
   const maks = Math.max(4, ...data.map((d) => Math.max(d.chat, d.lead)));

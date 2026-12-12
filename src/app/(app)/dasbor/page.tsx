@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import {
+  Building2,
   CalendarDays,
   CarFront,
   CheckCircle2,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { aksiBuatLaporan } from "@/app/aksi";
 import { GrafikTren } from "@/components/grafik-tren";
+import { OrnamenMobil } from "@/components/logo";
 import { Penyegar } from "@/components/penyegar";
 import { TombolKirim } from "@/components/tombol-kirim";
 import { Lencana } from "@/components/ui";
@@ -111,7 +113,7 @@ export default async function HalamanDasbor() {
       sub: `${a.jumlah} berkas dari Rara menunggu persetujuan`,
       aksi: "Tinjau",
       Ikon: Clapperboard,
-      warna: "bg-emas-muda text-[#9A6512]",
+      warna: "bg-emas-muda text-utama-tua",
     })),
   ];
 
@@ -134,31 +136,44 @@ export default async function HalamanDasbor() {
     <div className="space-y-6">
       <Penyegar detik={5} />
 
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-teks">
-            {salamWaktu(sekarang, zona)}, {pengguna.nama}
-          </h1>
-          <p className="mt-1 text-sm text-redup">
-            {showroom.nama} · {formatTanggal(sekarang, { hari: true, zona })}
-          </p>
+      <section className="kartu-gelap relative overflow-hidden px-6 py-7 sm:px-8" aria-label="Sambutan">
+        <OrnamenMobil className="pointer-events-none absolute -bottom-10 -right-4 hidden w-[30rem] max-w-none sm:block" opasitas={0.32} />
+        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:linear-gradient(90deg,transparent,black_60%)]" />
+        <div className="relative flex flex-wrap items-end justify-between gap-6">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emas-terang/80">{formatTanggal(sekarang, { hari: true, zona })}</p>
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-white sm:text-[1.9rem]">
+              {salamWaktu(sekarang, zona)}, <span className="teks-emas">{pengguna.nama}</span>
+            </h1>
+            <p className="mt-1.5 text-sm text-white/55">
+              {showroom.nama} · {tindakan.length > 0 ? `${tindakan.length} hal menunggu tindakan Anda` : "Semua chat dan iklan sudah ditangani"}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/kantor" className="tombol tombol-hantu">
+              <Building2 size={16} aria-hidden="true" />
+              Kantor Virtual
+            </Link>
+            <Link href="/mobil/baru" className="tombol tombol-emas">
+              <Plus size={16} aria-hidden="true" />
+              Tambah mobil
+            </Link>
+          </div>
         </div>
-        <Link href="/mobil/baru" className="tombol tombol-utama">
-          <Plus size={16} aria-hidden="true" />
-          Tambah mobil
-        </Link>
-      </div>
+      </section>
 
-      <section aria-label="Ringkasan showroom" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {ringkasan.map(({ label, nilai, ket, href, Ikon, title }) => (
-          <Link key={label} href={href} title={title} className="kartu flex min-w-0 flex-col p-5 transition-colors hover:border-garis-kuat">
+      <section aria-label="Ringkasan showroom" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        {ringkasan.map(({ label, nilai, ket, href, Ikon, title }, i) => (
+          <Link key={label} href={href} title={title}
+            className="kartu group relative flex min-w-0 flex-col overflow-hidden p-4 transition-all sm:p-5 duration-300 hover:-translate-y-0.5 hover:border-emas-garis hover:shadow-[0_22px_40px_-26px_rgba(138,106,47,0.5)]">
+            <span aria-hidden="true" className={`garis-emas absolute inset-x-0 top-0 transition-opacity ${i === 0 ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`} />
             <div className="flex items-center justify-between gap-2">
               <p className="truncate text-sm font-medium text-redup">{label}</p>
-              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-utama-muda text-utama">
+              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(145deg,#2A2C31,#121316)] text-emas-terang shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
                 <Ikon size={17} aria-hidden="true" />
               </span>
             </div>
-            <p className="mt-3 truncate text-[1.75rem] font-extrabold leading-none tracking-tight text-teks">{nilai}</p>
+            <p className={`mt-3 truncate text-[1.4rem] font-extrabold leading-none tracking-tight sm:text-[1.75rem] ${i === 0 ? "text-utama-tua" : "text-teks"}`}>{nilai}</p>
             <p className="mt-2.5 truncate text-xs text-samar">{ket}</p>
           </Link>
         ))}

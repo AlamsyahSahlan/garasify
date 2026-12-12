@@ -98,7 +98,7 @@ function AvatarAgen3D({
     }
   });
 
-  const warnaCincin = data.aktif ? "#0E8A63" : data.tanda ? "#E0A33A" : "#9BA09D";
+  const warnaCincin = data.aktif ? "#C9A35A" : data.tanda ? "#D9822B" : "#9BA09D";
   const balon = data.aktif
     ? data.status
     : menyapaLayar
@@ -133,14 +133,14 @@ function AvatarAgen3D({
       {data.tanda && (
         <mesh ref={penandaRef} position={[0, 2.08, 0]}>
           <octahedronGeometry args={[0.16, 0]} />
-          <meshStandardMaterial color="#EAB052" emissive="#E0A33A" emissiveIntensity={0.45} />
+          <meshStandardMaterial color="#EAB052" emissive="#C9A35A" emissiveIntensity={0.45} />
         </mesh>
       )}
 
       <Html position={[0, data.tanda ? 2.38 : 1.78, 0]} center distanceFactor={7.6} zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
         <div className="flex flex-col items-center gap-1">
           {balon && (
-            <div className={`w-max max-w-52 rounded-lg px-2.5 py-1 text-center text-[11px] font-semibold leading-snug shadow-md ring-1 ${data.aktif ? "bg-[#0E8A63] text-white ring-[#0B7051]" : "bg-white/95 text-[#14201B] ring-[#E3E8E5]"}`}>
+            <div className={`w-max max-w-52 rounded-lg px-2.5 py-1 text-center text-[11px] font-semibold leading-snug shadow-md ring-1 ${data.aktif ? "bg-[#16171A] text-[#E2C07A] ring-[#C9A35A]/60" : "bg-white/95 text-[#16171A] ring-[#E4E0D7]"}`}>
               {balon}
             </div>
           )}

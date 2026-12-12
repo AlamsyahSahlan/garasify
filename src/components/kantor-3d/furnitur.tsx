@@ -46,9 +46,9 @@ const KAYU_TUA = "#C49764";
 const LOGAM = "#787368";
 const GELAP = "#35332F";
 const KERTAS = "#F7F3E9";
-const EMAS = "#E0A33A";
-const EMERALD = "#0E8A63";
-const WARNA_BUKU = ["#0E8A63", "#B9711E", "#5B3EB8", "#9E2B57", "#0E6E64"] as const;
+const EMAS = "#C9A35A";
+const EMERALD = "#24262B";
+const WARNA_BUKU = ["#24262B", "#B9711E", "#5B3EB8", "#9E2B57", "#0E6E64"] as const;
 
 function ZonaFokus({ titik, onFokus, children }: { titik: Titik; onFokus: (t: Titik) => void; children: ReactNode }) {
   const [sorot, setSorot] = useState(false);
@@ -462,7 +462,7 @@ function PapanMerekLorong({ namaShowroom }: { namaShowroom: string }) {
     <group position={[-18.86, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
       <Balok posisi={[0, 1.62, 0.04]} ukuran={[3.5, 1.52, 0.08]} warna={EMERALD} roughness={0.55} />
       <Balok posisi={[0, 1.62, 0.09]} ukuran={[3.3, 1.32, 0.02]} warna={EMAS} roughness={0.35} />
-      <Balok posisi={[0, 1.62, 0.11]} ukuran={[3.16, 1.18, 0.02]} warna="#0B7051" roughness={0.55} />
+      <Balok posisi={[0, 1.62, 0.11]} ukuran={[3.16, 1.18, 0.02]} warna="#141518" roughness={0.55} />
       <Balok posisi={[0, 0.02, 0.7]} ukuran={[2.8, 0.03, 1.0]} warna="#EAE2D3" roughness={1} />
       <EmblemMerek3D posisi={[-1.02, 1.62, 0.13]} ukuran={0.78} />
       <TeksPapan posisi={[0.42, 1.62, 0.13]} lebar={2.05} tinggi={0.78} teks={NAMA_APLIKASI} subteks={namaShowroom} rata="left" />

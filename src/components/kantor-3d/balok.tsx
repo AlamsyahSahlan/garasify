@@ -108,7 +108,7 @@ export function TeksPapan({
   );
 }
 
-/** Emblem mobil Garasify dari BENTUK_LOGO dirender tajam via Path2D ke CanvasTexture. */
+/** Emblem Garasify (coupe emas di atas grafit) dari BENTUK_LOGO, dirender tajam via Path2D ke CanvasTexture. */
 export function EmblemMerek3D({ posisi, ukuran }: { posisi: [number, number, number]; ukuran: number }) {
   const tekstur = useMemo(() => {
     const c = document.createElement("canvas");
@@ -117,43 +117,37 @@ export function EmblemMerek3D({ posisi, ukuran }: { posisi: [number, number, num
     const g = c.getContext("2d")!;
     g.scale(4, 4);
 
-    const gradBg = g.createLinearGradient(6, 2, 58, 62);
-    gradBg.addColorStop(0, BENTUK_LOGO.lencanaAtas);
-    gradBg.addColorStop(1, BENTUK_LOGO.lencanaBawah);
-    const r = 16;
+    const gradBg = g.createLinearGradient(0, 0, 64, 64);
+    gradBg.addColorStop(0, BENTUK_LOGO.lencana[0]);
+    gradBg.addColorStop(0.55, BENTUK_LOGO.lencana[1]);
+    gradBg.addColorStop(1, BENTUK_LOGO.lencana[2]);
     g.beginPath();
-    g.roundRect(0, 0, 64, 64, r);
+    g.roundRect(1, 1, 62, 62, 15);
     g.fillStyle = gradBg;
     g.fill();
-    g.strokeStyle = "rgba(255,255,255,0.2)";
-    g.lineWidth = 1.5;
+    const gradBingkai = g.createLinearGradient(0, 0, 64, 64);
+    gradBingkai.addColorStop(0, BENTUK_LOGO.bingkai[0]);
+    gradBingkai.addColorStop(1, BENTUK_LOGO.bingkai[1]);
+    g.strokeStyle = gradBingkai;
+    g.lineWidth = 1.2;
     g.stroke();
 
-    g.fillStyle = BENTUK_LOGO.bodi;
-    g.fill(new Path2D(BENTUK_LOGO.siluetBodi));
-    g.fillStyle = BENTUK_LOGO.kaca;
-    g.fill(new Path2D(BENTUK_LOGO.siluetKaca));
-
-    const gradEmas = g.createLinearGradient(8, 24, 58, 44);
-    gradEmas.addColorStop(0, BENTUK_LOGO.emasTerang);
-    gradEmas.addColorStop(1, BENTUK_LOGO.emasDalam);
+    const gradEmas = g.createLinearGradient(6, 24, 60, 38);
+    gradEmas.addColorStop(0, BENTUK_LOGO.emas[0]);
+    gradEmas.addColorStop(0.5, BENTUK_LOGO.emas[1]);
+    gradEmas.addColorStop(1, BENTUK_LOGO.emas[2]);
+    g.translate(0, BENTUK_LOGO.geserY);
     g.fillStyle = gradEmas;
-    g.fill(new Path2D(BENTUK_LOGO.lampuDepan));
-
-    for (const roda of BENTUK_LOGO.roda) {
-      g.beginPath();
-      g.arc(roda.cx, roda.cy, 4.6, 0, Math.PI * 2);
-      g.fillStyle = BENTUK_LOGO.pusatRoda;
-      g.fill();
-      g.strokeStyle = gradEmas;
-      g.lineWidth = 2.5;
-      g.stroke();
-      g.beginPath();
-      g.arc(roda.cx, roda.cy, 1.4, 0, Math.PI * 2);
-      g.fillStyle = BENTUK_LOGO.bodi;
-      g.fill();
+    g.fill(new Path2D(BENTUK_LOGO.atap));
+    g.strokeStyle = gradEmas;
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    for (const garis of BENTUK_LOGO.garis) {
+      g.globalAlpha = garis.opasitas;
+      g.lineWidth = garis.lebar;
+      g.stroke(new Path2D(garis.d));
     }
-
+    g.globalAlpha = 1;
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;

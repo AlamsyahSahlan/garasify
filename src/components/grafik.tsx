@@ -30,13 +30,13 @@ export function GrafikBatang({ data }: { data: TitikGrafik[] }) {
           const b = Math.min(22, kolom / 3.2);
           return (
             <g key={d.tanggal}>
-              <rect x={x - b - 1.5} y={tinggi - bawah - skala(d.chat)} width={b} height={skala(d.chat)} rx="4" fill="#0E8A63">
+              <rect x={x - b - 1.5} y={tinggi - bawah - skala(d.chat)} width={b} height={skala(d.chat)} rx="4" fill="#A9843F">
                 <title>{`${d.chat} chat masuk`}</title>
               </rect>
               <rect x={x + 1.5} y={tinggi - bawah - skala(d.lead)} width={b} height={skala(d.lead)} rx="4" fill="#D6822A">
                 <title>{`${d.lead} calon pembeli baru`}</title>
               </rect>
-              <text x={x - b / 2 - 1.5} y={tinggi - bawah - skala(d.chat) - 5} textAnchor="middle" fontSize="11" fontWeight="600" fill="#14201B">{d.chat}</text>
+              <text x={x - b / 2 - 1.5} y={tinggi - bawah - skala(d.chat) - 5} textAnchor="middle" fontSize="11" fontWeight="600" fill="#16171A">{d.chat}</text>
               <text x={x} y={tinggi - bawah + 17} textAnchor="middle" fontSize="11" fill="#4E5552">{formatTanggalKalender(d.tanggal, { pendek: true }).replace(/ \d{4}$/, "")}</text>
             </g>
           );

@@ -213,7 +213,7 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
   const now = Date.now();
   const sid = Number(db.prepare(`INSERT INTO showroom(nama, slug, alamat, kota, nomor_telepon, jam_buka, jam_buka_mulai, jam_buka_selesai, warna_utama, logo_path,
     bunga_flat_per_tahun, batas_pengingat, lat, lng, zona_waktu, paket, paket_mulai, paket_berakhir, dibuat_pada)
-    VALUES ('Jaya Mobil', ?, 'Jalan Perintis Kemerdekaan', 'Makassar', '0411-000-000', ?, 8, 17, '#0E8A63', NULL, 5.5, 3, -5.1352, 119.4883, ?, 'pro', ?, ?, ?)`)
+    VALUES ('Jaya Mobil', ?, 'Jalan Perintis Kemerdekaan', 'Makassar', '0411-000-000', ?, 8, 17, '#B8914A', NULL, 5.5, 3, -5.1352, 119.4883, ?, 'pro', ?, ?, ?)`)
     .run(slugUnik("Jaya Mobil", db), teksJamBuka(8, 17, ZONA_CONTOH), ZONA_CONTOH, iso(now), iso(now + 30 * HARI), iso(now - 30 * HARI)).lastInsertRowid);
   const akun = db.prepare("SELECT id FROM users WHERE email = ?").get(AKUN_CONTOH.email) as { id: number } | undefined;
   if (akun) db.prepare("UPDATE users SET showroom_id = ?, peran = 'pemilik', status = 'aktif' WHERE id = ?").run(sid, akun.id);

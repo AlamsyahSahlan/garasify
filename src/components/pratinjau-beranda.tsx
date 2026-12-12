@@ -78,7 +78,7 @@ function LayarDasbor() {
       <div className="flex h-7 shrink-0 items-center gap-3 border-b border-garis bg-panel px-3">
         <div className="flex gap-1.5">
           {[0, 1, 2].map((i) => (
-            <span key={i} className="size-2 rounded-full bg-[#DCE3DF]" />
+            <span key={i} className="size-2 rounded-full bg-[#D8D3C8]" />
           ))}
         </div>
         <div className="mx-auto flex w-[46%] items-center justify-center gap-1.5 rounded-md bg-latar py-[3px] text-[9.5px] text-samar">
@@ -89,19 +89,19 @@ function LayarDasbor() {
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <aside className="flex w-[136px] shrink-0 flex-col gap-3 border-r border-garis bg-panel px-2.5 py-3">
+        <aside className="flex w-[136px] shrink-0 flex-col gap-3 bg-[linear-gradient(180deg,#1F2125_0%,#111215_100%)] px-2.5 py-3">
           <div className="px-1">
-            <Logo ukuran={18} />
+            <Logo ukuran={18} gelap />
           </div>
           <ul className="space-y-0.5">
             {MENU_MINI.map(({ label, Ikon, aktif, jumlah }) => (
               <li
                 key={label}
                 className={`flex items-center gap-2 rounded-md px-2 py-[5px] text-[10px] ${
-                  aktif ? "bg-utama-muda font-semibold text-utama" : "text-redup"
+                  aktif ? "bg-white/[0.08] font-semibold text-emas-terang shadow-[inset_2px_0_0_#C9A35A]" : "text-white/55"
                 }`}
               >
-                <Ikon size={11} className={aktif ? "text-utama" : "text-samar"} />
+                <Ikon size={11} className={aktif ? "text-emas-terang" : "text-white/35"} />
                 <span className="flex-1">{label}</span>
                 {jumlah && (
                   <span className="rounded-full bg-aksen px-1 text-[8px] font-bold leading-[13px] text-white">{jumlah}</span>
@@ -109,9 +109,9 @@ function LayarDasbor() {
               </li>
             ))}
           </ul>
-          <div className="mt-auto rounded-lg border border-garis bg-latar p-2">
-            <p className="truncate text-[9.5px] font-bold">Sinar Jaya Motor</p>
-            <p className="text-[8.5px] text-samar">5 agen aktif</p>
+          <div className="mt-auto rounded-lg border border-white/10 bg-white/[0.04] p-2">
+            <p className="truncate text-[9.5px] font-bold text-white">Sinar Jaya Motor</p>
+            <p className="text-[8.5px] text-emas-terang/80">Paket Pro · 5 agen aktif</p>
           </div>
         </aside>
 
@@ -126,7 +126,7 @@ function LayarDasbor() {
                 <Search size={9} />
                 Cari...
               </span>
-              <span className="flex items-center gap-1 rounded-md bg-utama px-2 py-[4px] text-[9px] font-semibold text-white">
+              <span className="flex items-center gap-1 rounded-md bg-[#16171A] px-2 py-[4px] text-[9px] font-semibold text-white">
                 <Plus size={9} />
                 Tambah mobil
               </span>
@@ -158,7 +158,7 @@ function LayarDasbor() {
                   <p className="text-[13px] font-extrabold leading-tight">72</p>
                 </div>
                 <div>
-                  <p className="flex items-center gap-1 text-[8px] text-samar"><span className="size-1.5 rounded-full bg-emas" />Calon pembeli</p>
+                  <p className="flex items-center gap-1 text-[8px] text-samar"><span className="size-1.5 rounded-full bg-[#6E7076]" />Calon pembeli</p>
                   <p className="text-[13px] font-extrabold leading-tight">25</p>
                 </div>
               </div>
@@ -166,17 +166,17 @@ function LayarDasbor() {
                 <svg viewBox={`0 0 ${GRAFIK_W} ${GRAFIK_H}`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
                   <defs>
                     <linearGradient id="mini-area" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#0E8A63" stopOpacity="0.2" />
-                      <stop offset="100%" stopColor="#0E8A63" stopOpacity="0" />
+                      <stop offset="0%" stopColor="#C9A35A" stopOpacity="0.32" />
+                      <stop offset="100%" stopColor="#C9A35A" stopOpacity="0" />
                     </linearGradient>
                   </defs>
                   {[0.25, 0.5, 0.75].map((r) => (
-                    <line key={r} x1="0" x2={GRAFIK_W} y1={GRAFIK_H * r} y2={GRAFIK_H * r} stroke="#E3E8E5" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+                    <line key={r} x1="0" x2={GRAFIK_W} y1={GRAFIK_H * r} y2={GRAFIK_H * r} stroke="#E4E0D7" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
                   ))}
-                  <line x1="0" x2={GRAFIK_W} y1={GRAFIK_H} y2={GRAFIK_H} stroke="#E3E8E5" vectorEffect="non-scaling-stroke" />
+                  <line x1="0" x2={GRAFIK_W} y1={GRAFIK_H} y2={GRAFIK_H} stroke="#E4E0D7" vectorEffect="non-scaling-stroke" />
                   <path d={AREA_CHAT} fill="url(#mini-area)" />
-                  <path d={GARIS_PEMBELI} fill="none" stroke="#E0A33A" strokeWidth="1.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                  <path d={GARIS_CHAT} fill="none" stroke="#0E8A63" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                  <path d={GARIS_PEMBELI} fill="none" stroke="#6E7076" strokeWidth="1.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                  <path d={GARIS_CHAT} fill="none" stroke="#A9843F" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
                 </svg>
                 <span
                   className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-utama bg-panel"
@@ -212,14 +212,14 @@ function LayarDasbor() {
 function Laptop() {
   return (
     <div>
-      <div className="relative mx-auto w-[88%] rounded-t-[20px] rounded-b-[4px] border border-[#CFD8D3] bg-[linear-gradient(180deg,#F8FAF9_0%,#E9EEEB_100%)] px-[11px] pb-[11px] pt-[18px] shadow-[0_2px_4px_rgba(20,32,27,0.04)]">
-        <span className="absolute left-1/2 top-[7px] size-[5px] -translate-x-1/2 rounded-full bg-[#C3CCC7]" />
-        <div className="aspect-[16/10] overflow-hidden rounded-[6px] border border-[#DCE3DF] bg-panel">
+      <div className="relative mx-auto w-[88%] rounded-t-[20px] rounded-b-[4px] border border-[#3A3C42] bg-[linear-gradient(180deg,#2F3136_0%,#17181B_100%)] px-[11px] pb-[11px] pt-[18px] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+        <span className="absolute left-1/2 top-[7px] size-[5px] -translate-x-1/2 rounded-full bg-[#4A4C52]" />
+        <div className="aspect-[16/10] overflow-hidden rounded-[6px] border border-black/60 bg-panel">
           <LayarDasbor />
         </div>
       </div>
-      <div className="relative h-4 rounded-b-[18px] rounded-t-[2px] border border-t-0 border-[#C9D2CD] bg-[linear-gradient(180deg,#F1F4F2_0%,#D8DFDB_60%,#C6CFCA_100%)] shadow-[0_30px_50px_-24px_rgba(20,32,27,0.4)]">
-        <span className="absolute left-1/2 top-0 h-1.5 w-[15%] -translate-x-1/2 rounded-b-lg bg-[#DCE3DF]" />
+      <div className="relative h-4 rounded-b-[18px] rounded-t-[2px] border border-t-0 border-[#2A2C31] bg-[linear-gradient(180deg,#45474D_0%,#26282C_55%,#141518_100%)] shadow-[0_40px_60px_-24px_rgba(0,0,0,0.8)]">
+        <span className="absolute left-1/2 top-0 h-1.5 w-[15%] -translate-x-1/2 rounded-b-lg bg-[#16171A]" />
       </div>
     </div>
   );
@@ -227,8 +227,8 @@ function Laptop() {
 
 function Ponsel() {
   return (
-    <div className="w-[260px] rounded-[44px] border border-[#CFD8D3] bg-[linear-gradient(160deg,#F8FAF9_0%,#E3E9E6_100%)] p-[7px] shadow-[0_40px_70px_-30px_rgba(20,32,27,0.45),0_14px_28px_-18px_rgba(20,32,27,0.22)]">
-      <div className="flex h-[530px] flex-col overflow-hidden rounded-[37px] border border-[#DCE3DF] bg-[#EDF3EF]">
+    <div className="w-[260px] rounded-[44px] border border-[#4A4C52] bg-[linear-gradient(160deg,#3A3C42_0%,#141518_100%)] p-[7px] shadow-[0_50px_80px_-30px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.1)]">
+      <div className="flex h-[530px] flex-col overflow-hidden rounded-[37px] border border-black/60 bg-[#EFEBE3]">
         <div className="flex items-center justify-between bg-panel px-6 pb-1 pt-3 text-[10.5px] font-semibold text-teks">
           <span>09.41</span>
           <span className="flex items-center gap-1.5">
@@ -256,7 +256,7 @@ function Ponsel() {
         <div className="flex flex-1 flex-col gap-2.5 px-3 py-3">
           <span className="mx-auto rounded-full bg-panel/85 px-2.5 py-0.5 text-[9.5px] font-semibold text-samar">Hari ini</span>
 
-          <div className="max-w-[78%] self-end rounded-2xl rounded-br-md bg-[#D5F0E2] px-3 py-2">
+          <div className="max-w-[78%] self-end rounded-2xl rounded-br-md bg-[#F1E4C3] px-3 py-2">
             <p className="text-[12px] leading-snug text-teks">Avanza 2019 masih ada?</p>
             <p className="mt-0.5 flex items-center justify-end gap-1 text-[9px] text-utama-tua/80">
               09.40

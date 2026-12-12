@@ -23,8 +23,8 @@ import {
 import { Balok, EmblemMerek3D, TeksPapan } from "@/components/kantor-3d/balok";
 import { NAMA_APLIKASI } from "@/lib/merek";
 
-const EMERALD = "#0E8A63";
-const EMAS = "#E0A33A";
+const EMERALD = "#24262B";
+const EMAS = "#C9A35A";
 const KREM_MEREK = "#F7F6F2";
 const DINDING = "#F5F2EA";
 const LIS_DINDING = "#BDB4A0";
@@ -180,7 +180,7 @@ function FasadShowroom({ namaShowroom }: { namaShowroom: string }) {
       ))}
       <Balok posisi={[PINTU_UTAMA_X, 4.18, 10.5]} ukuran={[6.0, 1.24, 0.2]} warna={EMERALD} roughness={0.5} />
       <Balok posisi={[PINTU_UTAMA_X, 4.18, 10.62]} ukuran={[5.8, 1.04, 0.04]} warna={EMAS} roughness={0.35} />
-      <Balok posisi={[PINTU_UTAMA_X, 4.18, 10.64]} ukuran={[5.6, 0.9, 0.04]} warna="#0B7051" roughness={0.5} />
+      <Balok posisi={[PINTU_UTAMA_X, 4.18, 10.64]} ukuran={[5.6, 0.9, 0.04]} warna="#141518" roughness={0.5} />
       <EmblemMerek3D posisi={[PINTU_UTAMA_X - 2.15, 4.18, 10.68]} ukuran={0.8} />
       <TeksPapan
         posisi={[PINTU_UTAMA_X + 0.45, 4.18, 10.68]}

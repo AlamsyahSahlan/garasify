@@ -40,7 +40,7 @@ export function FormBuktiBayar({ pilihan, awal, menunggu }: { pilihan: Pilihan[]
         <div className="grid gap-2 sm:grid-cols-2">
           {pilihan.map((p) => (
             <label key={p.kode} className={`flex cursor-pointer items-center gap-3 rounded-k border px-3 py-2.5 text-sm transition-colors ${paket === p.kode ? "border-utama bg-utama-muda" : "border-garis hover:border-garis-kuat"}`}>
-              <input type="radio" name="paket" value={p.kode} checked={paket === p.kode} onChange={() => setPaket(p.kode)} className="accent-[#0E8A63]" />
+              <input type="radio" name="paket" value={p.kode} checked={paket === p.kode} onChange={() => setPaket(p.kode)} className="accent-[#8A6A2F]" />
               <span className="flex-1 font-semibold">{p.nama}</span>
               <span className="font-bold text-utama-tua">{formatRupiah(p.harga)}</span>
             </label>

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Search } from "lucide-react";
 import { KakiKatalog, KepalaKatalog } from "@/components/katalog";
+import { OrnamenMobil } from "@/components/logo";
 import { Lencana } from "@/components/ui";
 import { WidgetChat } from "@/components/widget-chat";
 import { LABEL_STATUS_MOBIL } from "@/lib/agen";
@@ -79,7 +80,12 @@ export default async function HalamanKatalog({ params, searchParams }: { params:
                   <li key={m.id}>
                     <Link href={`/katalog/${s.slug}/mobil/${m.id}`} className="kartu group block overflow-hidden transition-all hover:-translate-y-0.5 hover:border-utama-garis hover:shadow-md">
                       <div className="relative aspect-[16/10] overflow-hidden bg-netral">
-                        {gambar && <img src={urlMedia(gambar)} alt={`${m.merek} ${m.model} ${m.tahun}`} className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" />}
+                        {gambar ? <img src={urlMedia(gambar)} alt={`${m.merek} ${m.model} ${m.tahun}`} className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" /> : (
+                          <div className="latar-gelap flex size-full flex-col items-center justify-center gap-2">
+                            <OrnamenMobil className="w-3/5" opasitas={0.85} />
+                            <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/45">Foto segera hadir</span>
+                          </div>
+                        )}
                         {m.video_status === "disetujui" && (
                           <span className="absolute right-2.5 top-2.5 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-utama-tua shadow-sm backdrop-blur">
                             Ada video

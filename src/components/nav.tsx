@@ -38,11 +38,13 @@ export function NavSamping({ perluPemilik, peran }: { perluPemilik: number; pera
             key={href}
             href={href}
             aria-current={a ? "page" : undefined}
-            className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
-              a ? "bg-utama-muda font-semibold text-utama" : "font-medium text-redup hover:bg-latar hover:text-teks"
+            className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
+              a
+                ? "bg-[linear-gradient(90deg,rgba(201,163,90,0.2),rgba(201,163,90,0.04))] font-semibold text-white shadow-[inset_2px_0_0_#D9B46A]"
+                : "font-medium text-white/55 hover:bg-white/[0.05] hover:text-white"
             }`}
           >
-            <Ikon size={18} strokeWidth={a ? 2.2 : 1.8} aria-hidden="true" className={a ? "text-utama" : "text-samar"} />
+            <Ikon size={18} strokeWidth={a ? 2.2 : 1.8} aria-hidden="true" className={a ? "text-emas-terang" : "text-white/35"} />
             <span className="flex-1">{label}</span>
             {href === "/pembeli" && perluPemilik > 0 && (
               <span
@@ -63,7 +65,7 @@ export function NavBawah({ peran }: { peran: Peran }) {
   const pathname = usePathname();
   const menu = menuUntuk(peran, true);
   return (
-    <nav aria-label="Menu utama" className="fixed inset-x-0 bottom-0 z-30 border-t border-garis bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+    <nav aria-label="Menu utama" className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#111215]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${menu.length}, minmax(0, 1fr))` }}>
         {menu.map(({ href, pendek, Ikon }) => {
           const a = aktif(pathname, href);
@@ -72,9 +74,9 @@ export function NavBawah({ peran }: { peran: Peran }) {
               <Link
                 href={href}
                 aria-current={a ? "page" : undefined}
-                className={`flex flex-col items-center gap-1 py-2 text-[10px] font-semibold transition-colors ${a ? "text-utama" : "text-samar hover:text-teks"}`}
+                className={`flex flex-col items-center gap-1 py-2 text-[10px] font-semibold transition-colors ${a ? "text-emas-terang" : "text-white/45 hover:text-white"}`}
               >
-                <span className={`inline-flex h-6 w-10 items-center justify-center rounded-full ${a ? "bg-utama-muda" : ""}`}>
+                <span className={`inline-flex h-6 w-10 items-center justify-center rounded-full ${a ? "bg-emas/15" : ""}`}>
                   <Ikon size={18} strokeWidth={a ? 2.2 : 1.8} aria-hidden="true" />
                 </span>
                 {pendek}
