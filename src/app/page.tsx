@@ -3,7 +3,7 @@ import Link from "next/link";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { connection } from "next/server";
-import { ArrowRight, BarChart3, Calculator, CalendarCheck, CarFront, Check, Clapperboard, MessagesSquare, Sparkles, UserPlus } from "lucide-react";
+import { ArrowRight, BarChart3, Calculator, CalendarCheck, CarFront, Check, Clapperboard, Gamepad2, MessagesSquare, UserPlus } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { NAMA_APLIKASI, SLOGAN_AWAL, SLOGAN_SOROT } from "@/lib/merek";
 import { adaAkun } from "@/server/auth";
@@ -20,7 +20,7 @@ const AGEN_BERANDA = [
 const LANGKAH = [
   { judul: "Daftarkan showroom", isi: "Isi akun pemilik dan data showroom. Cukup sekali.", Ikon: UserPlus },
   { judul: "Tambah mobil", isi: "Isi data mobil, unggah foto dan video dari HP. Rara langsung membuat video iklannya.", Ikon: CarFront },
-  { judul: "Agen melayani pembeli", isi: "Bagikan katalog dan bot Telegram. Agen menjawab, menghitung cicilan, dan mengatur jadwal 24 jam.", Ikon: Sparkles },
+  { judul: "Agen melayani pembeli", isi: "Bagikan katalog dan bot Telegram. Agen menjawab, menghitung cicilan, dan mengatur jadwal 24 jam.", Ikon: Gamepad2 },
 ];
 
 const PAKET = [
@@ -31,7 +31,7 @@ const PAKET = [
 const ANGKA = [
   { nilai: "24 jam", ket: "chat dibalas" },
   { nilai: "20–30 dtk", ket: "video iklan" },
-  { nilai: "5 agen", ket: "AI siap kerja" },
+  { nilai: "5 agen", ket: "di kantor 3D" },
 ];
 
 export default async function Beranda() {
@@ -43,124 +43,120 @@ export default async function Beranda() {
   const showroom = getDb().prepare("SELECT slug FROM showroom ORDER BY id LIMIT 1").get() as { slug: string } | undefined;
   return (
     <div className="min-h-dvh">
-      <div className="relative overflow-hidden bg-gelap text-white">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_60%_at_85%_0%,rgba(109,75,255,0.38),transparent_70%),radial-gradient(45%_55%_at_0%_30%,rgba(43,80,232,0.35),transparent_70%)]" />
-        <header className="relative mx-auto flex max-w-6xl items-center gap-2 px-4 py-4">
-          <Link href="/"><Logo gelap /></Link>
+      <header className="sticky top-0 z-20 border-b border-garis bg-latar/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3">
+          <Link href="/"><Logo /></Link>
           <nav className="ml-auto flex items-center gap-1 text-sm font-semibold">
-            <a href="#agen" className="hidden px-3 py-2 text-slate-300 hover:text-white md:inline">Agen</a>
-            <a href="#cara" className="hidden px-3 py-2 text-slate-300 hover:text-white md:inline">Cara kerja</a>
-            <a href="#harga" className="hidden px-3 py-2 text-slate-300 hover:text-white md:inline">Harga</a>
-            {showroom && <Link href={`/katalog/${showroom.slug}`} className="hidden px-3 py-2 text-slate-300 hover:text-white sm:inline">Katalog</Link>}
-            {terbuka && <Link href="/masuk" className="px-3 py-2 text-slate-100 hover:text-white">Masuk</Link>}
+            <a href="#agen" className="hidden px-3 py-2 text-redup hover:text-teks md:inline">Agen</a>
+            <a href="#cara" className="hidden px-3 py-2 text-redup hover:text-teks md:inline">Cara kerja</a>
+            <a href="#harga" className="hidden px-3 py-2 text-redup hover:text-teks md:inline">Harga</a>
+            {showroom && <Link href={`/katalog/${showroom.slug}`} className="hidden px-3 py-2 text-redup hover:text-teks sm:inline">Katalog</Link>}
+            {terbuka && <Link href="/masuk" className="px-3 py-2 text-teks hover:underline">Masuk</Link>}
             <Link href={ajakan.href} className="tombol tombol-utama ml-1">{ajakan.teks}</Link>
           </nav>
-        </header>
-        <section className="relative mx-auto grid max-w-6xl gap-12 px-4 pb-16 pt-6 lg:grid-cols-[1fr_1.25fr] lg:items-center lg:pb-24 lg:pt-12">
-          <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-[#C9D3FF]">
-              <Sparkles size={14} aria-hidden="true" className="text-[#FFD166]" />5 agen AI untuk showroom mobil bekas
-            </p>
-            <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">
-              {SLOGAN_AWAL} <span className="bg-[linear-gradient(90deg,#8FA5FF,#C9B3FF)] bg-clip-text text-transparent">{SLOGAN_SOROT}</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-base text-slate-300 sm:text-lg">
-              {NAMA_APLIKASI} membuat video iklan dari foto dan klip HP, membalas chat pembeli 24 jam, menghitung cicilan, dan mengatur jadwal kunjungan ke showroom Anda.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href={ajakan.href} className="tombol tombol-utama px-5 py-3 text-base">{terbuka ? "Daftarkan showroom" : "Masuk"}<ArrowRight size={18} aria-hidden="true" /></Link>
-              {showroom && <Link href={`/katalog/${showroom.slug}`} className="tombol border-white/20 bg-white/5 px-5 py-3 text-base text-white hover:bg-white/10">Lihat katalog</Link>}
-            </div>
-            <dl className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-white/10 pt-6">
-              {ANGKA.map((a) => (
-                <div key={a.ket}>
-                  <dt className="sr-only">{a.ket}</dt>
-                  <dd className="text-xl font-extrabold">{a.nilai}</dd>
-                  <dd className="text-xs text-slate-400">{a.ket}</dd>
-                </div>
-              ))}
-            </dl>
+        </div>
+      </header>
+
+      <section className="mx-auto grid max-w-6xl gap-12 px-4 pb-16 pt-10 lg:grid-cols-[1fr_1.2fr] lg:items-center lg:pb-20 lg:pt-16">
+        <div>
+          <p className="inline-flex items-center gap-2 rounded-full border border-teks bg-panel px-3 py-1 text-xs font-bold">
+            <span className="size-2 rounded-full bg-oranye" aria-hidden="true" />5 agen AI untuk showroom mobil bekas
+          </p>
+          <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-[3.4rem]">
+            {SLOGAN_AWAL} <span className="bg-[linear-gradient(transparent_60%,#FFB98A_60%)]">{SLOGAN_SOROT}</span>
+          </h1>
+          <p className="mt-5 max-w-xl text-base text-redup sm:text-lg">
+            {NAMA_APLIKASI} membuat video iklan dari foto dan klip HP, membalas chat pembeli 24 jam, menghitung cicilan, dan mengatur jadwal kunjungan. Semua agennya bisa Anda temui di kantor 3D.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href={ajakan.href} className="tombol tombol-utama px-5 py-3 text-base">{terbuka ? "Daftarkan showroom" : "Masuk"}<ArrowRight size={18} aria-hidden="true" /></Link>
+            {showroom && <Link href={`/katalog/${showroom.slug}`} className="tombol px-5 py-3 text-base">Lihat katalog</Link>}
           </div>
-          <figure className="rounded-2xl border border-white/10 bg-white/5 p-2 shadow-2xl shadow-black/50">
-            <div className="flex items-center gap-1.5 px-2 pb-2 pt-1" aria-hidden="true">
-              <span className="size-2.5 rounded-full bg-[#FF5F57]" /><span className="size-2.5 rounded-full bg-[#FEBC2E]" /><span className="size-2.5 rounded-full bg-[#28C840]" />
-            </div>
-            {adaTangkapan ? (
-              <Image src="/demo/kantor-virtual.png" alt={`Tangkapan layar Kantor Virtual ${NAMA_APLIKASI}: lima meja agen dengan status kerja dan linimasa aktivitas`} width={1440} height={900} priority className="h-auto w-full rounded-lg" />
-            ) : (
-              <div className="flex aspect-[16/10] items-center justify-center rounded-lg bg-gelap-2 text-sm text-slate-400">Tangkapan layar Kantor Virtual</div>
-            )}
-            <figcaption className="px-2 pb-1 pt-2 text-xs text-slate-400">Kantor Virtual: status setiap agen diperbarui otomatis.</figcaption>
-          </figure>
-        </section>
-      </div>
+          <dl className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-garis pt-6">
+            {ANGKA.map((a) => (
+              <div key={a.ket}>
+                <dt className="sr-only">{a.ket}</dt>
+                <dd className="text-2xl font-extrabold tracking-tight">{a.nilai}</dd>
+                <dd className="text-xs text-samar">{a.ket}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <figure className="overflow-hidden rounded-k border-2 border-teks bg-panel shadow-[8px_8px_0_#17140F]">
+          {adaTangkapan ? (
+            <Image src="/demo/kantor-virtual.png" alt={`Tangkapan layar Kantor Virtual 3D ${NAMA_APLIKASI}: lima agen di meja masing-masing di showroom mobil`} width={1440} height={900} priority className="h-auto w-full" />
+          ) : (
+            <div className="flex aspect-[16/10] items-center justify-center bg-netral text-sm text-samar">Tangkapan layar Kantor Virtual</div>
+          )}
+          <figcaption className="border-t-2 border-teks px-3 py-2 text-xs font-semibold">Kantor Virtual 3D: jalan dengan WASD, dekati agen, tekan E.</figcaption>
+        </figure>
+      </section>
 
       <main>
-        <section id="agen" className="mx-auto max-w-6xl scroll-mt-4 px-4 py-16">
-          <p className="text-sm font-semibold text-utama">Tim virtual Anda</p>
-          <h2 className="mt-1 text-3xl font-extrabold tracking-tight">Lima agen, satu tujuan: pembeli datang.</h2>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {AGEN_BERANDA.map(({ nama, peran, Ikon, warna, isi }) => (
-              <div key={nama} className="kartu p-5">
-                <span className={`inline-flex size-10 items-center justify-center rounded-k ${warna}`}><Ikon size={20} aria-hidden="true" /></span>
-                <h3 className="mt-4 text-lg font-extrabold">{nama}</h3>
-                <p className="text-xs font-semibold uppercase tracking-wide text-samar">{peran}</p>
-                <p className="mt-2 text-sm text-redup">{isi}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section id="cara" className="scroll-mt-4 border-y border-garis bg-panel">
+        <section id="agen" className="scroll-mt-16 border-y border-garis bg-panel">
           <div className="mx-auto max-w-6xl px-4 py-16">
-            <p className="text-sm font-semibold text-utama">Cara kerja</p>
-            <h2 className="mt-1 text-3xl font-extrabold tracking-tight">Mulai dalam 3 langkah.</h2>
-            <ol className="mt-8 grid gap-6 md:grid-cols-3">
-              {LANGKAH.map(({ judul, isi, Ikon }, i) => (
-                <li key={judul} className="relative rounded-k border border-garis bg-latar p-6">
-                  <span className="inline-flex size-10 items-center justify-center rounded-full bg-[linear-gradient(135deg,#2B50E8,#6D4BFF)] text-base font-extrabold text-white">{i + 1}</span>
-                  <Ikon size={22} aria-hidden="true" className="absolute right-6 top-6 text-utama-garis" />
-                  <h3 className="mt-4 text-lg font-extrabold">{judul}</h3>
-                  <p className="mt-1.5 text-sm text-redup">{isi}</p>
-                </li>
+            <p className="text-sm font-bold text-utama">Tim virtual Anda</p>
+            <h2 className="mt-1 text-3xl font-extrabold tracking-tight">Lima agen, satu tujuan: pembeli datang.</h2>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {AGEN_BERANDA.map(({ nama, peran, Ikon, warna, isi }) => (
+                <div key={nama} className="rounded-k border border-garis bg-latar p-5">
+                  <span className={`inline-flex size-10 items-center justify-center rounded-k ${warna}`}><Ikon size={20} aria-hidden="true" /></span>
+                  <h3 className="mt-4 text-lg font-extrabold">{nama}</h3>
+                  <p className="text-xs font-bold uppercase tracking-wide text-samar">{peran}</p>
+                  <p className="mt-2 text-sm text-redup">{isi}</p>
+                </div>
               ))}
-            </ol>
-          </div>
-        </section>
-
-        <section id="harga" className="mx-auto max-w-6xl scroll-mt-4 px-4 py-16" aria-labelledby="j-harga">
-          <p className="text-sm font-semibold text-utama">Harga</p>
-          <h2 id="j-harga" className="mt-1 text-3xl font-extrabold tracking-tight">Bayar bulanan. Berhenti kapan saja.</h2>
-          <div className="mt-8 grid gap-5 md:grid-cols-2">
-            {PAKET.map((p) => (
-              <div key={p.nama} className={`kartu relative p-6 ${p.utama ? "border-utama ring-1 ring-utama" : ""}`}>
-                {p.utama && <span className="absolute -top-3 right-6 rounded-full bg-[linear-gradient(90deg,#2B50E8,#6D4BFF)] px-3 py-1 text-xs font-bold text-white">Paling lengkap</span>}
-                <h3 className="font-bold">{p.nama}</h3>
-                <p className="mt-2"><span className="text-4xl font-extrabold tracking-tight">{p.harga}</span><span className="text-sm text-redup">/bulan</span></p>
-                <ul className="mt-5 space-y-2 text-sm">
-                  {p.isi.map((x) => <li key={x} className="flex gap-2"><Check size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-utama" />{x}</li>)}
-                </ul>
-                <Link href={ajakan.href} className={`tombol mt-6 w-full py-2.5 ${p.utama ? "tombol-utama" : ""}`}>{terbuka ? "Daftar" : "Masuk"}</Link>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-6xl px-4 pb-16">
-          <div className="relative overflow-hidden rounded-2xl bg-gelap px-6 py-12 text-white sm:px-12">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_80%_at_100%_0%,rgba(109,75,255,0.45),transparent_70%)]" />
-            <div className="relative flex flex-wrap items-center justify-between gap-6">
-              <div>
-                <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Siap menjalankan showroom secara otomatis?</h2>
-                <p className="mt-2 text-slate-300">Daftar sekali, tambah mobil pertama, lalu biarkan agen bekerja.</p>
-              </div>
-              <Link href={ajakan.href} className="tombol tombol-utama px-5 py-3 text-base">{terbuka ? "Daftarkan showroom" : "Masuk"}<ArrowRight size={18} aria-hidden="true" /></Link>
             </div>
+          </div>
+        </section>
+
+        <section id="cara" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-16">
+          <p className="text-sm font-bold text-utama">Cara kerja</p>
+          <h2 className="mt-1 text-3xl font-extrabold tracking-tight">Mulai dalam 3 langkah.</h2>
+          <ol className="mt-8 grid gap-6 md:grid-cols-3">
+            {LANGKAH.map(({ judul, isi, Ikon }, i) => (
+              <li key={judul} className="relative rounded-k border border-garis bg-panel p-6">
+                <span className="inline-flex size-10 items-center justify-center rounded-full bg-teks text-base font-extrabold text-white">{i + 1}</span>
+                <Ikon size={22} aria-hidden="true" className="absolute right-6 top-6 text-samar" />
+                <h3 className="mt-4 text-lg font-extrabold">{judul}</h3>
+                <p className="mt-1.5 text-sm text-redup">{isi}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section id="harga" className="scroll-mt-16 border-y border-garis bg-panel" aria-labelledby="j-harga">
+          <div className="mx-auto max-w-6xl px-4 py-16">
+            <p className="text-sm font-bold text-utama">Harga</p>
+            <h2 id="j-harga" className="mt-1 text-3xl font-extrabold tracking-tight">Bayar bulanan. Berhenti kapan saja.</h2>
+            <div className="mt-8 grid gap-5 md:grid-cols-2">
+              {PAKET.map((p) => (
+                <div key={p.nama} className={`relative rounded-k p-6 ${p.utama ? "border-2 border-teks bg-panel shadow-[6px_6px_0_#17140F]" : "border border-garis bg-latar"}`}>
+                  {p.utama && <span className="absolute -top-3 right-6 rounded-full border-2 border-teks bg-oranye px-3 py-0.5 text-xs font-extrabold">Paling lengkap</span>}
+                  <h3 className="font-bold">{p.nama}</h3>
+                  <p className="mt-2"><span className="text-4xl font-extrabold tracking-tight">{p.harga}</span><span className="text-sm text-redup">/bulan</span></p>
+                  <ul className="mt-5 space-y-2 text-sm">
+                    {p.isi.map((x) => <li key={x} className="flex gap-2"><Check size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-utama" />{x}</li>)}
+                  </ul>
+                  <Link href={ajakan.href} className={`tombol mt-6 w-full py-2.5 ${p.utama ? "tombol-utama" : ""}`}>{terbuka ? "Daftar" : "Masuk"}</Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 py-16">
+          <div className="flex flex-wrap items-center justify-between gap-6 rounded-k border-2 border-teks bg-oranye px-6 py-10 shadow-[8px_8px_0_#17140F] sm:px-10">
+            <div>
+              <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Siap menjalankan showroom secara otomatis?</h2>
+              <p className="mt-2 font-medium">Daftar sekali, tambah mobil pertama, lalu biarkan agen bekerja.</p>
+            </div>
+            <Link href={ajakan.href} className="tombol border-teks bg-teks px-5 py-3 text-base text-white hover:bg-[#2A251E]">{terbuka ? "Daftarkan showroom" : "Masuk"}<ArrowRight size={18} aria-hidden="true" /></Link>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-garis bg-panel">
+      <footer className="border-t border-garis">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-6 text-xs text-samar">
           <Logo ukuran={20} />
           <span>Lima agen AI untuk showroom mobil bekas.</span>

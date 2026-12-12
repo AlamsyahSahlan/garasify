@@ -5,8 +5,10 @@ import { aksiBuatLaporan, aksiBuatUlangVideo, aksiJalankanSinta, aksiPerintah } 
 import { Penyegar } from "@/components/penyegar";
 import { TombolKirim } from "@/components/tombol-kirim";
 import { Inisial, JudulHalaman, Kosong, Lencana, Titik } from "@/components/ui";
+import { KantorVirtual } from "@/components/kantor-3d/kantor-virtual";
+import type { DataAgen3D, DataMobil3D } from "@/components/kantor-3d/jenis";
 import { AGEN, infoAgen } from "@/lib/agen";
-import { namaMobilPendek, persen } from "@/lib/format";
+import { formatRupiah, namaMobilPendek, persen } from "@/lib/format";
 import type { Agen, AgentActivity } from "@/lib/types";
 import { relatif } from "@/lib/waktu";
 import { aktivitasTerbaru, asetMenunggu, daftarLead, statusMeja, statusTelegram, type StatusMeja } from "@/server/kueri";
@@ -122,7 +124,7 @@ function PanelAgen({ kode }: { kode: Agen }) {
   const mobil = daftarMobil();
   const showroom = ambilShowroom();
   return (
-    <aside className="kartu flex flex-col" aria-label={`Panel ${info.nama}`}>
+    <aside id="panel-agen" className="kartu flex scroll-mt-20 flex-col" aria-label={`Panel ${info.nama}`}>
       <div className="flex items-start gap-3 border-b border-garis p-4">
         <Inisial huruf={info.inisial} ukuran="lg" />
         <div className="flex-1">
@@ -181,23 +183,32 @@ export default async function HalamanKantor({ searchParams }: { searchParams: Pr
   const perluPemilik = daftarLead().filter((l) => l.perlu_pemilik);
   const linimasa = aktivitasTerbaru(25);
   const showroom = ambilShowroom();
+  const agen3d: DataAgen3D[] = meja.map((m) => {
+    const info = infoAgen(m.kode)!;
+    const tanda = m.menunggu > 0 || (m.kode === "dimas" && perluPemilik.length > 0);
+    return { kode: m.kode, nama: info.nama, peran: info.peran, aktif: m.aktif, status: m.status, tanda };
+  });
+  const mobil3d: DataMobil3D[] = daftarMobil().filter((c) => c.status === "tersedia").slice(0, 3)
+    .map((c) => ({ id: c.id, nama: namaMobilPendek(c), harga: formatRupiah(c.harga) }));
   return (
     <>
       <Penyegar detik={4} />
-      <JudulHalaman judul="Kantor Virtual" keterangan={`Lima agen bekerja untuk ${showroom.nama}. Klik meja untuk melihat riwayat dan memberi perintah.`} />
+      <JudulHalaman judul="Kantor Virtual" keterangan={`Lima agen bekerja untuk ${showroom.nama}. Jalan ke meja agen lalu tekan E, atau klik agennya, untuk melihat riwayat dan memberi perintah.`} />
       <div className={`grid gap-5 ${dipilih ? "xl:grid-cols-[1fr_400px]" : ""}`}>
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <LangkahAwal slug={showroom.slug} />
-          <section aria-label="Denah kantor" className="rounded-k border border-dashed border-[#CBD2E1] bg-[#EFF2F8] p-3 sm:p-4">
-            <p className="judul-bagian mb-3">Denah kantor · {showroom.nama}</p>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {meja.map((m, i) => <Meja key={m.kode} m={m} nomor={i + 1} dipilih={m.kode === dipilih} />)}
-              <div className="hidden rounded-k border border-dashed border-[#CBD2E1] p-4 text-xs text-samar lg:block">
-                <p className="font-semibold text-redup">Ruang pemilik</p>
-                <p className="mt-1">{pengguna.nama} menerima laporan Lia dan pertanyaan yang perlu dijawab langsung.</p>
+          <KantorVirtual agen={agen3d} mobil={mobil3d} namaPemain={pengguna.nama} dipilih={dipilih ?? null} daftar={(
+            <section aria-label="Denah kantor" className="rounded-k border border-dashed border-garis bg-netral/60 p-3 sm:p-4">
+              <p className="judul-bagian mb-3">Denah kantor · {showroom.nama}</p>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {meja.map((m, i) => <Meja key={m.kode} m={m} nomor={i + 1} dipilih={m.kode === dipilih} />)}
+                <div className="hidden rounded-k border border-dashed border-garis p-4 text-xs text-samar lg:block">
+                  <p className="font-semibold text-redup">Ruang pemilik</p>
+                  <p className="mt-1">{pengguna.nama} menerima laporan Lia dan pertanyaan yang perlu dijawab langsung.</p>
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+          )} />
           <div className="grid gap-5 lg:grid-cols-2">
             <section className="kartu" aria-labelledby="judul-persetujuan">
               <h2 id="judul-persetujuan" className="judul-bagian border-b border-garis px-4 py-3">Menunggu persetujuan</h2>

@@ -1,24 +1,25 @@
 @import "tailwindcss";
 
 @theme {
-  --color-latar: #F5F7FB;
-  --color-teks: #0E1424;
-  --color-redup: #4A5468;
-  --color-samar: #8590A3;
-  --color-utama: #2B50E8;
-  --color-utama-tua: #1F3CC4;
-  --color-utama-muda: #EBF0FF;
-  --color-utama-garis: #C9D5FF;
-  --color-ungu: #6D4BFF;
-  --color-aksen: #C2571A;
-  --color-aksen-muda: #FDF1E8;
-  --color-aksen-garis: #F0CDB4;
-  --color-garis: #E2E6EF;
+  --color-latar: #F6F4EF;
+  --color-teks: #17140F;
+  --color-redup: #57524A;
+  --color-samar: #8A847A;
+  /* Oranye: warna merek. "utama" cukup gelap untuk teks di atas putih; tombol memakai oranye terang dengan teks tinta. */
+  --color-utama: #C2410C;
+  --color-utama-tua: #9A3412;
+  --color-utama-muda: #FFF1E7;
+  --color-utama-garis: #FDD5BC;
+  --color-oranye: #FF7A2F;
+  --color-oranye-tua: #F0651A;
+  --color-aksen: #BE123C;
+  --color-aksen-muda: #FFF1F3;
+  --color-aksen-garis: #FBCFD8;
+  --color-garis: #E6E1D7;
   --color-panel: #FFFFFF;
-  --color-netral: #EEF1F7;
-  --color-gelap: #0B1022;
-  --color-gelap-2: #151C36;
-  --radius-k: 10px;
+  --color-netral: #F0ECE4;
+  --color-gelap: #17140F;
+  --radius-k: 12px;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -43,7 +44,7 @@ body {
     background: var(--color-panel);
     border: 1px solid var(--color-garis);
     border-radius: var(--radius-k);
-    box-shadow: 0 1px 2px rgba(14, 20, 36, 0.04), 0 2px 8px rgba(14, 20, 36, 0.04);
+    box-shadow: 0 1px 0 rgba(23, 20, 15, 0.04);
   }
   .tombol {
     display: inline-flex;
@@ -55,28 +56,33 @@ body {
     background: var(--color-panel);
     padding: 0.5rem 0.85rem;
     font-size: 0.875rem;
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.25rem;
     color: var(--color-teks);
     white-space: nowrap;
-    transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+    transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
   }
   .tombol:hover {
     background: var(--color-netral);
+  }
+  .tombol:active {
+    transform: translateY(1px);
   }
   .tombol:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
   .tombol-utama {
-    background: var(--color-utama);
-    border-color: var(--color-utama);
-    color: #fff;
-    box-shadow: 0 1px 2px rgba(43, 80, 232, 0.25), 0 4px 12px rgba(43, 80, 232, 0.18);
+    background: var(--color-oranye);
+    border-color: var(--color-teks);
+    color: var(--color-teks);
+    box-shadow: 0 2px 0 var(--color-teks);
   }
   .tombol-utama:hover {
-    background: var(--color-utama-tua);
-    border-color: var(--color-utama-tua);
+    background: var(--color-oranye-tua);
+  }
+  .tombol-utama:active {
+    box-shadow: 0 1px 0 var(--color-teks);
   }
   .tombol-aksen {
     background: var(--color-aksen);
@@ -84,7 +90,7 @@ body {
     color: #fff;
   }
   .tombol-aksen:hover {
-    background: #A84B16;
+    background: #9F1239;
   }
   .masukan {
     width: 100%;
@@ -98,8 +104,8 @@ body {
   }
   .masukan:focus {
     outline: none;
-    border-color: var(--color-utama);
-    box-shadow: 0 0 0 3px rgba(43, 80, 232, 0.18);
+    border-color: var(--color-teks);
+    box-shadow: 0 0 0 3px rgba(255, 122, 47, 0.35);
   }
   .label {
     display: block;
