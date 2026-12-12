@@ -1,6 +1,6 @@
 import { MEREK, NAMA_APLIKASI } from "@/lib/merek";
 
-/** Ikon merek: speedometer dengan jarum di angka maksimal ("gas pol") dan bintang kecil (AI) di kotak bergradasi. */
+/** Ikon merek: speedometer dengan jarum di angka maksimal (melaju) dan bintang kecil (AI) di kotak bergradasi. */
 export function IkonMerek({ ukuran = 28 }: { ukuran?: number }) {
   return (
     <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center bg-[linear-gradient(135deg,#2B50E8_0%,#6D4BFF_100%)] shadow-[0_2px_6px_rgba(43,80,232,0.35)]"
