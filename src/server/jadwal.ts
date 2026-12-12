@@ -43,6 +43,7 @@ export function tambahJadwalManual(sid: number, d: DataJadwalManual, db: Db = ge
   if (salah) return { ok: false, pesan: salah };
   const car = d.car_id ? mobilShowroom(sid, d.car_id, db) : undefined;
   if (d.car_id && !car) return { ok: false, pesan: "Mobil tidak ditemukan." };
+  if (car?.status === "terjual") return { ok: false, pesan: "Mobil ini sudah terjual. Pilih mobil lain yang masih tersedia." };
   let lead: Lead | undefined;
   if (d.lead_id) {
     lead = leadShowroom(sid, d.lead_id, db);
@@ -56,9 +57,12 @@ export function tambahJadwalManual(sid: number, d: DataJadwalManual, db: Db = ge
       VALUES (?, ?, ?, ?, 'manual', 'dijadwalkan', 'sinta', ?)`).run(sid, nama.slice(0, 60), telepon, car?.id ?? null, sekarangIso());
     lead = ambilLead(Number(baru.lastInsertRowid), db)!;
   }
+  // Tanpa pilihan mobil, pakai mobil yang diminati pembeli selama belum terjual.
+  const diminati = !car && lead.car_id_diminati ? mobilShowroom(sid, lead.car_id_diminati, db) : undefined;
+  const carId = car?.id ?? (diminati && diminati.status !== "terjual" ? diminati.id : null);
   const id = transaksi(db, () => {
     const hasil = db.prepare("INSERT INTO appointments(showroom_id, lead_id, car_id, waktu_kunjungan, status, pengingat_terkirim, dibuat_pada) VALUES (?, ?, ?, ?, 'terjadwal', 0, ?)")
-      .run(sid, lead!.id, car?.id ?? lead!.car_id_diminati ?? null, waktu!.toISOString(), sekarangIso());
+      .run(sid, lead!.id, carId, waktu!.toISOString(), sekarangIso());
     perbaruiLead(lead!.id, { status: "dijadwalkan", ...(car ? { car_id_diminati: car.id } : {}) }, db);
     return Number(hasil.lastInsertRowid);
   });

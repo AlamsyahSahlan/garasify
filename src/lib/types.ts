@@ -23,6 +23,8 @@ export type Car = {
   id: number; showroom_id: number; merek: string; model: string; varian: string | null; tahun: number; transmisi: string; bahan_bakar: string;
   warna: string; jarak_tempuh_km: number; harga: number; pajak_berlaku_sampai: string | null; kondisi: string | null;
   kelengkapan: string | null; status: "tersedia" | "dipesan" | "terjual"; dibuat_pada: string;
+  /** Pembeli yang memesan/membeli unit ini (bila dipilih pemilik). */
+  dipesan_oleh?: number | null;
 };
 
 export type CarMedia = {

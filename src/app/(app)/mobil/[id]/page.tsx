@@ -18,7 +18,7 @@ import { klipEfektif } from "@/lib/pengaturan-video";
 import { LABEL_KLIP_TAMPIL, type AdAsset } from "@/lib/types";
 import { formatBulanTahun, formatTanggalJam } from "@/lib/waktu";
 import { cekKuotaVideo, infoPaket } from "@/server/kuota";
-import { jobRaraAktif, jobRaraTerakhir, statusTelegram } from "@/server/kueri";
+import { antreanMobil, jobRaraAktif, jobRaraTerakhir, statusTelegram } from "@/server/kueri";
 import { ambilShowroom, mediaMobil, mobilShowroom } from "@/server/repo";
 import { wajibMasuk } from "@/server/sesi";
 import { BATAS_REVISI_GRATIS, daftarVersi, pengaturanAktif, revisiGratisTerpakai, riwayatRevisi, versiAktif, versiPembeli } from "@/server/video-versi";
@@ -57,6 +57,7 @@ export default async function HalamanDetailMobil({ params, searchParams }: { par
   const showroom = ambilShowroom(sid);
   const zona = showroom.zona_waktu;
   const kuotaVideo = cekKuotaVideo(sid);
+  const antrean = antreanMobil(sid, car.id);
   const job = jobRaraAktif(car.id);
   const terakhir = jobRaraTerakhir(car.id);
   // Riwayat versi video: versi aktif (tampil bawaan), versi untuk pembeli, dan versi yang sedang dilihat (?versi=N).
@@ -218,13 +219,30 @@ export default async function HalamanDetailMobil({ params, searchParams }: { par
               <dt className="text-samar">Kondisi</dt><dd>{car.kondisi ?? <span className="text-samar">Belum diisi</span>}</dd>
               <dt className="text-samar">Kelengkapan</dt><dd>{car.kelengkapan ?? <span className="text-samar">Belum diisi</span>}</dd>
             </dl>
-            <form action={aksiStatusMobil} className="flex gap-2 border-t border-garis p-4">
+            <form action={aksiStatusMobil} className="space-y-2 border-t border-garis p-4">
               <input type="hidden" name="car_id" value={car.id} />
-              <label className="sr-only" htmlFor="status-mobil">Status</label>
-              <select id="status-mobil" name="status" defaultValue={car.status} className="masukan">
-                {Object.entries(LABEL_STATUS_MOBIL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-              <TombolKirim className="tombol">Ubah status</TombolKirim>
+              <div className="flex gap-2">
+                <label className="sr-only" htmlFor="status-mobil">Status</label>
+                <select id="status-mobil" name="status" defaultValue={car.status} className="masukan">
+                  {Object.entries(LABEL_STATUS_MOBIL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+                <TombolKirim className="tombol">Ubah status</TombolKirim>
+              </div>
+              {antrean.jadwal.length > 0 && (
+                <div className="space-y-1 text-xs">
+                  <label htmlFor="pemesan-mobil" className="font-semibold">Pembeli yang memesan/membeli (bila ada)</label>
+                  <select id="pemesan-mobil" name="lead_id" defaultValue="" className="masukan">
+                    <option value="">Bukan pembeli yang terjadwal</option>
+                    {antrean.jadwal.map((j) => <option key={j.lead_id} value={j.lead_id}>{j.nama} · {formatTanggalJam(j.waktu, zona)}</option>)}
+                  </select>
+                  <p className="text-samar">
+                    Ada {antrean.jadwal.length} jadwal kunjungan aktif untuk mobil ini. Bila status diubah ke Dipesan atau Terjual, jadwal pembeli lain dibatalkan otomatis dan Sinta mengabari mereka beserta mobil pengganti.
+                  </p>
+                </div>
+              )}
+              {car.status === "dipesan" && antrean.daftarTunggu > 0 && (
+                <p className="text-xs text-samar">{antrean.daftarTunggu} calon pembeli menunggu kabar. Bila status diubah ke Tersedia, Sinta langsung mengabari mereka.</p>
+              )}
             </form>
             <details className="group border-t border-garis">
               <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-utama hover:underline">Ubah data mobil</summary>

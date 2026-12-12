@@ -79,6 +79,7 @@ export async function hapusMobil(sid: number, carId: number, db: Db = getDb()): 
     db.prepare("DELETE FROM car_media WHERE car_id = ?").run(carId);
     db.prepare("DELETE FROM ad_assets WHERE car_id = ?").run(carId);
     db.prepare("DELETE FROM revisi_video WHERE car_id = ? AND showroom_id = ?").run(carId, sid);
+    db.prepare("DELETE FROM car_waitlist WHERE car_id = ? AND showroom_id = ?").run(carId, sid);
     db.prepare("DELETE FROM credit_simulations WHERE car_id = ?").run(carId);
     db.prepare("UPDATE jobs SET status = 'gagal', error = 'Mobil dihapus' WHERE jenis = 'rara' AND status = 'antre' AND json_extract(payload_json, '$.car_id') = ?").run(carId);
     db.prepare("UPDATE leads SET car_id_diminati = NULL WHERE car_id_diminati = ? AND showroom_id = ?").run(carId, sid);

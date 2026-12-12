@@ -194,3 +194,22 @@ export function cariSemuaMobilDariTeks(teks: string, mobil: Car[]): Car[] {
 export function cariMobilDariTeks(teks: string, mobil: Car[]): Car | undefined {
   return cariSemuaMobilDariTeks(teks, mobil)[0];
 }
+
+/**
+ * Jadwal kunjungan aktif milik calon pembeli LAIN untuk satu mobil: satu waktu (paling dekat) per pembeli, terurut dari yang terdekat.
+ * Hanya mengembalikan waktu (ISO), tanpa nama, username, atau telepon pembeli lain.
+ */
+export function jadwalPeminatLain(sid: number, carId: number, kecualiLeadId: number | null, sekarang: Date = new Date(), db: Db = getDb()): string[] {
+  const rows = db.prepare(`SELECT MIN(waktu_kunjungan) AS waktu FROM appointments
+    WHERE showroom_id = ? AND car_id = ? AND status = 'terjadwal' AND waktu_kunjungan > ? AND lead_id != ?
+    GROUP BY lead_id ORDER BY waktu`).all(sid, carId, sekarang.toISOString(), kecualiLeadId ?? -1) as { waktu: string }[];
+  return rows.map((r) => r.waktu);
+}
+
+/** Mobil pengganti: maksimal `maks` mobil lain yang tersedia di showroom yang sama, transmisi sama didahulukan lalu harga terdekat. */
+export function mobilPengganti(sid: number, car: Pick<Car, "id" | "transmisi" | "harga">, db: Db = getDb(), maks = 3): Car[] {
+  const rows = db.prepare("SELECT * FROM cars WHERE showroom_id = ? AND status = 'tersedia' AND id != ?").all(sid, car.id) as Car[];
+  return rows
+    .sort((a, b) => Number(b.transmisi === car.transmisi) - Number(a.transmisi === car.transmisi) || Math.abs(a.harga - car.harga) - Math.abs(b.harga - car.harga) || b.id - a.id)
+    .slice(0, maks);
+}

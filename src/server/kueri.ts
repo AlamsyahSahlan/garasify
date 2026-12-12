@@ -172,6 +172,15 @@ export function jobRaraTerakhir(carId: number, db: Db = getDb()): Job | undefine
   return db.prepare("SELECT * FROM jobs WHERE jenis = 'rara' AND json_extract(payload_json, '$.car_id') = ? ORDER BY id DESC LIMIT 1").get(carId) as Job | undefined;
 }
 
+/** Calon pembeli dengan jadwal kunjungan aktif untuk mobil ini, dan jumlah pembeli di daftar tunggu yang belum dikabari. */
+export function antreanMobil(sid: number, carId: number, db: Db = getDb()) {
+  const jadwal = db.prepare(`SELECT l.id AS lead_id, l.nama, MIN(a.waktu_kunjungan) AS waktu FROM appointments a JOIN leads l ON l.id = a.lead_id
+    WHERE a.showroom_id = ? AND a.car_id = ? AND a.status = 'terjadwal' AND a.waktu_kunjungan > ? GROUP BY l.id ORDER BY waktu`)
+    .all(sid, carId, new Date().toISOString()) as { lead_id: number; nama: string; waktu: string }[];
+  const { n } = db.prepare("SELECT COUNT(*) AS n FROM car_waitlist WHERE showroom_id = ? AND car_id = ? AND diberitahu_pada IS NULL").get(sid, carId) as { n: number };
+  return { jadwal, daftarTunggu: n };
+}
+
 export function daftarLaporan(sid: number, batas = 14, db: Db = getDb()): DailyReport[] {
   return db.prepare("SELECT * FROM daily_reports WHERE showroom_id = ? ORDER BY tanggal DESC LIMIT ?").all(sid, batas) as DailyReport[];
 }

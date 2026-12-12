@@ -117,6 +117,12 @@ CREATE TABLE IF NOT EXISTS revisi_video (
 );
 CREATE INDEX IF NOT EXISTS idx_revisi_mobil ON revisi_video(showroom_id, car_id, id);
 CREATE INDEX IF NOT EXISTS idx_aset_mobil ON ad_assets(car_id, versi);
+CREATE TABLE IF NOT EXISTS car_waitlist (
+  id INTEGER PRIMARY KEY, showroom_id INTEGER NOT NULL, car_id INTEGER NOT NULL, lead_id INTEGER NOT NULL,
+  dibuat_pada TEXT NOT NULL, diberitahu_pada TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_waitlist_mobil_lead ON car_waitlist(car_id, lead_id);
+CREATE INDEX IF NOT EXISTS idx_appointments_mobil ON appointments(showroom_id, car_id, status, waktu_kunjungan);
 `;
 
 /** Tabel yang datanya dipisah per showroom. */
@@ -172,6 +178,8 @@ export function migrasi(db: Db) {
   tambahKolom(db, "ad_assets", "versi", "INTEGER");
   tambahKolom(db, "ad_assets", "pengaturan_json", "TEXT");
   db.exec(SKEMA_V3);
+  // Pembeli yang memesan/membeli mobil (bila dipilih pemilik), agar jadwal dan pesannya tidak diperlakukan sebagai "pembeli lain".
+  tambahKolom(db, "cars", "dipesan_oleh", "INTEGER");
   db.exec(`UPDATE ad_assets SET versi = (SELECT COUNT(DISTINCT b.dibuat_pada) FROM ad_assets b
     WHERE b.car_id = ad_assets.car_id AND b.dibuat_pada <= ad_assets.dibuat_pada) WHERE versi IS NULL`);
   // Pembersihan: iklan draf yang sudah tergantikan paket lebih baru tidak lagi dihitung "menunggu persetujuan".

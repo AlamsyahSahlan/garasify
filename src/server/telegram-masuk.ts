@@ -8,6 +8,7 @@ import { NAMA_APLIKASI } from "@/lib/merek";
 import { bacaPemilik, bacaStart, kodePemilikBaru, type MasukanTelegram, type TipeMediaTelegram } from "@/lib/telegram-aturan";
 import { type Bagian, detailMobil, kenaliNiat, NAMA_BAGIAN, TOMBOL_MOBIL_LAIN, TOMBOL_UMUM, tombolMobil } from "@/agents/dimas";
 import { sapaNama } from "@/agents/gaya";
+import { catatanPeminatLain, pesanMobilTidakTersedia } from "@/agents/antrean";
 import { cekBatasPesan, cocokkanTombol, leadDariKode, mobilTerbaru, PESAN_BATAS, pesanDaftarMobil, pesanStokKosong, POLA_AKSI, teksTombol, tombolBalas, teruskanKePemilik } from "@/agents/percakapan";
 import { getSetelan, sekarangIso, setSetelan, type Db } from "@/server/db";
 import { gambarMobil } from "@/server/kolase";
@@ -289,12 +290,19 @@ export async function prosesMasukan(sid: number, m: MasukanTelegram, db: Db, kir
     simpanPesanMasuk(lead.id, m.teks, db, String(m.messageId));
     const pembuka = `${salamWaktu(Date.now(), showroom.zona_waktu)}, ${sapaNama(lead.nama)}.\n\nTerima kasih telah menghubungi ${showroom.nama}, ${showroom.alamat}, ${showroom.kota}. Saya Dimas, petugas layanan pembeli.`;
     const car = start.carId ? mobilIni(start.carId) : undefined;
-    if (car) {
+    if (car && car.status !== "tersedia" && car.dipesan_oleh !== lead.id) {
+      // Tautan iklan mobil yang sudah dipesan/terjual: sampaikan statusnya dengan jujur dan tawarkan mobil pengganti.
+      perbaruiLead(lead.id, { ...(car.status === "dipesan" ? { car_id_diminati: car.id } : {}), status: lead.status === "baru" ? "tertarik" : lead.status }, db);
+      simpanPesanKeluar(lead, pesanMobilTidakTersedia(car, db, { pembuka, foto: true }), db);
+      teruskanKePemilik(lead, `Memulai chat dari tautan ${namaMobilPendek(car)} (${car.status === "terjual" ? "sudah terjual" : "sedang dipesan"}).`, db);
+      catatAktivitas(sid, { agen: "dimas", aksi: "deep_link", ringkasan: `${lead.nama} membuka tautan ${namaMobilPendek(car)} yang ${car.status === "terjual" ? "sudah terjual" : "sedang dipesan"}; ditawarkan mobil pengganti`, ref_id: lead.id }, db);
+    } else if (car) {
       perbaruiLead(lead.id, { car_id_diminati: car.id, status: lead.status === "baru" ? "tertarik" : lead.status }, db);
       const video = asetTerbaru(car.id, "video_tegak", db, true);
+      const catatan = catatanPeminatLain(car, lead.id, showroom.zona_waktu, db);
       simpanPesanKeluar(lead, {
         pengirim: "dimas", lampiran: video?.path_atau_isi ?? gambarMobil(car.id, db), tombol: tombolMobil(car),
-        isi: `${pembuka}\n\nBerikut informasi mobil yang Bapak/Ibu pilih.\n\n${detailMobil(car)}\n\nSilakan pilih langkah berikutnya melalui tombol di bawah.`,
+        isi: `${pembuka}\n\nBerikut informasi mobil yang Bapak/Ibu pilih.\n\n${detailMobil(car)}${catatan ? `\n\n${catatan}` : ""}\n\nSilakan pilih langkah berikutnya melalui tombol di bawah.`,
       }, db);
       teruskanKePemilik(lead, `Memulai chat dari tautan ${namaMobilPendek(car)}.`, db);
       catatAktivitas(sid, { agen: "dimas", aksi: "deep_link", ringkasan: `${lead.nama} membuka tautan ${namaMobilPendek(car)} dari Telegram`, ref_id: lead.id }, db);

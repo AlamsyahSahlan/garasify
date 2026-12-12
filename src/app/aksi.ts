@@ -8,11 +8,12 @@ import { AGEN } from "@/lib/agen";
 import { formatTokenValid, kodePemilikBaru } from "@/lib/telegram-aturan";
 import { teksJamBuka, zonaValid } from "@/lib/waktu";
 import { COOKIE_ADMIN, cocokKunciAdmin, adminMasuk, kunciAdmin, tandaAdmin, UMUR_SESI_ADMIN_DETIK } from "@/server/admin";
+import { perbaruiStatusMobil } from "@/agents/antrean";
 import {
   alasanGagalMasuk, aturUlangSandiKaryawan, daftarAkun, gantiSandi, hapusKaryawan, keluar, masuk, mintaKodeReset, NAMA_COOKIE, resetDenganKode,
   resetSandiLangsung, sandiSementara, tambahKaryawan, ubahStatusKaryawan, UMUR_SESI_DETIK, type Pengguna,
 } from "@/server/auth";
-import { getDb, getSetelan, sekarangIso, setSetelan } from "@/server/db";
+import { getDb, getSetelan, setSetelan } from "@/server/db";
 import { tambahJadwalManual, ubahJadwal } from "@/server/jadwal";
 import { antrekanVideo } from "@/server/kuota";
 import { setujuiPembayaran, tolakPembayaran } from "@/server/langganan";
@@ -317,9 +318,13 @@ export async function aksiStatusMobil(form: FormData) {
   const { showroom_id: sid } = await wajibMasukApi();
   const carId = idSchema.parse(form.get("car_id"));
   const status = z.enum(["tersedia", "dipesan", "terjual"]).parse(form.get("status"));
-  getDb().prepare("UPDATE cars SET status = ?, terjual_pada = CASE WHEN ? = 'terjual' THEN ? ELSE NULL END WHERE id = ? AND showroom_id = ?")
-    .run(status, status, sekarangIso(), carId, sid);
+  // Pembeli yang memesan/membeli unit ini (opsional): jadwal kunjungannya tidak ikut dibatalkan.
+  const pemesan = Number(form.get("lead_id") ?? 0);
+  const kecualiLeadId = pemesan > 0 && leadShowroom(sid, pemesan) ? pemesan : null;
+  perbaruiStatusMobil(sid, carId, status, { kecualiLeadId });
   revalidatePath(`/mobil/${carId}`);
+  revalidatePath("/jadwal");
+  revalidatePath("/pembeli");
 }
 
 export async function aksiUbahMobil(_: HasilAksi, form: FormData): Promise<HasilAksi> {
@@ -397,7 +402,7 @@ export async function aksiJadwal(form: FormData) {
   } else {
     db.prepare("UPDATE appointments SET status = 'datang' WHERE id = ?").run(id);
     perbaruiLead(janji.lead_id, { status: aksi === "membeli" ? "membeli" : "datang" });
-    if (aksi === "membeli" && janji.car_id) db.prepare("UPDATE cars SET status = 'terjual', terjual_pada = ? WHERE id = ? AND showroom_id = ?").run(sekarangIso(), janji.car_id, sid);
+    if (aksi === "membeli" && janji.car_id) perbaruiStatusMobil(sid, janji.car_id, "terjual", { kecualiLeadId: janji.lead_id }, db);
   }
   const lead = leadShowroom(sid, janji.lead_id);
   catatAktivitas(sid, { agen: "sinta", aksi: `jadwal_${aksi}`, ringkasan: `Kunjungan ${lead?.nama}: ${aksi === "datang" ? "sudah datang" : aksi === "batal" ? "dibatalkan" : "membeli mobil"}`, ref_id: janji.lead_id });

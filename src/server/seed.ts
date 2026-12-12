@@ -160,7 +160,7 @@ export const MOBIL_CONTOH_DAFTAR = ["voxy", "avanza", "xpander"];
 /** Menghapus SELURUH data semua showroom (mobil, pembeli, chat, laporan, pembayaran, setelan showroom). Akun tidak ikut dihapus. */
 export function hapusData(db: Db) {
   for (const t of ["showroom", "cars", "car_media", "ad_assets", "leads", "messages", "appointments", "credit_simulations", "daily_reports",
-    "agent_activity", "jobs", "showroom_settings", "pemakaian_video", "pembayaran", "reset_sandi", "revisi_video"]) {
+    "agent_activity", "jobs", "showroom_settings", "pemakaian_video", "pembayaran", "reset_sandi", "revisi_video", "car_waitlist"]) {
     db.exec(`DELETE FROM ${t}`);
   }
 }
