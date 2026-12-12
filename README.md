@@ -30,7 +30,7 @@ Saat pertama kali dijalankan, `npm run demo` otomatis:
 
 1. membuat `.env.local` dari `.env.example` (semua nilai punya bawaan, tidak perlu diedit);
 2. membuat database `./data/kemudi.sqlite` dan mengisi data contoh (8 mobil, 6 calon pembeli dengan riwayat chat, 2 jadwal kunjungan, laporan 7 hari);
-3. meminta Rara membuat video iklan contoh Mazda MX-5 (sekitar 1–2 menit);
+3. meminta Rara membuat video iklan contoh Toyota Voxy (sekitar 1–2 menit);
 4. menjalankan web (Next.js) dan pekerja latar (antrean agen, bot Telegram, penjadwal) bersamaan;
 5. memeriksa Copilot, FFmpeg, Telegram, dan database, lalu menampilkan hasil serta cara memperbaikinya di terminal dan di halaman **Pengaturan**.
 
@@ -88,7 +88,7 @@ Catatan: bot hanya bisa mengirim pesan lebih dulu kepada orang yang pernah menek
 ## Naskah demo 5 menit
 
 1. **Kantor Virtual** (`/kantor`, 30 detik). Tunjukkan lima meja: status langsung, pekerjaan terakhir, jumlah tugas hari ini. Klik meja Dimas untuk melihat riwayat dan kolom **Beri perintah**.
-2. **Tambah mobil + klip** (`/mobil/baru`, 1 menit). Tekan **Isi data contoh**, unggah 4–5 klip (misalnya file di `public\demo\videos`) dengan label, atau centang **pakai 4 klip contoh**. Tekan **Simpan dan buat video iklan**. Halaman mobil menampilkan progres Rara, misalnya "Memotong klip 2 dari 4 (45%)".
+2. **Tambah mobil + klip** (`/mobil/baru`, 1 menit). Tekan **Isi data contoh**, unggah 4–5 klip (misalnya file di `public\demo\videos`) dengan label, atau centang **pakai 5 klip contoh**. Tekan **Simpan dan buat video iklan**. Halaman mobil menampilkan progres Rara, misalnya "Memotong klip 2 dari 5 (45%)".
 3. **Video tegak dan mendatar** (1 menit). Putar kedua video, salin teks OLX, lalu tekan **Setujui semua**.
 4. **Pembeli bertanya** (1 menit). Buka katalog publik (`/katalog/jaya-motor`), pilih mobil, isi nama, kirim **"Apakah mobil ini masih tersedia?"** (atau dari Telegram). Dimas menjawab formal beserta video tegak.
 5. **Simulasi kredit**. Tekan **Simulasi kredit**, pilih **Uang muka 20%**. Fajar mengirim tabel cicilan 1–5 tahun.

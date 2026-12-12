@@ -4,21 +4,21 @@ Semua media di bawah adalah rekaman/foto **asli** (bukan buatan AI) dengan lisen
 
 ## Video mobil demo (Rara) — `public/demo/videos/`
 
-Mobil di video: **Mazda MX-5 (generasi ND) Roadster, warna merah Soul Red**. Data seed mobil demo disamakan: Mazda MX-5 2.0 Roadster 2016, Merah (Soul Red), transmisi otomatis, bensin. Transmisi tidak terlihat jelas di klip; dipilih otomatis karena varian ini tersedia di Indonesia.
+Mobil di video: **Toyota Voxy Hybrid (generasi R80), warna hitam**, setir kanan. Data seed mobil demo disamakan: Toyota Voxy 1.8 Hybrid 2019, Hitam, transmisi otomatis, bahan bakar hibrida. Tahun dan transmisi tidak terlihat di klip; dipilih sesuai generasi mobil tersebut.
 
-Semua klip berasal dari satu seri Mixkit (unggahan 2019, studio parkir bawah tanah yang sama). Pembuat tidak dicantumkan oleh Mixkit. Lisensi: [Mixkit Stock Video Free License](https://mixkit.co/license/#videoFree) (bebas dipakai untuk proyek komersial, tanpa atribusi wajib, tanpa tanda air).
+Semua klip berasal dari satu seri Pexels oleh **Михаил Косолапович (Mikhail Kosolapovich)**, diunggah 1 Maret 2022, satu mobil yang sama di tempat parkir terbuka pada siang hari. Lisensi: [Pexels License](https://www.pexels.com/license/) (gratis untuk penggunaan komersial, atribusi tidak wajib, boleh diubah).
 
-Klip diunduh dalam resolusi 1920×1080, lalu dikompres ulang ke H.264 1080p tanpa audio (maks. 10 MB per klip). Pelat nomor tidak terlihat/terbaca di klip yang dipakai; tidak ada wajah yang jelas.
+Pengolahan: klip asli 4K diperkecil ke 1920×1080, 30 fps, H.264 tanpa audio (maks. 10 MB per klip). Beberapa klip pendek dengan sudut yang sama digabung menjadi satu berkas per label. Papan nama dealer di bumper depan ("JapanAutoDV.ru") **diburamkan** di semua klip depan. Mobil tidak memakai pelat nomor; tidak ada wajah yang terlihat (hanya tangan di klip dasbor).
 
-| Berkas | Label | Judul Mixkit | URL |
-| --- | --- | --- | --- |
-| `mx5-depan.mp4` | depan | Closeup of red sports car | https://mixkit.co/free-stock-video/closeup-of-red-sports-car-49/ |
-| `mx5-samping.mp4` | samping | Red sports car | https://mixkit.co/free-stock-video/red-sports-car-74/ |
-| `mx5-interior.mp4` | interior (kabin dan dasbor dari belakang) | Convertible sports car parking | https://mixkit.co/free-stock-video/convertible-sports-car-parking-75/ |
-| `mx5-mesin.mp4` | mesin | Closeup of sports car engine | https://mixkit.co/free-stock-video/closeup-of-sports-car-engine-65/ |
-| `mx5-lampu.mp4` | lainnya (lampu menyala, sisi samping) | Red sports car side view | https://mixkit.co/free-stock-video/red-sports-car-side-view-50/ |
+| Berkas | Label | Klip Pexels (urutan) |
+| --- | --- | --- |
+| `voxy-depan.mp4` | depan | [11330913](https://www.pexels.com/video/11330913/), [11330904](https://www.pexels.com/video/11330904/), [11330906](https://www.pexels.com/video/11330906/) |
+| `voxy-samping.mp4` | samping | [11330915](https://www.pexels.com/video/11330915/), [11330919](https://www.pexels.com/video/11330919/), [11330903](https://www.pexels.com/video/11330903/) |
+| `voxy-interior.mp4` | interior | [11330933](https://www.pexels.com/video/11330933/), [11330937](https://www.pexels.com/video/11330937/) |
+| `voxy-dasbor.mp4` | dasbor | [11330939](https://www.pexels.com/video/11330939/), [11330940](https://www.pexels.com/video/11330940/), [11330934](https://www.pexels.com/video/11330934/) |
+| `voxy-lampu.mp4` | mesin/lampu | [11330905](https://www.pexels.com/video/11330905/), [11330902](https://www.pexels.com/video/11330902/) |
 
-Catatan keterbatasan: Pexels dan Pixabay menolak unduhan otomatis (HTTP 403) dari lingkungan pembuatan, sehingga dipakai Mixkit. Mixkit tidak memiliki seri mobil keluarga Indonesia dengan sudut lengkap; seri MX-5 ini adalah set satu mobil terbaik yang tersedia. Rekaman aslinya cukup gelap (studio parkir), sehingga Rara memilih potongan yang stabil dan menerapkan koreksi kecerahan ringan.
+Catatan: seri ini tidak memiliki klip ruang mesin, sehingga label "mesin/lampu" diisi klip lampu depan (prompt mengizinkan "mesin/lampu menyala"). Video demo sebelumnya (Mazda MX-5 dari Mixkit) diganti karena direkam di parkiran bawah tanah yang gelap dan tidak memiliki klip dasbor.
 
 ## Foto mobil lain — `public/demo/photos/`
 

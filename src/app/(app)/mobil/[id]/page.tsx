@@ -10,7 +10,7 @@ import { JudulHalaman, Kosong, Lencana } from "@/components/ui";
 import { LABEL_STATUS_MOBIL } from "@/lib/agen";
 import { formatAngka, formatRupiah, LABEL_TRANSMISI, namaMobil } from "@/lib/format";
 import { urlMedia } from "@/lib/media";
-import type { AdAsset } from "@/lib/types";
+import { LABEL_KLIP_TAMPIL, type AdAsset } from "@/lib/types";
 import { formatBulanTahun, formatTanggalJam } from "@/lib/waktu";
 import { jobRaraAktif, jobRaraTerakhir } from "@/server/kueri";
 import { ambilMobil, ambilShowroom, asetIklan, mediaMobil } from "@/server/repo";
@@ -151,7 +151,7 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
                     {m.jenis === "video"
                       ? <video src={urlMedia(m.path)} preload="metadata" muted controls playsInline className="aspect-video w-full rounded-k border border-garis bg-black object-cover" />
                       : <img src={urlMedia(m.path)} alt={`Foto ${m.label}`} className="aspect-video w-full rounded-k border border-garis object-cover" />}
-                    <p className="mt-1 font-semibold capitalize">{m.label}{m.durasi_detik ? ` · ${Math.round(m.durasi_detik)} detik` : ""}</p>
+                    <p className="mt-1 font-semibold">{LABEL_KLIP_TAMPIL[m.label] ?? m.label}{m.durasi_detik ? ` · ${Math.round(m.durasi_detik)} detik` : ""}</p>
                   </li>
                 ))}
               </ul>

@@ -34,10 +34,11 @@ const JENIS_VIDEO: Record<string, string> = { "video/mp4": "mp4", "video/quickti
 const JENIS_FOTO: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 const KLIP_CONTOH: { path: string; label: LabelKlip }[] = [
-  { path: "/demo/videos/mx5-depan.mp4", label: "depan" },
-  { path: "/demo/videos/mx5-samping.mp4", label: "samping" },
-  { path: "/demo/videos/mx5-interior.mp4", label: "interior" },
-  { path: "/demo/videos/mx5-mesin.mp4", label: "mesin" },
+  { path: "/demo/videos/voxy-depan.mp4", label: "depan" },
+  { path: "/demo/videos/voxy-samping.mp4", label: "samping" },
+  { path: "/demo/videos/voxy-interior.mp4", label: "interior" },
+  { path: "/demo/videos/voxy-dasbor.mp4", label: "dasbor" },
+  { path: "/demo/videos/voxy-lampu.mp4", label: "mesin" },
 ];
 
 function galat(pesan: string, status = 400) {

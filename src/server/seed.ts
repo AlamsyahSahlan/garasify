@@ -23,16 +23,16 @@ type MobilSeed = {
 
 export const MOBIL_SEED: MobilSeed[] = [
   {
-    kunci: "mx5", merek: "Mazda", model: "MX-5", varian: "2.0 Roadster", tahun: 2016, transmisi: "otomatis", bahan_bakar: "Bensin",
-    warna: "Merah (Soul Red)", km: 38000, harga: 585_000_000, pajak: "2027-08-15", status: "tersedia", hariLalu: 1,
-    kondisi: "Atap kain berfungsi normal, mesin halus, cat orisinal, interior kulit terawat",
+    kunci: "voxy", merek: "Toyota", model: "Voxy", varian: "1.8 Hybrid", tahun: 2019, transmisi: "otomatis", bahan_bakar: "Hibrida",
+    warna: "Hitam", km: 52000, harga: 375_000_000, pajak: "2027-08-15", status: "tersedia", hariLalu: 1,
+    kondisi: "Cat hitam orisinal, sistem hybrid normal, pintu geser berfungsi baik, kabin bersih",
     kelengkapan: "BPKB, STNK, faktur, buku servis, kunci cadangan",
     video: [
-      { file: "/demo/videos/mx5-depan.mp4", label: "depan" },
-      { file: "/demo/videos/mx5-samping.mp4", label: "samping" },
-      { file: "/demo/videos/mx5-interior.mp4", label: "interior" },
-      { file: "/demo/videos/mx5-mesin.mp4", label: "mesin" },
-      { file: "/demo/videos/mx5-lampu.mp4", label: "lainnya" },
+      { file: "/demo/videos/voxy-depan.mp4", label: "depan" },
+      { file: "/demo/videos/voxy-samping.mp4", label: "samping" },
+      { file: "/demo/videos/voxy-interior.mp4", label: "interior" },
+      { file: "/demo/videos/voxy-dasbor.mp4", label: "dasbor" },
+      { file: "/demo/videos/voxy-lampu.mp4", label: "mesin" },
     ],
   },
   {
@@ -254,17 +254,17 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
   }
 
   if (!opsi.tanpaVideo) {
-    const mx5 = idMobil.get("mx5")!;
-    const adaKlip = db.prepare("SELECT COUNT(*) AS n FROM car_media WHERE car_id = ?").get(mx5) as { n: number };
+    const voxy = idMobil.get("voxy")!;
+    const adaKlip = db.prepare("SELECT COUNT(*) AS n FROM car_media WHERE car_id = ?").get(voxy) as { n: number };
     if (adaKlip.n > 0) {
       log("Rara membuat video iklan contoh (tegak dan mendatar). Ini memerlukan sekitar 1–2 menit...");
       const job = db.prepare("INSERT INTO jobs(jenis, payload_json, status, percobaan, dibuat_pada) VALUES ('rara', ?, 'berjalan', 1, ?)")
-        .run(JSON.stringify({ car_id: mx5 }), sekarangIso());
+        .run(JSON.stringify({ car_id: voxy }), sekarangIso());
       const jobId = Number(job.lastInsertRowid);
       try {
-        await jalankanRara(jobId, mx5, { tanpaCopilot: true }, db);
-        db.prepare("UPDATE ad_assets SET status = 'disetujui' WHERE car_id = ?").run(mx5);
-        db.prepare("UPDATE agent_activity SET status = 'selesai', mode = NULL, ringkasan = 'Video iklan Mazda MX-5 2016 dibuat dan disetujui pemilik' WHERE agen = 'rara' AND ref_id = ?").run(mx5);
+        await jalankanRara(jobId, voxy, { tanpaCopilot: true }, db);
+        db.prepare("UPDATE ad_assets SET status = 'disetujui' WHERE car_id = ?").run(voxy);
+        db.prepare("UPDATE agent_activity SET status = 'selesai', mode = NULL, ringkasan = 'Video iklan Toyota Voxy 2019 dibuat dan disetujui pemilik' WHERE agen = 'rara' AND ref_id = ?").run(voxy);
         db.prepare("UPDATE jobs SET status = 'selesai', progres = 100, selesai_pada = ? WHERE id = ?").run(sekarangIso(), jobId);
         log("Video iklan contoh selesai.");
       } catch (error) {

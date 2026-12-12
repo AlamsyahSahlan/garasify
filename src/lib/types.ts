@@ -4,6 +4,7 @@ export type StatusLead = "baru" | "tertarik" | "dijadwalkan" | "datang" | "membe
 export type LabelKlip = "depan" | "samping" | "interior" | "dasbor" | "mesin" | "lainnya";
 
 export const LABEL_KLIP: LabelKlip[] = ["depan", "samping", "interior", "dasbor", "mesin", "lainnya"];
+export const LABEL_KLIP_TAMPIL: Record<LabelKlip, string> = { depan: "Depan", samping: "Samping/berkeliling", interior: "Interior", dasbor: "Dasbor", mesin: "Mesin/lampu", lainnya: "Lainnya" };
 export const STATUS_LEAD: StatusLead[] = ["baru", "tertarik", "dijadwalkan", "datang", "membeli", "batal", "tidak_aktif"];
 
 export type Showroom = {

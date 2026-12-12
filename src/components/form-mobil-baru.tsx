@@ -3,15 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { LABEL_KLIP } from "@/lib/types";
+import { LABEL_KLIP, LABEL_KLIP_TAMPIL } from "@/lib/types";
 
 type Baris = { kunci: number; file: File | null; label: string };
 
-const LABEL_TAMPIL: Record<string, string> = { depan: "Depan", samping: "Samping/berkeliling", interior: "Interior", dasbor: "Dasbor", mesin: "Mesin/lampu", lainnya: "Lainnya" };
-
 const CONTOH = {
-  merek: "Mazda", model: "MX-5", varian: "2.0 Roadster", tahun: "2017", transmisi: "otomatis", bahan_bakar: "Bensin", warna: "Merah (Soul Red)",
-  jarak_tempuh_km: "31000", harga: "615000000", pajak_berlaku_sampai: "2027-10", kondisi: "Atap kain normal, mesin halus, ban baru", kelengkapan: "BPKB, STNK, buku servis, kunci cadangan",
+  merek: "Toyota", model: "Voxy", varian: "1.8 Hybrid", tahun: "2020", transmisi: "otomatis", bahan_bakar: "Hibrida", warna: "Hitam",
+  jarak_tempuh_km: "47000", harga: "385000000", pajak_berlaku_sampai: "2027-10", kondisi: "Cat hitam orisinal, sistem hybrid normal, kabin bersih", kelengkapan: "BPKB, STNK, buku servis, kunci cadangan",
 };
 
 export function FormMobilBaru() {
@@ -112,7 +110,7 @@ export function FormMobilBaru() {
                 <label className="sr-only" htmlFor={`label-${b.kunci}`}>Label berkas {i + 1}</label>
                 <select id={`label-${b.kunci}`} className="masukan py-1 text-sm" disabled={tebak} value={b.label}
                   onChange={(e) => setBaris((s) => s.map((x) => (x.kunci === b.kunci ? { ...x, label: e.target.value } : x)))}>
-                  {LABEL_KLIP.map((l) => <option key={l} value={l}>{LABEL_TAMPIL[l]}</option>)}
+                  {LABEL_KLIP.map((l) => <option key={l} value={l}>{LABEL_KLIP_TAMPIL[l]}</option>)}
                 </select>
                 {baris.length > 1 && (
                   <button type="button" className="tombol px-2" aria-label={`Hapus berkas ${i + 1}`} onClick={() => setBaris((s) => s.filter((x) => x.kunci !== b.kunci))}><Trash2 size={15} /></button>
@@ -128,7 +126,7 @@ export function FormMobilBaru() {
         )}
         <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={tebak} onChange={(e) => setTebak(e.target.checked)} />Tebak otomatis (label mengikuti urutan unggah)</label>
         <label className="mt-1 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={contoh} onChange={(e) => setContoh(e.target.checked)} />
-          <span>Tanpa unggahan: pakai 4 klip contoh Mazda MX-5 merah dari folder demo</span></label>
+          <span>Tanpa unggahan: pakai 5 klip contoh Toyota Voxy hitam dari folder demo</span></label>
         <div className="mt-auto pt-4">
           {galat && <p role="alert" className="mb-2 rounded-k border border-[#EBC7AE] bg-aksen-muda px-3 py-2 text-sm text-aksen">{galat}</p>}
           {progres !== null && (
