@@ -38,6 +38,14 @@ describe("Dimas: mode cadangan", () => {
     }
   });
 
+  it("mengenali bagian mobil dan jenis berkas yang diminta", () => {
+    expect(putuskanCadangan("kirim video dalamnya dan foto dalamnya", { car, showroom })).toEqual({ jenis: "media_bagian", bagian: ["interior"], media: "semua" });
+    expect(putuskanCadangan("Ada foto mesinnya?", { car, showroom })).toEqual({ jenis: "media_bagian", bagian: ["mesin"], media: "foto" });
+    expect(putuskanCadangan("Sebelum datang, minta video bagasi dan dasbornya", { car, showroom })).toEqual({ jenis: "media_bagian", bagian: ["dasbor", "belakang"], media: "video" });
+    expect(putuskanCadangan("Kirim videonya", { car, showroom }).jenis).toBe("video");
+    expect(putuskanCadangan("Mobilnya dalam kondisi baik?", { car, showroom }).jenis).not.toBe("media_bagian");
+  });
+
   it("menjawab ketersediaan dari data mobil, formal, maksimal 3 kalimat", () => {
     const k = putuskanCadangan("Apakah mobil ini masih tersedia?", { car, showroom, waktu: malam });
     expect(k.jenis).toBe("jawab");

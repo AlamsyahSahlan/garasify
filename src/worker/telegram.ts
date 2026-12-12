@@ -1,4 +1,5 @@
 import { statSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { Bot, GrammyError, InlineKeyboard, InputFile, Keyboard } from "grammy";
 import type { Message, Tombol } from "@/lib/types";
 import { keHtmlTelegram, saringUpdate, type UpdateRingkas } from "@/lib/telegram-aturan";
@@ -29,11 +30,11 @@ export async function denganRetry<T>(fn: () => Promise<T>, tunggu: (ms: number) 
 
 /**
  * Pembeli: tombol keyboard di bawah layar. Saat ditekan, teksnya terkirim sebagai pesan pembeli,
- * jadi pilihannya terlihat di percakapan. Pemilik ("Balas pembeli ini", "Setujui video"): tombol inline di pesan.
+ * jadi pilihannya terlihat di percakapan. Pemilik ("Balas pembeli ini", "Setujui video", "Kirim foto/video"): tombol inline di pesan.
  */
 function keyboard(tombol: Tombol[] | null) {
   if (!tombol?.length) return undefined;
-  if (tombol.some((t) => /^(pb|sv):/.test(t.data))) {
+  if (tombol.some((t) => /^(pb|sv|km):/.test(t.data))) {
     const kb = new InlineKeyboard();
     tombol.forEach((t, i) => { kb.text(t.teks.slice(0, 60), t.data); if (i < tombol.length - 1) kb.row(); });
     return kb;
@@ -80,7 +81,8 @@ export class PengelolaTelegram {
       const masukan = saringUpdate(ctx.update as unknown as UpdateRingkas);
       if (!masukan) return;
       if (masukan.jenis === "tombol") await ctx.answerCallbackQuery().catch(() => undefined);
-      await prosesMasukan(masukan, this.db, (chatId, teks, tombol) => this.kirimTeks(chatId, teks, tombol ?? null).then(() => undefined));
+      await prosesMasukan(masukan, this.db, (chatId, teks, tombol) => this.kirimTeks(chatId, teks, tombol ?? null).then(() => undefined),
+        { unduh: (fileId, tujuan) => this.unduhBerkas(fileId, tujuan) });
     });
     bot.catch((err) => this.log(`Telegram: galat saat memproses pesan: ${err.message.slice(0, 200)}`));
     this.bot = bot;
@@ -104,6 +106,16 @@ export class PengelolaTelegram {
     this.bot = null;
     this.siap = false;
     if (bot) await bot.stop().catch(() => undefined);
+  }
+
+  /** Mengunduh berkas yang dikirim ke bot (maksimal 20 MB, batas Bot API). */
+  async unduhBerkas(fileId: string, tujuan: string) {
+    if (!this.bot || !this.token) throw new Error("Bot belum tersambung.");
+    const berkas = await this.bot.api.getFile(fileId);
+    if (!berkas.file_path) throw new Error("Berkas tidak tersedia.");
+    const res = await fetch(`https://api.telegram.org/file/bot${this.token}/${berkas.file_path}`, { signal: AbortSignal.timeout(120_000) });
+    if (!res.ok) throw new Error(`Unduhan gagal (${res.status}).`);
+    await writeFile(tujuan, Buffer.from(await res.arrayBuffer()));
   }
 
   async kirimTeks(chatId: string, isi: string, tombol: Tombol[] | null) {

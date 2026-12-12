@@ -1,6 +1,8 @@
 import type { LabelKlip } from "@/lib/types";
 
-export const URUTAN_LABEL: LabelKlip[] = ["depan", "samping", "interior", "dasbor", "mesin", "lainnya"];
+export const URUTAN_LABEL: LabelKlip[] = ["depan", "samping", "belakang", "interior", "dasbor", "mesin", "lainnya"];
+/** Urutan label untuk "Tebak otomatis" (tanpa belakang, sesuai urutan unggah yang disarankan). */
+const URUTAN_TEBAK: LabelKlip[] = ["depan", "samping", "interior", "dasbor", "mesin", "lainnya"];
 
 export const BATAS_DURASI_KLIP = 60;
 export const BATAS_UKURAN_FILE = 100 * 1024 * 1024;
@@ -11,7 +13,7 @@ export const MAX_POTONGAN = 5;
 
 /** "Tebak otomatis": label mengikuti urutan unggah. */
 export function tebakLabel(indeks: number): LabelKlip {
-  return URUTAN_LABEL[Math.min(indeks, URUTAN_LABEL.length - 1)];
+  return URUTAN_TEBAK[Math.min(indeks, URUTAN_TEBAK.length - 1)];
 }
 
 export function urutkanKlip<T extends { label: LabelKlip; urutan: number }>(klip: T[]): T[] {

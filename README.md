@@ -7,7 +7,7 @@ Kemudi berisi lima agen yang membantu showroom melayani calon pembeli, dari ikla
 | Agen | Peran | Yang dikerjakan |
 | --- | --- | --- |
 | Rara | Promosi | Memotong klip ponsel menjadi video iklan tegak (1080×1920) dan mendatar (1920×1080), serta teks iklan OLX, Facebook Marketplace, Instagram, dan Telegram. Bila hanya ada foto, Rara memberi gerakan kamera pelan (mendekat dan bergeser) sehingga video tetap 20–30 detik |
-| Dimas | Layanan Pembeli | Membalas chat Telegram dan katalog 24 jam, hanya dari data mobil, tanpa potongan harga |
+| Dimas | Layanan Pembeli | Membalas chat Telegram dan katalog 24 jam, hanya dari data mobil, tanpa potongan harga. Bila pembeli meminta foto/video bagian tertentu (misalnya "kirim video dalamnya"), Dimas mengirim maksimal 3 foto/klip asli bagian itu |
 | Sinta | Tindak Lanjut | Mengingatkan pembeli yang diam 24 jam, menawarkan 2 jadwal kunjungan, pengingat H-1 dengan lokasi |
 | Fajar | Simulasi Kredit | Menghitung cicilan bunga flat tenor 1–5 tahun |
 | Lia | Laporan | Laporan harian pukul 20.00 WITA, dikirim ke Telegram pemilik bila tertaut |
@@ -84,6 +84,14 @@ Di **Pengaturan**, ada kode 6 digit. Dari akun Telegram pemilik, kirim ke bot:
 Setelah tertaut, akun tersebut menerima laporan Lia, pemberitahuan "pembeli membutuhkan jawaban pemilik", jadwal kunjungan baru, **salinan setiap chat pembeli** (dari Telegram maupun katalog), dan **video baru dari Rara** setiap kali mobil ditambahkan. Tekan **Setujui video** agar video itu dikirim ke pembeli. Tekan **Balas pembeli ini** pada salinan chat, lalu ketik balasan: pesan diteruskan ke pembeli dengan pengirim "pemilik". Penerusan chat bisa dimatikan di **Pengaturan → Akun pemilik**.
 
 Kode pemilik berganti setelah dipakai. Akun yang sudah tertaut tetap tertaut.
+
+### 4. Foto dan video bagian mobil
+
+Pembeli bisa meminta bagian tertentu, misalnya *"kirim video dalamnya dan foto dalamnya"*. Bagian yang dikenali: depan, samping, belakang, dalam (interior), dasbor, dan mesin/lampu.
+
+- Bila foto/klip bagian itu sudah diunggah (label pada **Tambah mobil**), Dimas langsung mengirim maksimal 3 berkas asli.
+- Bila belum ada, Dimas menjawab jujur bahwa berkas belum tersedia, lalu pemilik menerima pesan dengan tombol **Kirim foto/video**. Tekan tombol itu, lalu kirim foto atau video dari HP ke bot (boleh beberapa, maksimal 20 MB per berkas; ketik `selesai` jika sudah). Setiap berkas langsung diteruskan ke pembeli dan disimpan ke data mobil, sehingga pembeli berikutnya langsung mendapatkannya.
+- Setelah menekan **Balas pembeli ini**, pemilik juga bisa mengirim foto atau video (diteruskan ke pembeli, tidak disimpan ke data mobil).
 
 Catatan: bot hanya bisa mengirim pesan lebih dulu kepada orang yang pernah menekan `/start`. Karena itu Sinta hanya menindaklanjuti calon pembeli dari Telegram dan katalog.
 

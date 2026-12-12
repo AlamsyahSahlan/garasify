@@ -6,7 +6,11 @@ export type UpdateRingkas = {
     chat: { id: number; type: string };
     from?: { id: number; is_bot: boolean; first_name?: string; last_name?: string; username?: string };
     text?: string;
+    caption?: string;
     contact?: { phone_number: string; user_id?: number };
+    photo?: { file_id: string; file_size?: number; width: number; height: number }[];
+    video?: { file_id: string; file_size?: number; mime_type?: string };
+    document?: { file_id: string; file_size?: number; mime_type?: string; file_name?: string };
   };
   edited_message?: unknown;
   channel_post?: unknown;
@@ -22,7 +26,24 @@ export type UpdateRingkas = {
 export type MasukanTelegram =
   | { jenis: "pesan"; chatId: string; nama: string; username: string | null; teks: string; messageId: number }
   | { jenis: "kontak"; chatId: string; nama: string; username: string | null; telepon: string }
-  | { jenis: "tombol"; chatId: string; nama: string; username: string | null; data: string; callbackId: string };
+  | { jenis: "tombol"; chatId: string; nama: string; username: string | null; data: string; callbackId: string }
+  | { jenis: "media"; chatId: string; nama: string; username: string | null; fileId: string; tipe: "foto" | "video"; ekstensi: string; ukuran: number | null; caption: string | null; messageId: number };
+
+const EKSTENSI: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "video/mp4": "mp4", "video/quicktime": "mov" };
+
+/** Foto, video, atau dokumen gambar/video dalam satu pesan. */
+function bacaMedia(m: NonNullable<UpdateRingkas["message"]>): { fileId: string; tipe: "foto" | "video"; ekstensi: string; ukuran: number | null } | null {
+  if (m.photo?.length) {
+    const besar = m.photo[m.photo.length - 1];
+    return { fileId: besar.file_id, tipe: "foto", ekstensi: "jpg", ukuran: besar.file_size ?? null };
+  }
+  if (m.video) return { fileId: m.video.file_id, tipe: "video", ekstensi: EKSTENSI[m.video.mime_type ?? ""] ?? "mp4", ukuran: m.video.file_size ?? null };
+  const d = m.document;
+  if (d?.mime_type && EKSTENSI[d.mime_type]) {
+    return { fileId: d.file_id, tipe: d.mime_type.startsWith("video/") ? "video" : "foto", ekstensi: EKSTENSI[d.mime_type], ukuran: d.file_size ?? null };
+  }
+  return null;
+}
 
 function namaDari(from?: { first_name?: string; last_name?: string; username?: string }) {
   const nama = [from?.first_name, from?.last_name].filter(Boolean).join(" ").trim();
@@ -43,6 +64,10 @@ export function saringUpdate(u: UpdateRingkas): MasukanTelegram | null {
   if (m.contact) {
     if (m.contact.user_id && m.contact.user_id !== m.from.id) return null;
     return { jenis: "kontak", chatId: String(m.chat.id), nama: namaDari(m.from), username: m.from.username ?? null, telepon: m.contact.phone_number.slice(0, 30) };
+  }
+  const media = bacaMedia(m);
+  if (media) {
+    return { jenis: "media", chatId: String(m.chat.id), nama: namaDari(m.from), username: m.from.username ?? null, ...media, caption: m.caption?.trim().slice(0, 1000) || null, messageId: m.message_id };
   }
   if (typeof m.text !== "string" || !m.text.trim()) return null;
   return { jenis: "pesan", chatId: String(m.chat.id), nama: namaDari(m.from), username: m.from.username ?? null, teks: m.text.slice(0, 2000), messageId: m.message_id };

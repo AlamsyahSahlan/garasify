@@ -1,5 +1,5 @@
 import { formatRupiah, LABEL_TRANSMISI, namaMobil, namaMobilPendek } from "@/lib/format";
-import type { Car, Lead, Showroom, Tombol } from "@/lib/types";
+import type { Car, LabelKlip, Lead, Showroom, Tombol } from "@/lib/types";
 import { formatBulanTahun, salamWaktu } from "@/lib/waktu";
 import { bersihkanTeksAgen, batasiKalimat, lolosGayaFormal } from "@/agents/gaya";
 
@@ -21,7 +21,7 @@ const POLA: [Niat, RegExp][] = [
   ["nego", /\b(nego|negosiasi|potong(an)?|diskon|discount|kurang(in|i)?\s*(harga|sedikit|lagi)?|harga pas|bisa kurang|turun(in)? harga|harga net(t)?|best price|harga terbaik|korting)\b/i],
   ["kredit", /\b(kredit|cicil(an)?|angsur(an)?|dp|uang muka|leasing|tenor|bunga|pembiayaan|kpm)\b/i],
   ["jadwal", /\b(datang|berkunjung|kunjung(an)?|lihat langsung|melihat langsung|lihat unit|lihat mobil(nya)?|melihat mobil|cek unit|cek mobil|test ?drive|tes ?drive|coba mobil|survei|survey|ke showroom|mampir|jadwal(kan)?)\b/i],
-  ["video", /\b(video|foto|gambar|vidio)\b/i],
+  ["video", /\b(video|foto|gambar|vidio|klip)\b/i],
   ["harga", /\b(harga|price|harganya)\b/i],
   ["tersedia", /\b(masih ada|masih tersedia|tersedia|ready|sudah laku|sudah terjual|terjual|stok|masih)\b/i],
   ["km", /\b(km|kilometer|jarak tempuh|odometer|odo)\b/i],
@@ -92,9 +92,39 @@ export type KeputusanDimas =
   | { jenis: "ke_fajar" }
   | { jenis: "ke_sinta" }
   | { jenis: "video" }
+  | { jenis: "media_bagian"; bagian: Bagian[]; media: JenisMedia }
   | { jenis: "jawab"; pesan: string; butuhMobil: boolean }
   | { jenis: "pilih_mobil"; pesan: string }
   | { jenis: "pemilik"; pesan: string };
+
+/** Bagian mobil yang bisa diminta pembeli; sama dengan label klip/foto (kecuali "lainnya"). */
+export type Bagian = Exclude<LabelKlip, "lainnya">;
+export type JenisMedia = "foto" | "video" | "semua";
+
+const POLA_BAGIAN: [Bagian, RegExp][] = [
+  ["interior", /\b(dalam|interior|kabin|jok|kursi|setir|stir|bagian dalam)(nya)?\b/i],
+  ["dasbor", /\b(dasbor|dashboard|dasboard|speedometer|spidometer|odometer|panel instrumen)(nya)?\b/i],
+  ["mesin", /\b(mesin|ruang mesin|kap mesin|engine)(nya)?\b/i],
+  ["belakang", /\b(belakang|bagasi|buritan)(nya)?\b/i],
+  ["samping", /\b(samping|velg|pelek|ban|pintu)(nya)?\b/i],
+  ["depan", /\b(depan|muka|grill|gril)(nya)?\b/i],
+];
+
+/** Bagian mobil yang disebut pembeli, misalnya "kirim video dalamnya" → ["interior"]. */
+export function kenaliBagian(teks: string): Bagian[] {
+  return POLA_BAGIAN.filter(([, pola]) => pola.test(teks)).map(([bagian]) => bagian);
+}
+
+/** Jenis berkas yang diminta: foto, video, atau keduanya (bila keduanya disebut atau tidak jelas). */
+export function kenaliJenisMedia(teks: string): JenisMedia {
+  const foto = /\b(foto|gambar|potret)(nya)?\b/i.test(teks);
+  const video = /\b(video|vidio|klip)(nya)?\b/i.test(teks);
+  return foto && !video ? "foto" : video && !foto ? "video" : "semua";
+}
+
+export const NAMA_BAGIAN: Record<Bagian, string> = {
+  depan: "depan", samping: "samping", belakang: "belakang", interior: "dalam (interior)", dasbor: "dasbor", mesin: "mesin",
+};
 
 type Konteks = { car?: Car; showroom: Showroom; waktu?: Date };
 
@@ -104,6 +134,11 @@ export function putuskanCadangan(teks: string, { car, showroom, waktu = new Date
   const salam = salamWaktu(waktu);
   if (niat.includes("nego")) return { jenis: "tolak_nego", pesan: pesanTolakNego() };
   if (niat.includes("kredit")) return car ? { jenis: "ke_fajar" } : { jenis: "pilih_mobil", pesan: "Baik, Bapak/Ibu. Mohon pilih mobil yang ingin dihitung simulasi kreditnya." };
+  const bagian = niat.includes("video") ? kenaliBagian(teks) : [];
+  if (bagian.length) {
+    return car ? { jenis: "media_bagian", bagian, media: kenaliJenisMedia(teks) }
+      : { jenis: "pilih_mobil", pesan: "Baik, Bapak/Ibu. Mohon pilih mobil yang foto atau videonya ingin Bapak/Ibu lihat." };
+  }
   if (niat.includes("jadwal")) return { jenis: "ke_sinta" };
   if (niat.includes("video")) return car ? { jenis: "video" } : { jenis: "pilih_mobil", pesan: "Baik, Bapak/Ibu. Mohon pilih mobil yang videonya ingin Bapak/Ibu lihat." };
   if (niat.includes("lokasi")) {

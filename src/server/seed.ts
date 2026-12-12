@@ -288,7 +288,7 @@ function awal(tanggal: string) {
 export async function resetDemo(db: Db, opsi: { log?: (s: string) => void } = {}) {
   hapusData(db);
   db.prepare("DELETE FROM settings WHERE key NOT LIKE 'telegram_%' AND key != 'versi_skema'").run();
-  db.prepare("DELETE FROM settings WHERE key IN ('telegram_owner_balas_lead')").run();
+  db.prepare("DELETE FROM settings WHERE key IN ('telegram_owner_balas_lead', 'telegram_owner_kirim_media')").run();
   await rm(join(MEDIA_DIR, "iklan"), { recursive: true, force: true });
   await rm(join(MEDIA_DIR, "unggahan"), { recursive: true, force: true });
   await rm(join(MEDIA_DIR, "kerja"), { recursive: true, force: true });

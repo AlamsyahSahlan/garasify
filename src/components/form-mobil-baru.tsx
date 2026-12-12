@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { LABEL_KLIP, LABEL_KLIP_TAMPIL } from "@/lib/types";
+import { tebakLabel } from "@/agents/rara-logika";
 
 type Baris = { kunci: number; file: File | null; label: string };
 
@@ -120,7 +121,7 @@ export function FormMobilBaru() {
           ))}
         </ul>
         {baris.length < 6 && (
-          <button type="button" className="tombol mt-2 self-start" onClick={() => setBaris((s) => [...s, { kunci: Date.now(), file: null, label: LABEL_KLIP[Math.min(s.length, 5)] }])}>
+          <button type="button" className="tombol mt-2 self-start" onClick={() => setBaris((s) => [...s, { kunci: Date.now(), file: null, label: tebakLabel(s.length) }])}>
             <Plus size={15} aria-hidden="true" />Tambah berkas
           </button>
         )}

@@ -4,6 +4,8 @@ import { urlMedia } from "@/lib/media";
 export function IsiPesan({ isi, lampiran }: { isi: string; lampiran?: string | null }) {
   const bagian = isi.split("```");
   const foto = !!lampiran && /\.(jpe?g|png|webp)$/i.test(lampiran);
+  // Video iklan tegak buatan Rara punya gambar sampul (.jpg); klip asli tidak.
+  const iklanTegak = !!lampiran && /\/iklan\/.+-tegak\.mp4$/.test(urlMedia(lampiran));
   return (
     <div className="space-y-2">
       {foto && <img src={urlMedia(lampiran)} alt="Foto mobil" className="w-full max-w-sm rounded-k border border-garis" />}      {bagian.map((b, i) => {
@@ -17,9 +19,18 @@ export function IsiPesan({ isi, lampiran }: { isi: string; lampiran?: string | n
         <a className="inline-block font-semibold text-utama underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${lampiran.slice(7)}`}>Buka lokasi showroom di peta</a>
       )}
       {lampiran && !foto && !lampiran.startsWith("lokasi:") && (
-        <video controls preload="metadata" playsInline poster={urlMedia(lampiran.replace(/\.mp4$/, ".jpg"))} className="aspect-[9/16] w-44 rounded-k border border-garis bg-black">
-          <source src={urlMedia(lampiran)} type="video/mp4" />
-        </video>
+        iklanTegak
+          ? (
+            <video controls preload="metadata" playsInline poster={urlMedia(lampiran.replace(/\.mp4$/, ".jpg"))} className="aspect-[9/16] w-44 rounded-k border border-garis bg-black">
+              <source src={urlMedia(lampiran)} type="video/mp4" />
+            </video>
+          )
+          : (
+            // Klip asli dari pemilik: ukuran mengikuti video, tanpa gambar sampul.
+            <video controls preload="metadata" playsInline className="max-h-80 w-full max-w-sm rounded-k border border-garis bg-black">
+              <source src={urlMedia(lampiran)} />
+            </video>
+          )
       )}
     </div>
   );

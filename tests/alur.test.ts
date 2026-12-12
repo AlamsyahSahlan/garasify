@@ -7,7 +7,7 @@ const palsu = vi.hoisted(() => ({
 
 vi.mock("@/server/copilot", () => ({ copilotTeks: palsu.teks, copilotJson: palsu.json }));
 
-import { balasPesan, jalankanAksi } from "@/agents/percakapan";
+import { balasPesan, jalankanAksi, kodeLead } from "@/agents/percakapan";
 import { jalankanLia, jalankanSinta } from "@/agents/tugas";
 import { DISCLAIMER_FAJAR } from "@/agents/fajar";
 import { lolosGayaFormal } from "@/agents/gaya";
@@ -116,6 +116,29 @@ describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
     simpanPesanMasuk(leadId, "Masih ada?", db);
     await balasPesan(leadId, db);
     expect(pesanKeluar()).toHaveLength(0);
+  });
+
+  it("minta foto/video bagian dalam: mengirim klip interior dan dasbor asli, maksimal 3", async () => {
+    const voxy = (db.prepare("SELECT id FROM cars WHERE model = 'Voxy'").get() as { id: number }).id;
+    db.prepare("UPDATE leads SET car_id_diminati = ? WHERE id = ?").run(voxy, leadId);
+    simpanPesanMasuk(leadId, "Kirim video dalamnya dan foto dalamnya", db);
+    await balasPesan(leadId, db);
+    const keluar = pesanKeluar();
+    expect(keluar.map((m) => m.lampiran_path)).toEqual(["/demo/videos/voxy-interior.mp4", "/demo/videos/voxy-dasbor.mp4"]);
+    expect(keluar[0].isi).toMatch(/^Baik, Bapak\/Ibu\. Berikut video bagian dalam \(interior\) Toyota Voxy 2019\./);
+    expect(tombol(keluar[1]).map((t) => t.teks)).toContain("Jadwalkan kunjungan");
+    expect(db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE jenis = 'kirim_pemilik'").get()).toEqual({ n: 0 });
+  });
+
+  it("bagian yang belum ada: menjawab jujur dan meminta pemilik mengirim dari Telegram", async () => {
+    simpanPesanMasuk(leadId, "Boleh minta foto interiornya?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toMatch(/^Mohon maaf, Bapak\/Ibu, foto bagian dalam \(interior\) Mitsubishi Xpander Cross 2022 belum tersedia\./);
+    expect(lead().perlu_pemilik).toBe(1);
+    const job = db.prepare("SELECT payload_json FROM jobs WHERE jenis = 'kirim_pemilik'").get() as { payload_json: string };
+    const kode = kodeLead(lead());
+    expect(kode).toMatch(new RegExp(`^${leadId}\\.[0-9a-z]+$`));
+    expect(JSON.parse(job.payload_json).tombol.map((t: Tombol) => t.data)).toEqual([`km:${kode}:${carId}:interior`, `pb:${kode}`]);
   });
 });
 

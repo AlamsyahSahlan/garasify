@@ -1,10 +1,12 @@
 export type Agen = "rara" | "dimas" | "sinta" | "fajar" | "lia";
 export type Pengirim = "dimas" | "sinta" | "fajar" | "lia" | "pemilik" | "pembeli";
 export type StatusLead = "baru" | "tertarik" | "dijadwalkan" | "datang" | "membeli" | "batal" | "tidak_aktif";
-export type LabelKlip = "depan" | "samping" | "interior" | "dasbor" | "mesin" | "lainnya";
+export type LabelKlip = "depan" | "samping" | "belakang" | "interior" | "dasbor" | "mesin" | "lainnya";
 
-export const LABEL_KLIP: LabelKlip[] = ["depan", "samping", "interior", "dasbor", "mesin", "lainnya"];
-export const LABEL_KLIP_TAMPIL: Record<LabelKlip, string> = { depan: "Depan", samping: "Samping/berkeliling", interior: "Interior", dasbor: "Dasbor", mesin: "Mesin/lampu", lainnya: "Lainnya" };
+export const LABEL_KLIP: LabelKlip[] = ["depan", "samping", "belakang", "interior", "dasbor", "mesin", "lainnya"];
+export const LABEL_KLIP_TAMPIL: Record<LabelKlip, string> = {
+  depan: "Depan", samping: "Samping/berkeliling", belakang: "Belakang", interior: "Interior", dasbor: "Dasbor", mesin: "Mesin/lampu", lainnya: "Lainnya",
+};
 export const STATUS_LEAD: StatusLead[] = ["baru", "tertarik", "dijadwalkan", "datang", "membeli", "batal", "tidak_aktif"];
 
 export type Showroom = {
