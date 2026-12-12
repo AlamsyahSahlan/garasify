@@ -1,10 +1,10 @@
-# Mobkasara
+# Mobilnesia
 
 **Showroom mobil bekas Anda, melaju otomatis.** Kantor virtual dengan lima agen AI untuk showroom mobil bekas.
 
-Nama "Mobkasara" adalah kata ciptaan: *mobkas* (singkatan populer untuk mobil bekas) + *sara* (bahasa Sanskerta: inti, sari terbaik). Artinya "pilihan terbaik untuk mobil bekas", sehingga dari namanya langsung terlihat bahwa aplikasi ini untuk showroom mobil bekas. Lima agen AI membantu dari promosi, layanan pembeli, simulasi kredit, tindak lanjut, sampai laporan. Logo berupa mobil tampak depan dengan bintang kecil yang menandakan AI. Nama aplikasi diatur di satu tempat, `src/lib/merek.ts`. Logo ada di `src/components/logo.tsx` dan `src/app/icon.svg`.
+Nama "Mobilnesia" adalah kata ciptaan: *mobil* + *nesia* (dari kata Indonesia). Artinya "pusat mobil Indonesia", sehingga dari namanya langsung terlihat bahwa aplikasi ini untuk showroom mobil. Lima agen AI membantu dari promosi, layanan pembeli, simulasi kredit, tindak lanjut, sampai laporan. Logo berupa mobil tampak samping yang sedang melaju (dengan garis kecepatan) dan bintang kecil yang menandakan AI. Nama aplikasi diatur di satu tempat, `src/lib/merek.ts`. Logo ada di `src/components/logo.tsx` dan `src/app/icon.svg`.
 
-Mobkasara berisi lima agen yang membantu showroom melayani calon pembeli, dari iklan sampai pembeli datang ke showroom:
+Mobilnesia berisi lima agen yang membantu showroom melayani calon pembeli, dari iklan sampai pembeli datang ke showroom:
 
 | Agen | Peran | Yang dikerjakan |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Mobkasara berisi lima agen yang membantu showroom melayani calon pembeli, dari i
 | Fajar | Simulasi Kredit | Menghitung cicilan bunga flat tenor 1–5 tahun |
 | Lia | Laporan | Laporan harian pukul 20.00 WITA, dikirim ke Telegram pemilik bila tertaut |
 
-Satu website Mobkasara dipakai untuk satu showroom. Pemilik mendaftar sekali, lalu masuk dengan email dan kata sandinya.
+Satu website Mobilnesia dipakai untuk satu showroom. Pemilik mendaftar sekali, lalu masuk dengan email dan kata sandinya.
 
 ## Menjalankan
 
@@ -39,7 +39,7 @@ Buka <http://localhost:3000>, lalu ikuti alurnya:
 3. menjalankan web (Next.js) dan pekerja latar (antrean agen, bot Telegram, penjadwal) bersamaan;
 4. memeriksa Copilot, FFmpeg, Telegram, dan database, lalu menampilkan hasil serta cara memperbaikinya di terminal dan di halaman **Pengaturan**.
 
-**Data contoh lengkap** (showroom Jaya Mobil, Makassar: 8 mobil, 6 calon pembeli dengan riwayat chat, 2 jadwal kunjungan, laporan 7 hari): jalankan `npm run demo:reset`, lalu masuk dengan akun contoh `demo@mobkasara.id` / `demo123`.
+**Data contoh lengkap** (showroom Jaya Mobil, Makassar: 8 mobil, 6 calon pembeli dengan riwayat chat, 2 jadwal kunjungan, laporan 7 hari): jalankan `npm run demo:reset`, lalu masuk dengan akun contoh `demo@mobilnesia.id` / `demo123`.
 
 ### Skrip npm
 
@@ -50,7 +50,7 @@ Buka <http://localhost:3000>, lalu ikuti alurnya:
 | `npm run worker` | Hanya pekerja latar |
 | `npm run mulai-baru` | Kosongkan website (akun, mobil, chat, video) agar bisa daftar dari awal. Token bot Telegram dan akun Telegram pemilik tetap tersimpan |
 | `npm run seed` | Isi data contoh (termasuk video Rara) bila database masih kosong |
-| `npm run demo:reset` | Isi ulang semua data contoh Jaya Mobil dengan akun `demo@mobkasara.id` / `demo123`. Token bot Telegram dan akun lain tetap tersimpan |
+| `npm run demo:reset` | Isi ulang semua data contoh Jaya Mobil dengan akun `demo@mobilnesia.id` / `demo123`. Token bot Telegram dan akun lain tetap tersimpan |
 | `npm run test` | Tes Vitest (Copilot dan Telegram dipalsukan) |
 | `npm run lint` / `npm run typecheck` / `npm run build` | Pemeriksaan kode dan build produksi |
 
@@ -79,7 +79,7 @@ Telegram dipakai untuk uji coba chat dengan pembeli. Tanpa Telegram, semua fitur
 
 ### 2. Menempel token
 
-Buka **Pengaturan → Telegram**, tempel token di kolom **Token Bot Telegram**, lalu tekan **Sambungkan**. Mobkasara memeriksa token ke Telegram (`getMe`) dan menampilkan nama serta username bot. Pekerja latar mulai menerima pesan dalam beberapa detik tanpa restart. Header berubah menjadi **Telegram tersambung (@namabot)**.
+Buka **Pengaturan → Telegram**, tempel token di kolom **Token Bot Telegram**, lalu tekan **Sambungkan**. Mobilnesia memeriksa token ke Telegram (`getMe`) dan menampilkan nama serta username bot. Pekerja latar mulai menerima pesan dalam beberapa detik tanpa restart. Header berubah menjadi **Telegram tersambung (@namabot)**.
 
 Token disimpan di database, tidak pernah dikirim ke browser (hanya 4 karakter terakhir yang ditampilkan). Tombol **Putuskan Telegram** menghapus token.
 
