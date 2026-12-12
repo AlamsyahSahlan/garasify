@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Download } from "lucide-react";
-import { aksiSetujuiAset, aksiStatusMobil } from "@/app/aksi";
+import Link from "next/link";
+import { Download, History, ImageDown } from "lucide-react";
+import { aksiGunakanVersi, aksiSetujuiAset, aksiStatusMobil } from "@/app/aksi";
 import { FormBuatUlangVideo, FormHapusMobil, FormTambahMedia, FormUbahMobil, TombolHapusMedia } from "@/components/form-mobil";
 import { KalkulatorCicilan } from "@/components/kalkulator-cicilan";
 import { Penyegar } from "@/components/penyegar";
+import { PanelRevisiVideo } from "@/components/revisi-video";
 import { TombolKirim } from "@/components/tombol-kirim";
 import { TombolSalin } from "@/components/tombol-salin";
 import { JudulHalaman, Kosong, Lencana } from "@/components/ui";
@@ -12,12 +14,14 @@ import { LABEL_STATUS_MOBIL } from "@/lib/agen";
 import { formatAngka, formatRupiah, LABEL_TRANSMISI, namaMobil } from "@/lib/format";
 import { urlMedia } from "@/lib/media";
 import { tautanBot } from "@/lib/telegram-aturan";
+import { klipEfektif } from "@/lib/pengaturan-video";
 import { LABEL_KLIP_TAMPIL, type AdAsset } from "@/lib/types";
 import { formatBulanTahun, formatTanggalJam } from "@/lib/waktu";
 import { cekKuotaVideo, infoPaket } from "@/server/kuota";
 import { jobRaraAktif, jobRaraTerakhir, statusTelegram } from "@/server/kueri";
-import { ambilShowroom, asetIklan, mediaMobil, mobilShowroom } from "@/server/repo";
+import { ambilShowroom, mediaMobil, mobilShowroom } from "@/server/repo";
 import { wajibMasuk } from "@/server/sesi";
+import { BATAS_REVISI_GRATIS, daftarVersi, pengaturanAktif, revisiGratisTerpakai, riwayatRevisi, versiAktif, versiPembeli } from "@/server/video-versi";
 
 const JUDUL_TEKS: Record<string, string> = { teks_olx: "OLX", teks_facebook: "Facebook Marketplace", teks_instagram: "Instagram & TikTok", teks_telegram: "Telegram" };
 const NADA_STATUS = { disetujui: "utama", draf: "kuning", ditolak: "netral" } as const;
@@ -42,25 +46,44 @@ function TombolPersetujuan({ aset, paket = false }: { aset: AdAsset; paket?: boo
   );
 }
 
-export default async function HalamanDetailMobil({ params }: { params: Promise<{ id: string }> }) {
+export default async function HalamanDetailMobil({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ versi?: string }> }) {
   await connection();
   const { id } = await params;
+  const { versi: versiDiminta } = await searchParams;
   const { showroom_id: sid } = await wajibMasuk();
   const car = mobilShowroom(sid, Number(id));
   if (!car) notFound();
   const media = mediaMobil(car.id);
-  const aset = asetIklan(car.id);
   const showroom = ambilShowroom(sid);
   const zona = showroom.zona_waktu;
   const kuotaVideo = cekKuotaVideo(sid);
   const job = jobRaraAktif(car.id);
   const terakhir = jobRaraTerakhir(car.id);
-  const terbaru = aset[0]?.dibuat_pada;
-  const paket = aset.filter((a) => a.dibuat_pada === terbaru);
-  const vTegak = paket.find((a) => a.jenis === "video_tegak");
-  const vDatar = paket.find((a) => a.jenis === "video_mendatar");
-  const teks = paket.filter((a) => a.jenis.startsWith("teks_")).sort((a, b) => Object.keys(JUDUL_TEKS).indexOf(a.jenis) - Object.keys(JUDUL_TEKS).indexOf(b.jenis));
-  const adaDraf = paket.some((a) => a.status === "draf");
+  // Riwayat versi video: versi aktif (tampil bawaan), versi untuk pembeli, dan versi yang sedang dilihat (?versi=N).
+  const semuaVersi = daftarVersi(car.id).filter((v) => v.tegak || v.mendatar);
+  const aktif = versiAktif(car.id);
+  const untukPembeli = versiPembeli(car.id);
+  const dilihat = semuaVersi.find((v) => String(v.versi) === versiDiminta) ?? aktif;
+  const melihatLama = !!dilihat && !!aktif && dilihat.versi !== aktif.versi;
+  const terbaru = dilihat?.dibuat_pada;
+  const vTegak = dilihat?.tegak;
+  const vDatar = dilihat?.mendatar;
+  const teks = (dilihat?.teks ?? []).sort((a, b) => Object.keys(JUDUL_TEKS).indexOf(a.jenis) - Object.keys(JUDUL_TEKS).indexOf(b.jenis));
+  const adaDraf = !melihatLama && dilihat?.status === "draf";
+  const revisi = riwayatRevisi(sid, car.id).map((r) => ({
+    id: r.id, perintah: r.perintah, ringkasan: r.ringkasan, mode: r.mode, status: r.status, gratis: r.gratis === 1, versi: r.versi,
+    waktu: formatTanggalJam(r.dibuat_pada, zona), gagal: r.job_status === "gagal" ? (r.job_error ?? "galat tidak dikenal").slice(0, 160) : null,
+  }));
+  const sisaGratis = Math.max(0, BATAS_REVISI_GRATIS - revisiGratisTerpakai(sid, car.id));
+  const pengaturan = pengaturanAktif(sid, car.id);
+  const klipPanel = klipEfektif(pengaturan.klip, media).map((k) => {
+    const m = media.find((x) => x.id === k.media_id);
+    return {
+      media_id: k.media_id, jenis: k.jenis, durasi: k.durasi, sembunyi: k.sembunyi, teks: k.jenis_teks === "kustom" ? k.teks : null,
+      durasiAsli: m?.durasi_detik ?? null,
+      nama: `${LABEL_KLIP_TAMPIL[k.label] ?? k.label} · ${k.jenis === "foto" ? "foto" : `video${m?.durasi_detik ? ` ${Math.round(m.durasi_detik)} dtk` : ""}`}`,
+    };
+  });
   const tg = statusTelegram(sid);
   const kuota = infoPaket(sid);
   const sisaKuota = kuota.aturan.videoPer === "total"
@@ -96,16 +119,43 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
         <div className="space-y-5">
           <section className="kartu" aria-labelledby="j-iklan">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-garis px-4 py-3">
-              <h2 id="j-iklan" className="judul-bagian">Iklan dari Rara {terbaru && <span className="normal-case tracking-normal">· {formatTanggalJam(terbaru, zona)}</span>}</h2>
+              <h2 id="j-iklan" className="judul-bagian">Iklan dari Rara {dilihat && <span className="normal-case tracking-normal">· Versi {dilihat.versi}{terbaru ? ` · ${formatTanggalJam(terbaru, zona)}` : ""}</span>}</h2>
               {adaDraf && vTegak && <TombolPersetujuan aset={vTegak} paket />}
             </div>
+            {semuaVersi.length > 1 && (
+              <nav aria-label="Riwayat versi video" className="flex flex-wrap items-center gap-1.5 border-b border-garis px-4 py-2.5">
+                <History size={14} className="text-samar" aria-hidden="true" />
+                <span className="mr-1 text-xs font-semibold text-samar">Versi video:</span>
+                {semuaVersi.map((v) => {
+                  const ket = v.versi === aktif?.versi ? (v.status === "draf" ? "aktif · draf" : "aktif") : v.versi === untukPembeli?.versi ? "dikirim ke pembeli" : null;
+                  const dipilih = v.versi === dilihat?.versi;
+                  return (
+                    <Link key={v.versi} href={v.versi === aktif?.versi ? `/mobil/${car.id}` : `/mobil/${car.id}?versi=${v.versi}`} scroll={false}
+                      aria-current={dipilih ? "page" : undefined}
+                      className={`rounded-full border px-2.5 py-0.5 text-xs ${dipilih ? "border-utama bg-utama text-white" : "border-garis bg-panel text-redup hover:border-utama"}`}>
+                      Versi {v.versi}{ket ? ` · ${ket}` : ""}
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
+            {melihatLama && dilihat && (
+              <div className="flex flex-wrap items-center gap-2 border-b border-garis bg-netral/60 px-4 py-2.5 text-sm">
+                <p className="flex-1">Anda sedang melihat <b>Versi {dilihat.versi}</b>. Bila versi ini lebih cocok, jadikan video aktif kembali.</p>
+                <form action={aksiGunakanVersi}>
+                  <input type="hidden" name="car_id" value={car.id} /><input type="hidden" name="versi" value={dilihat.versi} />
+                  <TombolKirim className="tombol tombol-utama py-1" disabled={!!job}>Gunakan versi ini</TombolKirim>
+                </form>
+                <Link href={`/mobil/${car.id}`} scroll={false} className="tombol py-1">Kembali ke versi aktif</Link>
+              </div>
+            )}
             {adaDraf && (
               <div className="border-b border-emas-garis bg-emas-muda px-4 py-3 text-sm text-utama-tua">
                 <p className="font-semibold">Rara sudah membuat video dan teks iklan. Periksa dulu, lalu tekan &quot;Setujui iklan&quot;.</p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px]">
                   <li>Setelah disetujui, Dimas langsung mengirimkannya ke pembeli yang bertanya tentang mobil ini di Telegram.</li>
                   <li>Iklan <b>tidak</b> dipasang otomatis ke OLX, Instagram, TikTok, atau Facebook. Unduh video dan salin teksnya untuk dipasang sendiri.</li>
-                  <li>Kurang cocok? Tekan &quot;Tolak&quot;, lalu &quot;Buat ulang video&quot; ({sisaKuota}).</li>
+                  <li>Kurang cocok? Tulis perubahannya di <b>Revisi Video dengan Copilot</b> di bawah ({BATAS_REVISI_GRATIS} revisi gratis per mobil).</li>
                 </ul>
               </div>
             )}
@@ -120,13 +170,18 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
                     <figcaption className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                       <span className="w-full font-semibold">{LABEL_VIDEO[v.jenis as keyof typeof LABEL_VIDEO] ?? v.jenis}</span>
                       <Lencana nada={NADA_STATUS[v.status]}>{LABEL_STATUS_ASET[v.status]}</Lencana>
-                      <a href={urlMedia(v.path_atau_isi)} download className="tombol ml-auto py-1"><Download size={14} aria-hidden="true" />Unduh</a>
+                      <a href={urlMedia(v.path_atau_isi.replace(/\.mp4$/, ".jpg"))} download className="tombol ml-auto py-1" title="Gambar sampul untuk Reels, TikTok, atau Facebook"><ImageDown size={14} aria-hidden="true" />Sampul</a>
+                      <a href={urlMedia(v.path_atau_isi)} download className="tombol py-1"><Download size={14} aria-hidden="true" />Unduh</a>
                     </figcaption>
                   </figure>
                 ))}
               </div>
             )}
           </section>
+          {aktif && (
+            <PanelRevisiVideo carId={car.id} riwayat={revisi} sisaGratis={sisaGratis} batasGratis={BATAS_REVISI_GRATIS} sisaKuota={sisaKuota}
+              sedangProses={!!job} pengaturan={pengaturan} klip={klipPanel} />
+          )}
           {teks.length > 0 && (
             <section className="kartu" aria-labelledby="j-teks">
               <div className="border-b border-garis px-4 py-3">

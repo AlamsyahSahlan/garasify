@@ -79,7 +79,7 @@ async function prosesJob(job: Job, db: Db, armada: ArmadaTelegram) {
   const p = JSON.parse(job.payload_json || "{}") as Record<string, unknown>;
   const sid = showroomJob(job, db);
   switch (job.jenis) {
-    case "rara": await jalankanRara(job.id, Number(p.car_id), { setujui: !!p.setujui, tanpaCopilot: !!p.tanpaCopilot }, db); break;
+    case "rara": await jalankanRara(job.id, Number(p.car_id), { setujui: !!p.setujui, tanpaCopilot: !!p.tanpaCopilot, revisiId: p.revisi_id ? Number(p.revisi_id) : undefined }, db); break;
     case "balas_pesan": {
       const chat = (db.prepare("SELECT telegram_chat_id FROM leads WHERE id = ?").get(Number(p.lead_id)) as { telegram_chat_id: string | null } | undefined)?.telegram_chat_id;
       const telegram = armada.ambil(sid);

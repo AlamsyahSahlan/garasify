@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type BahanKlip, pilihPotongan, rencanakanSegmen, tebakLabel, urutkanKlip, type Sampel } from "@/agents/rara-logika";
+import { type BahanKlip, DURASI_KARTU, pilihPotongan, rencanakanSegmen, tebakLabel, urutkanKlip, type Sampel } from "@/agents/rara-logika";
 import { sisipkanTautanBot, teksCadangan, teksLayarCadangan, teksRaraValid } from "@/agents/rara";
 import { parseAnalisis } from "@/server/video";
 import type { Car, Showroom } from "@/lib/types";
@@ -44,7 +44,7 @@ describe("Rara: pemilihan dan urutan klip", () => {
     expect(p.mulai >= 5 || p.mulai + p.panjang <= 2).toBe(true);
   });
 
-  it("merencanakan 20-30 detik total (dengan kartu penutup 3 detik) dalam urutan label", () => {
+  it("merencanakan sekitar 30-35 detik total (dengan kartu penutup 4 detik) dalam urutan label", () => {
     const bahan: BahanKlip[] = [
       { id: 1, jenis: "video", label: "mesin", urutan: 0, durasi: 10, sampel: sampel(10, () => 120) },
       { id: 2, jenis: "video", label: "depan", urutan: 1, durasi: 12, sampel: sampel(12, () => 120) },
@@ -53,12 +53,12 @@ describe("Rara: pemilihan dan urutan klip", () => {
     ];
     const seg = rencanakanSegmen(bahan);
     expect(seg.map((s) => s.mediaId)).toEqual([2, 4, 3, 1]);
-    const total = seg.reduce((a, s) => a + s.panjang, 0) + 3;
-    expect(total).toBeGreaterThanOrEqual(20);
-    expect(total).toBeLessThanOrEqual(30);
+    const total = seg.reduce((a, s) => a + s.panjang, 0) + DURASI_KARTU;
+    expect(total).toBeGreaterThanOrEqual(30);
+    expect(total).toBeLessThanOrEqual(35);
     for (const s of seg) {
       expect(s.panjang).toBeGreaterThanOrEqual(3);
-      expect(s.panjang).toBeLessThanOrEqual(5);
+      expect(s.panjang).toBeLessThanOrEqual(8);
     }
   });
 
@@ -69,11 +69,11 @@ describe("Rara: pemilihan dan urutan klip", () => {
     expect(a.mulai + a.panjang <= b.mulai || b.mulai + b.panjang <= a.mulai).toBe(true);
   });
 
-  it("hanya satu foto tetap menghasilkan video 20-30 detik dengan gerakan kamera berbeda", () => {
+  it("hanya satu foto tetap menghasilkan video sekitar 30-35 detik dengan gerakan kamera berbeda", () => {
     const seg = rencanakanSegmen([{ id: 5, jenis: "foto", label: "depan", urutan: 0, durasi: 0 }]);
-    const total = seg.reduce((a, s) => a + s.panjang, 0) + 3;
-    expect(total).toBeGreaterThanOrEqual(20);
-    expect(total).toBeLessThanOrEqual(30);
+    const total = seg.reduce((a, s) => a + s.panjang, 0) + DURASI_KARTU;
+    expect(total).toBeGreaterThanOrEqual(30);
+    expect(total).toBeLessThanOrEqual(35);
     expect(seg.every((s) => s.mediaId === 5 && s.gerak)).toBe(true);
     expect(new Set(seg.map((s) => s.gerak)).size).toBe(seg.length);
   });

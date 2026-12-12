@@ -18,9 +18,13 @@ import { antrekanVideo } from "@/server/kuota";
 import { setujuiPembayaran, tolakPembayaran } from "@/server/langganan";
 import { dataMobilSchema, hapusMediaMobil, hapusMobil, pesanGalatMobil, ubahMobil } from "@/server/mobil";
 import { koordinatDariIsian } from "@/server/peta";
-import { antrekanJob, catatAktivitas, leadShowroom, mobilShowroom, perbaruiLead, simpanPesanKeluar } from "@/server/repo";
+import { antrekanJob, catatAktivitas, leadShowroom, mediaMobil, mobilShowroom, perbaruiLead, simpanPesanKeluar } from "@/server/repo";
 import { antrekanVideoContoh, isiMobilContoh, MOBIL_CONTOH_DAFTAR } from "@/server/seed";
 import { AksesDitolak, tokenSaatIni, wajibMasukApi, wajibPemilikApi } from "@/server/sesi";
+import { gunakanVersi, mintaRevisi, pengaturanAktif } from "@/server/video-versi";
+import {
+  bersihkanPengaturan, GAYA_WARNA_VIDEO, hapusLabel, klipEfektif, namaKlipDari, pengaturanVideoSchema, ringkasPerubahan, samaPengaturan, TRANSISI_VIDEO,
+} from "@/lib/pengaturan-video";
 
 export type HasilAksi = { ok: boolean; pesan: string } | null;
 
@@ -202,6 +206,111 @@ export async function aksiBuatUlangVideo(_: HasilAksi, form: FormData): Promise<
   revalidatePath(`/mobil/${carId}`);
   revalidatePath("/kantor");
   return hasil.ok ? { ok: true, pesan: `Rara mulai membuat video ${car.merek} ${car.model} ${car.tahun}.` } : hasil;
+}
+
+// ---------- Revisi video (Copilot Revisi Video) ----------
+
+/** Perintah revisi bebas dari kolom chat atau tombol perintah cepat. */
+export async function aksiRevisiVideo(_: HasilAksi, form: FormData): Promise<HasilAksi> {
+  const { showroom_id: sid } = await wajibMasukApi();
+  const carId = idSchema.parse(form.get("car_id"));
+  const perintah = z.string().trim().min(2).max(500).safeParse(form.get("perintah"));
+  if (!perintah.success) return { ok: false, pesan: "Tulis perubahan yang diinginkan (2 sampai 500 huruf)." };
+  const hasil = mintaRevisi(sid, carId, { perintah: perintah.data });
+  revalidatePath(`/mobil/${carId}`);
+  revalidatePath("/kantor");
+  return { ok: hasil.ok, pesan: hasil.pesan };
+}
+
+const pilihan = <T extends readonly string[]>(daftar: T, nilai: FormDataEntryValue | null, cadangan: T[number]): T[number] =>
+  (daftar as readonly string[]).includes(String(nilai)) ? (String(nilai) as T[number]) : cadangan;
+
+/** Panel "Ubah cepat": penjual mengubah pengaturan langsung tanpa chat (tetap divalidasi skema yang sama). */
+export async function aksiUbahCepatVideo(_: HasilAksi, form: FormData): Promise<HasilAksi> {
+  const { showroom_id: sid } = await wajibMasukApi();
+  const carId = idSchema.parse(form.get("car_id"));
+  const car = mobilShowroom(sid, carId);
+  if (!car) return { ok: false, pesan: "Mobil tidak ditemukan." };
+  const sebelum = pengaturanAktif(sid, carId);
+  const media = mediaMobil(carId);
+  const teksForm = (k: string) => String(form.get(k) ?? "").slice(0, 80);
+  const angkaForm = (k: string) => Number(form.get(k));
+  const musik = pilihan(["mati", "pelan", "sedang"] as const, form.get("musik"), sebelum.musik.volume);
+  const klip = klipEfektif(sebelum.klip, media).map((c, i) => {
+    const teks = teksForm(`klip_${c.media_id}_teks`).trim();
+    const durasi = String(form.get(`klip_${c.media_id}_durasi`) ?? "").trim();
+    const urutan = Number(form.get(`klip_${c.media_id}_urutan`));
+    return {
+      urutan: Number.isFinite(urutan) && urutan > 0 ? urutan : i + 1, indeks: i,
+      klip: {
+        media_id: c.media_id,
+        durasi: durasi ? Number(durasi.replace(",", ".")) : null,
+        sembunyi: form.get(`klip_${c.media_id}_sembunyi`) === "on",
+        jenis_teks: teks ? "kustom" as const : c.jenis_teks === "kustom" ? "otomatis" as const : c.jenis_teks,
+        teks: teks || null,
+      },
+    };
+  }).sort((a, b) => a.urutan - b.urutan || a.indeks - b.indeks).map((x) => x.klip);
+  const calon = pengaturanVideoSchema.safeParse({
+    ...sebelum,
+    durasi_target: angkaForm("durasi_target"),
+    durasi_penutup: angkaForm("durasi_penutup"),
+    transisi: pilihan(TRANSISI_VIDEO, form.get("transisi"), sebelum.transisi),
+    gaya_warna: pilihan(GAYA_WARNA_VIDEO, form.get("gaya_warna"), sebelum.gaya_warna),
+    musik: { aktif: musik !== "mati", volume: musik },
+    teks: {
+      ...sebelum.teks,
+      posisi: pilihan(["atas", "tengah", "bawah"] as const, form.get("teks_posisi"), sebelum.teks.posisi),
+      ukuran: pilihan(["sedang", "besar"] as const, form.get("teks_ukuran"), sebelum.teks.ukuran),
+      warna: teksForm("teks_warna"),
+    },
+    pembuka: { aktif: form.get("pembuka_aktif") === "on", teks: teksForm("pembuka_teks").trim() },
+    klip,
+    penutup: {
+      latar: pilihan(["warna", "foto_buram"] as const, form.get("penutup_latar"), sebelum.penutup.latar),
+      warna_latar: teksForm("penutup_warna_latar"),
+      warna_teks: teksForm("penutup_warna_teks"),
+      judul: teksForm("penutup_judul").trim(),
+      tampil_telepon: form.get("tampil_telepon") === "on",
+      tampil_bot: form.get("tampil_bot") === "on",
+      tampil_alamat: form.get("tampil_alamat") === "on",
+    },
+  });
+  if (!calon.success) {
+    return { ok: false, pesan: "Periksa isian: durasi video 15–60 detik, durasi klip 2–10 detik, penutup 3–6 detik, dan warna format #RRGGBB." };
+  }
+  const { pengaturan, peringatan } = bersihkanPengaturan(calon.data, { harga: car.harga, mediaIds: media.map((m) => m.id), sebelum });
+  if (samaPengaturan(pengaturan, sebelum) || samaPengaturan(pengaturan, { ...sebelum, klip: klipEfektif(sebelum.klip, media).map(hapusLabel) })) {
+    return { ok: false, pesan: "Belum ada yang diubah." };
+  }
+  const daftar = ringkasPerubahan(sebelum, pengaturan, namaKlipDari(media));
+  const hasil = mintaRevisi(sid, carId, {
+    perintah: `Ubah cepat: ${daftar.join("; ")}`.slice(0, 500),
+    pengaturan,
+    ringkasan: [`Baik. ${daftar.join("; ")}.`, ...peringatan].join(" "),
+  });
+  revalidatePath(`/mobil/${carId}`);
+  return { ok: hasil.ok, pesan: hasil.pesan };
+}
+
+/** "Gunakan versi ini": versi video lama kembali menjadi video aktif. */
+export async function aksiGunakanVersi(form: FormData) {
+  const { showroom_id: sid } = await wajibMasukApi();
+  const carId = idSchema.parse(form.get("car_id"));
+  const versi = idSchema.parse(form.get("versi"));
+  gunakanVersi(sid, carId, versi);
+  revalidatePath(`/mobil/${carId}`);
+  redirect(`/mobil/${carId}`);
+}
+
+/** Menyimpan gaya video aktif sebagai gaya bawaan showroom untuk video mobil berikutnya. */
+export async function aksiSimpanGayaVideo(_: HasilAksi, form: FormData): Promise<HasilAksi> {
+  const { showroom_id: sid } = await wajibMasukApi();
+  const carId = idSchema.parse(form.get("car_id"));
+  if (!mobilShowroom(sid, carId)) return { ok: false, pesan: "Mobil tidak ditemukan." };
+  const hasil = mintaRevisi(sid, carId, { perintah: "Simpan gaya ini untuk video berikutnya" });
+  revalidatePath(`/mobil/${carId}`);
+  return { ok: hasil.ok, pesan: hasil.ok ? "Gaya video ini disimpan. Rara memakainya otomatis untuk video mobil berikutnya." : hasil.pesan };
 }
 
 export async function aksiStatusMobil(form: FormData) {

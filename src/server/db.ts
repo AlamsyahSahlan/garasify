@@ -108,6 +108,17 @@ CREATE INDEX IF NOT EXISTS idx_pemakaian_showroom ON pemakaian_video(showroom_id
 CREATE INDEX IF NOT EXISTS idx_pembayaran_status ON pembayaran(status, id);
 `;
 
+/** Versi 3: riwayat perintah Revisi Video (Copilot/cadangan/ubah cepat) per mobil. */
+const SKEMA_V3 = `
+CREATE TABLE IF NOT EXISTS revisi_video (
+  id INTEGER PRIMARY KEY, showroom_id INTEGER NOT NULL, car_id INTEGER NOT NULL, perintah TEXT NOT NULL, ringkasan TEXT,
+  pengaturan_json TEXT, mode TEXT, status TEXT NOT NULL DEFAULT 'antre', gratis INTEGER NOT NULL DEFAULT 0,
+  job_id INTEGER, versi INTEGER, dibuat_pada TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_revisi_mobil ON revisi_video(showroom_id, car_id, id);
+CREATE INDEX IF NOT EXISTS idx_aset_mobil ON ad_assets(car_id, versi);
+`;
+
 /** Tabel yang datanya dipisah per showroom. */
 export const TABEL_SHOWROOM = ["users", "cars", "car_media", "ad_assets", "leads", "messages", "appointments", "credit_simulations",
   "daily_reports", "agent_activity", "jobs"] as const;
@@ -157,6 +168,12 @@ export function migrasi(db: Db) {
   // Waktu terakhir pemilik/karyawan membuka chat pembeli di web, untuk tanda chat belum dibaca.
   tambahKolom(db, "leads", "dibaca_pada", "TEXT");
   db.exec(SKEMA_V2);
+  // Versi video iklan: setiap paket (video + teks) dari satu pekerjaan Rara adalah satu versi, beserta pengaturan videonya.
+  tambahKolom(db, "ad_assets", "versi", "INTEGER");
+  tambahKolom(db, "ad_assets", "pengaturan_json", "TEXT");
+  db.exec(SKEMA_V3);
+  db.exec(`UPDATE ad_assets SET versi = (SELECT COUNT(DISTINCT b.dibuat_pada) FROM ad_assets b
+    WHERE b.car_id = ad_assets.car_id AND b.dibuat_pada <= ad_assets.dibuat_pada) WHERE versi IS NULL`);
   // Pembersihan: iklan draf yang sudah tergantikan paket lebih baru tidak lagi dihitung "menunggu persetujuan".
   db.exec(`UPDATE ad_assets SET status = 'ditolak' WHERE status = 'draf'
     AND dibuat_pada < (SELECT MAX(b.dibuat_pada) FROM ad_assets b WHERE b.car_id = ad_assets.car_id)`);

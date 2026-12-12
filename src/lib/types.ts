@@ -31,7 +31,7 @@ export type CarMedia = {
 
 export type AdAsset = {
   id: number; showroom_id: number; car_id: number; jenis: "video_tegak" | "video_mendatar" | "teks_olx" | "teks_facebook" | "teks_instagram" | "teks_telegram";
-  path_atau_isi: string; status: "draf" | "disetujui" | "ditolak"; dibuat_pada: string;
+  path_atau_isi: string; status: "draf" | "disetujui" | "ditolak"; dibuat_pada: string; versi: number | null; pengaturan_json: string | null;
 };
 
 export type Lead = {

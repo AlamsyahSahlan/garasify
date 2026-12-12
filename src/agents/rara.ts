@@ -9,11 +9,14 @@ import { formatBulanTahun } from "@/lib/waktu";
 import { bersihkanTeksAgen, lolosGayaFormal } from "@/agents/gaya";
 import { pajakHidup } from "@/agents/dimas";
 import { jumlahKata, rencanakanSegmen, type BahanKlip } from "@/agents/rara-logika";
+import { terjemahkanRevisi } from "@/agents/rara-revisi";
+import { barisPembuka, pengaturanAwal, type PengaturanVideo, pengaturanVideoSchema, teksCicilanPenutup, teksSegmenVideo } from "@/lib/pengaturan-video";
 import { copilotJson } from "@/server/copilot";
 import { getDb, getSetelan, sekarangIso, type Db } from "@/server/db";
 import { MEDIA_DIR, pathDisk, pathRelatifMedia, PUBLIC_DIR } from "@/server/media";
-import { renderIklan } from "@/server/render-iklan";
+import { type BarisKartu, DURASI_TRANSISI, type GayaRender, renderIklan } from "@/server/render-iklan";
 import { ambilMobil, ambilShowroom, antrekanJob, catatAktivitas, gantiDrafLama, mediaMobil, perbaruiAktivitas, progresJob } from "@/server/repo";
+import { gayaShowroom, simpanGayaShowroom, simpanVersi, versiAktif, type VersiVideo } from "@/server/video-versi";
 import { analisisKlip, durasiMedia } from "@/server/video";
 
 export const INSTRUKSI_RARA = `Anda adalah Rara, penulis iklan untuk showroom mobil bekas di Indonesia.
@@ -108,14 +111,51 @@ export function pathMusik(): string | null {
   return existsSync(p) ? p : null;
 }
 
-/** Pekerjaan Rara: analisis klip, tulis teks (Copilot/cadangan), render video tegak dan mendatar. */
-export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCopilot?: boolean; setujui?: boolean } = {}, db: Db = getDb()) {
+/** Foto terbaik mobil untuk sampul dan latar penutup: foto bagian depan lebih dulu, lalu foto pertama. */
+function fotoTerbaik(carId: number, db: Db): string | null {
+  const row = db.prepare("SELECT path FROM car_media WHERE car_id = ? AND jenis = 'foto' ORDER BY CASE label WHEN 'depan' THEN 0 WHEN 'samping' THEN 1 ELSE 2 END, urutan, id LIMIT 1")
+    .get(carId) as { path: string } | undefined;
+  if (!row) return null;
+  try {
+    const file = pathDisk(row.path);
+    return existsSync(file) ? file : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Teks iklan versi dasar dipakai ulang saat revisi video (revisi hanya mengubah video). */
+function teksDariVersi(v: VersiVideo | undefined, car: Car, showroom: Showroom, bot: string | null): TeksRara {
+  const cadangan = teksCadangan(car, showroom, bot);
+  const ambil = (jenis: string) => v?.teks.find((a) => a.jenis === jenis)?.path_atau_isi;
+  return {
+    teks_layar: v?.data?.teks_layar?.length ? v.data.teks_layar : cadangan.teks_layar,
+    olx: ambil("teks_olx") ?? cadangan.olx,
+    facebook: ambil("teks_facebook") ?? cadangan.facebook,
+    instagram: ambil("teks_instagram") ?? cadangan.instagram,
+    telegram: ambil("teks_telegram") ?? cadangan.telegram,
+  };
+}
+
+const VOLUME_MUSIK = { pelan: 0.18, sedang: 0.32, mati: 0 } as const;
+
+type BarisRevisi = { id: number; perintah: string; pengaturan_json: string | null };
+
+/**
+ * Pekerjaan Rara: analisis klip, tulis teks (Copilot/cadangan), render video tegak dan mendatar sesuai PengaturanVideo.
+ * Dengan `revisiId`, Rara lebih dulu menerjemahkan perintah revisi penjual (Copilot/cadangan) lalu menyimpan hasilnya sebagai versi baru.
+ */
+export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCopilot?: boolean; setujui?: boolean; revisiId?: number } = {}, db: Db = getDb()) {
   const car = ambilMobil(carId, db);
   if (!car) throw new Error("Mobil tidak ditemukan.");
   const sid = car.showroom_id;
   const showroom = ambilShowroom(sid, db);
   const nama = namaMobilPendek(car);
-  const aktivitas = catatAktivitas(sid, { agen: "rara", aksi: "buat_video", ringkasan: `Menyiapkan video ${nama}`, status: "berjalan", ref_id: carId }, db);
+  const revisi = opsi.revisiId
+    ? db.prepare("SELECT id, perintah, pengaturan_json FROM revisi_video WHERE id = ? AND car_id = ? AND showroom_id = ?").get(opsi.revisiId, carId, sid) as BarisRevisi | undefined
+    : undefined;
+  if (opsi.revisiId && !revisi) throw new Error("Data revisi video tidak ditemukan.");
+  const aktivitas = catatAktivitas(sid, { agen: "rara", aksi: revisi ? "revisi_video" : "buat_video", ringkasan: `${revisi ? "Merevisi" : "Menyiapkan"} video ${nama}`, status: "berjalan", ref_id: carId }, db);
   const lapor = (persen: number, teks: string) => {
     progresJob(jobId, persen, teks, db);
     perbaruiAktivitas(aktivitas, { ringkasan: `${teks} (${Math.round(persen)}%) · ${nama}` }, db);
@@ -123,11 +163,43 @@ export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCo
   try {
     const media = mediaMobil(carId, db);
     if (!media.length) throw new Error("Belum ada klip atau foto untuk mobil ini.");
+    const dasar = versiAktif(carId, db);
+    const bot = getSetelan(sid, "telegram_bot_token", db) ? getSetelan(sid, "telegram_bot_username", db) : null;
+    let pengaturan: PengaturanVideo;
+    let mode: "copilot" | "cadangan" | null = null;
+    if (revisi) {
+      if (revisi.pengaturan_json) {
+        pengaturan = pengaturanVideoSchema.parse(JSON.parse(revisi.pengaturan_json));
+      } else {
+        lapor(3, "Rara membaca perintah revisi");
+        const sebelum = dasar?.data?.pengaturan ?? pengaturanAwal(showroom.warna_utama, gayaShowroom(sid, db));
+        const hasil = await terjemahkanRevisi(revisi.perintah, sebelum, {
+          car, warnaShowroom: showroom.warna_utama,
+          media: media.map((m) => ({ id: m.id, label: m.label, urutan: m.urutan, jenis: m.jenis, durasi: m.durasi_detik })),
+        }, { tanpaCopilot: opsi.tanpaCopilot });
+        if (hasil.simpanGaya) simpanGayaShowroom(sid, hasil.pengaturan, db);
+        db.prepare("UPDATE revisi_video SET ringkasan = ?, mode = ?, pengaturan_json = ?, status = ? WHERE id = ?")
+          .run(hasil.ringkasan, hasil.mode, JSON.stringify(hasil.pengaturan), hasil.berubah ? "proses" : "tanpa_perubahan", revisi.id);
+        if (!hasil.berubah) {
+          // Tidak ada perubahan: jatah revisi gratis dan kuota video tidak terpakai.
+          db.prepare("DELETE FROM pemakaian_video WHERE job_id = ?").run(jobId);
+          progresJob(jobId, 100, "Tidak ada perubahan", db);
+          perbaruiAktivitas(aktivitas, { status: "selesai", mode: hasil.mode, ringkasan: `Perintah revisi video ${nama} tidak mengubah video` }, db);
+          return { mode: hasil.mode, segmen: 0, tanpaPerubahan: true };
+        }
+        pengaturan = hasil.pengaturan;
+        mode = hasil.mode;
+      }
+      db.prepare("UPDATE revisi_video SET status = 'proses' WHERE id = ?").run(revisi.id);
+    } else {
+      pengaturan = pengaturanAwal(showroom.warna_utama, gayaShowroom(sid, db));
+    }
+
     const bahan: (BahanKlip & { file: string })[] = [];
     for (let i = 0; i < media.length; i++) {
       const m = media[i];
       const file = pathDisk(m.path);
-      lapor(2 + (i / media.length) * 18, `Menganalisis klip ${i + 1} dari ${media.length}`);
+      lapor(5 + (i / media.length) * 15, `Menganalisis klip ${i + 1} dari ${media.length}`);
       if (m.jenis === "video") {
         const durasi = m.durasi_detik ?? (await durasiMedia(file));
         if (m.durasi_detik == null) db.prepare("UPDATE car_media SET durasi_detik = ? WHERE id = ?").run(durasi, m.id);
@@ -137,38 +209,65 @@ export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCo
         bahan.push({ id: m.id, jenis: "foto", label: m.label, urutan: m.urutan, durasi: 0, file });
       }
     }
-    const segmen = rencanakanSegmen(bahan);
-    lapor(22, "Menulis teks iklan");
-    const bot = getSetelan(sid, "telegram_bot_token", db) ? getSetelan(sid, "telegram_bot_username", db) : null;
-    const tautan = bot ? tautanBot(bot, car.id) : null;
-    let teks = teksCadangan(car, showroom, bot);
-    let mode: "copilot" | "cadangan" = "cadangan";
-    if (!opsi.tanpaCopilot) {
-      try {
-        const hasil = await copilotJson(INSTRUKSI_RARA, {
-          mobil: { nama: namaMobil(car), warna: car.warna, transmisi: LABEL_TRANSMISI[car.transmisi] ?? car.transmisi, bahan_bakar: car.bahan_bakar,
-            jarak_tempuh_km: car.jarak_tempuh_km, harga: formatRupiah(car.harga), pajak_hidup: car.pajak_berlaku_sampai ? pajakHidup(car) : "tidak ada data, jangan sebut pajak",
-            pajak_berlaku_sampai: car.pajak_berlaku_sampai ? formatBulanTahun(car.pajak_berlaku_sampai) : null, kondisi: car.kondisi, kelengkapan: car.kelengkapan },
-          showroom: { nama: showroom.nama, alamat: showroom.alamat, kota: showroom.kota, telepon: showroom.nomor_telepon, jam_buka: showroom.jam_buka },
-          telegram_bot: bot ? `@${bot}` : null,
-          tautan_telegram: tautan,
-        }, teksRaraSchema);
-        const valid = teksRaraValid(hasil, car);
-        if (valid) { teks = sisipkanTautanBot(valid, tautan); mode = "copilot"; }
-      } catch { /* mode cadangan */ }
+    const segmen = rencanakanSegmen(bahan, {
+      durasiIsi: pengaturan.durasi_target - pengaturan.durasi_penutup,
+      klip: pengaturan.klip,
+      tumpang: pengaturan.transisi === "fade" ? 0 : DURASI_TRANSISI,
+    });
+    if (!segmen.length) throw new Error("Semua klip disembunyikan. Tampilkan minimal satu klip.");
+
+    let teks: TeksRara;
+    if (revisi) {
+      teks = teksDariVersi(dasar, car, showroom, bot);
+    } else {
+      lapor(22, "Menulis teks iklan");
+      const tautan = bot ? tautanBot(bot, car.id) : null;
+      teks = teksCadangan(car, showroom, bot);
+      mode = "cadangan";
+      if (!opsi.tanpaCopilot) {
+        try {
+          const hasil = await copilotJson(INSTRUKSI_RARA, {
+            mobil: { nama: namaMobil(car), warna: car.warna, transmisi: LABEL_TRANSMISI[car.transmisi] ?? car.transmisi, bahan_bakar: car.bahan_bakar,
+              jarak_tempuh_km: car.jarak_tempuh_km, harga: formatRupiah(car.harga), pajak_hidup: car.pajak_berlaku_sampai ? pajakHidup(car) : "tidak ada data, jangan sebut pajak",
+              pajak_berlaku_sampai: car.pajak_berlaku_sampai ? formatBulanTahun(car.pajak_berlaku_sampai) : null, kondisi: car.kondisi, kelengkapan: car.kelengkapan },
+            showroom: { nama: showroom.nama, alamat: showroom.alamat, kota: showroom.kota, telepon: showroom.nomor_telepon, jam_buka: showroom.jam_buka },
+            telegram_bot: bot ? `@${bot}` : null,
+            tautan_telegram: tautan,
+          }, teksRaraSchema);
+          const valid = teksRaraValid(hasil, car);
+          if (valid) { teks = sisipkanTautanBot(valid, tautan); mode = "copilot"; }
+        } catch { /* mode cadangan */ }
+      }
     }
+    const bunga = showroom.bunga_flat_per_tahun;
+    const tulisan = teksSegmenVideo(segmen, pengaturan, teks.teks_layar, car.harga, bunga);
     const byId = new Map(bahan.map((b) => [b.id, b]));
-    const urutTeks = teks.teks_layar;
     const segmenRender = segmen.map((s, i) => {
       const sampel = (byId.get(s.mediaId)!.sampel ?? []).filter((x) => x.t >= s.mulai && x.t < s.mulai + s.panjang);
       const kecerahan = sampel.length ? sampel.reduce((a, x) => a + x.kecerahan, 0) / sampel.length : null;
-      return { file: byId.get(s.mediaId)!.file, jenis: s.jenis, mulai: s.mulai, panjang: s.panjang, teks: urutTeks[i] ?? null, kecerahan, gerak: s.gerak ?? null };
+      return { file: byId.get(s.mediaId)!.file, jenis: s.jenis, mulai: s.mulai, panjang: s.panjang, teks: tulisan[i], kecerahan, gerak: s.gerak ?? null };
     });
     const folder = join(MEDIA_DIR, "iklan", String(carId));
     await mkdir(folder, { recursive: true });
-    const kartu = {
-      nama: showroom.nama, harga: formatRupiah(car.harga), telepon: showroom.nomor_telepon, bot: bot ? `@${bot}` : null,
-      alamat: `${showroom.alamat.replace(/^Jalan /, "Jl. ")}, ${showroom.kota}`,
+    const p = pengaturan.penutup;
+    const kartu: BarisKartu[] = [
+      ...(p.judul ? [{ teks: p.judul, peran: "judul" as const }] : []),
+      { teks: nama, peran: "utama" },
+      { teks: formatRupiah(car.harga), peran: "harga" },
+      ...(pengaturan.preset === "fokus_kredit" ? [{ teks: teksCicilanPenutup(car.harga, bunga, pengaturan.kredit), peran: "info" as const }] : []),
+      { teks: showroom.nama, peran: "showroom" },
+      ...(p.tampil_telepon ? [{ teks: showroom.nomor_telepon, peran: "kecil" as const }] : []),
+      ...(p.tampil_bot && bot ? [{ teks: `Telegram @${bot}`, peran: "kecil" as const }] : []),
+      ...(p.tampil_alamat ? [{ teks: `${showroom.alamat.replace(/^Jalan /, "Jl. ")}, ${showroom.kota}`, peran: "kecil" as const }] : []),
+    ];
+    const foto = fotoTerbaik(carId, db);
+    const gaya: GayaRender = {
+      transisi: pengaturan.transisi,
+      gayaWarna: pengaturan.gaya_warna,
+      teks: pengaturan.teks,
+      pembuka: barisPembuka(pengaturan, car),
+      penutup: { latar: p.latar, warna_latar: p.warna_latar, warna_teks: p.warna_teks, durasi: pengaturan.durasi_penutup, gambar: foto },
+      volumeMusik: pengaturan.musik.aktif ? VOLUME_MUSIK[pengaturan.musik.volume] : 0,
     };
     const hasilVideo: Record<"tegak" | "mendatar", string> = { tegak: "", mendatar: "" };
     const orientasi = ["tegak", "mendatar"] as const;
@@ -177,39 +276,39 @@ export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCo
       const nameFile = `${jobId}-${arah}.mp4`;
       await renderIklan({
         segmen: segmenRender, orientasi: arah, keluaran: join(folder, nameFile), poster: join(folder, `${jobId}-${arah}.jpg`),
-        kartu, namaShowroom: showroom.nama, warna: showroom.warna_utama, musik: pathMusik(), font: pathFont(),
+        kartu, namaShowroom: showroom.nama, gaya, musik: pathMusik(), font: pathFont(),
+        sampul: { gambar: foto, judul: nama, harga: formatRupiah(car.harga), sub: `${showroom.nama} · ${showroom.kota}` },
         kerja: join(MEDIA_DIR, "kerja", `${jobId}-${arah}`),
         onProgres: (langkah, total, ket) => lapor(25 + o * 37 + (langkah / total) * 37, `${ket} (video ${arah})`),
       });
       hasilVideo[arah] = pathRelatifMedia("iklan", String(carId), nameFile);
     }
-    const waktu = sekarangIso();
     const status = opsi.setujui ? "disetujui" : "draf";
-    // Paket baru menggantikan paket lama yang belum disetujui, agar tidak ada iklan usang yang terus "menunggu persetujuan".
+    // Versi baru menggantikan versi lama yang belum disetujui (tetap tersimpan di riwayat versi).
     gantiDrafLama(carId, db);
-    const simpan = db.prepare("INSERT INTO ad_assets(showroom_id, car_id, jenis, path_atau_isi, status, dibuat_pada) VALUES (?, ?, ?, ?, ?, ?)");
-    simpan.run(sid, carId, "video_tegak", hasilVideo.tegak, status, waktu);
-    simpan.run(sid, carId, "video_mendatar", hasilVideo.mendatar, status, waktu);
-    simpan.run(sid, carId, "teks_olx", teks.olx, status, waktu);
-    simpan.run(sid, carId, "teks_facebook", teks.facebook, status, waktu);
-    simpan.run(sid, carId, "teks_instagram", teks.instagram, status, waktu);
-    simpan.run(sid, carId, "teks_telegram", teks.telegram, status, waktu);
+    const versi = simpanVersi({
+      sid, carId, status, waktu: sekarangIso(), videoTegak: hasilVideo.tegak, videoMendatar: hasilVideo.mendatar,
+      teks: { olx: teks.olx, facebook: teks.facebook, instagram: teks.instagram, telegram: teks.telegram },
+      data: { pengaturan, teks_layar: teks.teks_layar },
+    }, db);
+    if (revisi) db.prepare("UPDATE revisi_video SET status = 'selesai', versi = ? WHERE id = ?").run(versi, revisi.id);
     progresJob(jobId, 100, "Selesai", db);
+    const judulVersi = revisi ? `Versi ${versi} (hasil revisi)` : `Versi ${versi}`;
     if (opsi.setujui) {
-      perbaruiAktivitas(aktivitas, { status: "selesai", mode, ringkasan: `Video iklan ${nama} dibuat dan siap dikirim ke pembeli` }, db);
+      perbaruiAktivitas(aktivitas, { status: "selesai", mode, ringkasan: `Video iklan ${nama} ${judulVersi} dibuat dan siap dikirim ke pembeli` }, db);
     } else {
-      perbaruiAktivitas(aktivitas, { status: "menunggu_persetujuan", mode, ringkasan: `Video tegak dan mendatar ${nama} siap ditinjau` }, db);
+      perbaruiAktivitas(aktivitas, { status: "menunggu_persetujuan", mode, ringkasan: `Video tegak dan mendatar ${nama} ${judulVersi} siap ditinjau` }, db);
       // Pemilik bisa langsung melihat dan menyetujui video dari Telegram.
       if (getSetelan(sid, "telegram_owner_chat_id", db)) {
         antrekanJob(sid, "kirim_pemilik", {
-          teks: `Video iklan ${nama} sudah jadi. Periksa videonya, lalu tekan Setujui video agar video ini dikirim ke pembeli.`,
+          teks: `Video iklan ${nama} ${judulVersi} sudah jadi. Periksa videonya, lalu tekan Setujui video agar video ini dikirim ke pembeli.`,
           lampiran: hasilVideo.tegak, tombol: [{ teks: "Setujui video", data: `sv:${carId}` }],
         }, db);
       }
     }
-    return { mode, segmen: segmen.length };
+    return { mode, segmen: segmen.length, versi };
   } catch (error) {
-    perbaruiAktivitas(aktivitas, { status: "gagal", ringkasan: `Gagal membuat video ${nama}: ${error instanceof Error ? error.message.slice(0, 160) : "galat"}` }, db);
+    perbaruiAktivitas(aktivitas, { status: "gagal", ringkasan: `Gagal ${revisi ? "merevisi" : "membuat"} video ${nama}: ${error instanceof Error ? error.message.slice(0, 160) : "galat"}` }, db);
     throw error;
   }
 }

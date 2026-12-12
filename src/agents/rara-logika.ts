@@ -6,10 +6,14 @@ const URUTAN_TEBAK: LabelKlip[] = ["depan", "samping", "interior", "dasbor", "me
 
 export const BATAS_DURASI_KLIP = 60;
 export const BATAS_UKURAN_FILE = 100 * 1024 * 1024;
-export const DURASI_KARTU = 3;
-export const TARGET_ISI = 21; // detik potongan; + kartu penutup 3 detik = 24 detik
+export const DURASI_KARTU = 4;
+export const TARGET_ISI = 28; // detik potongan; + kartu penutup 4 detik = sekitar 32 detik
 export const MIN_POTONGAN = 3;
-export const MAX_POTONGAN = 5;
+export const MAX_POTONGAN = 8;
+/** Batas potongan yang diatur penjual sendiri. */
+export const MIN_POTONGAN_ATUR = 2;
+export const MAX_POTONGAN_ATUR = 10;
+const MAKS_SEGMEN = 14;
 
 /** "Tebak otomatis": label mengikuti urutan unggah. */
 export function tebakLabel(indeks: number): LabelKlip {
@@ -64,41 +68,76 @@ export type Gerak = "zoom_masuk" | "geser_kanan" | "zoom_keluar" | "geser_kiri";
 export const URUTAN_GERAK: Gerak[] = ["zoom_masuk", "geser_kanan", "zoom_keluar", "geser_kiri"];
 export type Segmen = { mediaId: number; jenis: "foto" | "video"; label: LabelKlip; mulai: number; panjang: number; gerak?: Gerak };
 
-/** Isi video minimal (tanpa kartu penutup) agar total video sekitar 20 detik. */
-const ISI_MINIMAL = 17;
+/** Pengaturan penjual per klip: urutan (posisi di daftar), durasi khusus, atau disembunyikan. */
+export type AturKlip = { media_id: number; durasi: number | null; sembunyi: boolean };
+export type OpsiSegmen = {
+  /** Target isi video tanpa kartu penutup (detik). */
+  durasiIsi?: number;
+  klip?: AturKlip[];
+  /** Detik tumpang tindih per sambungan (transisi memudar silang/geser) agar durasi akhir tetap sesuai target. */
+  tumpang?: number;
+};
 
-/** Merencanakan potongan berurutan depan→samping→interior→dasbor→mesin dengan total isi sekitar 21 detik. */
-export function rencanakanSegmen(bahan: BahanKlip[]): Segmen[] {
-  const urut = urutkanKlip(bahan).slice(0, 6);
+const batas = (n: number, min: number, maks: number) => Math.min(maks, Math.max(min, n));
+
+/**
+ * Merencanakan potongan berurutan (bawaan depan→samping→interior→dasbor→mesin) dengan total isi sesuai target
+ * (bawaan 28 detik). Urutan, durasi per klip, dan klip yang disembunyikan mengikuti pengaturan penjual.
+ */
+export function rencanakanSegmen(bahan: BahanKlip[], opsi: OpsiSegmen = {}): Segmen[] {
+  const atur = new Map((opsi.klip ?? []).map((k) => [k.media_id, k]));
+  let urut = urutkanKlip(bahan);
+  if (opsi.klip?.length) {
+    const posisi = new Map(opsi.klip.map((k, i) => [k.media_id, i]));
+    const bawaan = new Map(urut.map((b, i) => [b.id, i]));
+    urut = [...urut].sort((a, b) => (posisi.get(a.id) ?? 1000 + bawaan.get(a.id)!) - (posisi.get(b.id) ?? 1000 + bawaan.get(b.id)!));
+  }
+  urut = urut.filter((b) => !atur.get(b.id)?.sembunyi).slice(0, 8);
   if (!urut.length) return [];
-  const panjang = Math.min(MAX_POTONGAN, Math.max(MIN_POTONGAN, TARGET_ISI / urut.length));
+  const durasiAtur = (id: number) => {
+    const d = atur.get(id)?.durasi;
+    return d == null ? null : batas(d, MIN_POTONGAN_ATUR, MAX_POTONGAN_ATUR);
+  };
+  const tumpang = Math.max(0, opsi.tumpang ?? 0);
+  const isiDasar = batas(opsi.durasiIsi ?? TARGET_ISI, 10, 57);
+  // Setiap sambungan (termasuk ke kartu penutup) memakan sedikit durasi saat transisi tumpang tindih.
+  const isi = isiDasar + tumpang * urut.length;
+  const ambang = (n: number) => isiDasar + tumpang * n - 2;
+  const tetap = urut.reduce((a, b) => a + (durasiAtur(b.id) ?? 0), 0);
+  const otomatis = urut.filter((b) => durasiAtur(b.id) == null).length;
+  const panjang = otomatis ? batas((isi - tetap) / otomatis, MIN_POTONGAN, MAX_POTONGAN) : 0;
   let gerakKe = 0;
   const gerakBerikut = () => URUTAN_GERAK[gerakKe++ % URUTAN_GERAK.length];
   const segmen: Segmen[] = urut.map((b) => {
-    if (b.jenis === "foto") return { mediaId: b.id, jenis: "foto", label: b.label, mulai: 0, panjang, gerak: gerakBerikut() };
-    const pilih = pilihPotongan(b.sampel ?? [], b.durasi, panjang);
+    const p = durasiAtur(b.id) ?? panjang;
+    if (b.jenis === "foto") return { mediaId: b.id, jenis: "foto", label: b.label, mulai: 0, panjang: p, gerak: gerakBerikut() };
+    const pilih = pilihPotongan(b.sampel ?? [], b.durasi, p);
     return { mediaId: b.id, jenis: "video", label: b.label, mulai: pilih.mulai, panjang: pilih.panjang };
   });
-  // Bahan sedikit: ambil potongan kedua dari klip video terpanjang tanpa tumpang tindih.
+  // Bahan sedikit: ambil potongan tambahan dari klip video terpanjang (yang durasinya tidak diatur penjual) tanpa tumpang tindih.
   let total = segmen.reduce((a, s) => a + s.panjang, 0);
-  const kandidat = urut.filter((b) => b.jenis === "video").sort((a, b) => b.durasi - a.durasi);
-  for (const b of kandidat) {
-    if (total >= ISI_MINIMAL) break;
-    const ada = segmen.filter((s) => s.mediaId === b.id).map((s) => ({ mulai: s.mulai, selesai: s.mulai + s.panjang }));
-    if (b.durasi - 2 < ada.reduce((a, s) => a + (s.selesai - s.mulai), 0) + MIN_POTONGAN) continue;
-    const kedua = pilihPotongan(b.sampel ?? [], b.durasi, Math.min(panjang, MAX_POTONGAN), ada);
-    if (ada.some((h) => kedua.mulai < h.selesai && kedua.mulai + kedua.panjang > h.mulai)) continue;
-    const posisi = segmen.findIndex((s) => s.mediaId === b.id);
-    segmen.splice(posisi + 1, 0, { mediaId: b.id, jenis: "video", label: b.label, mulai: kedua.mulai, panjang: kedua.panjang });
-    total += kedua.panjang;
+  const kandidat = urut.filter((b) => b.jenis === "video" && durasiAtur(b.id) == null).sort((a, b) => b.durasi - a.durasi);
+  for (let putaran = 0; putaran < 4 && total < ambang(segmen.length) && segmen.length < MAKS_SEGMEN; putaran++) {
+    for (const b of kandidat) {
+      if (total >= ambang(segmen.length) || segmen.length >= MAKS_SEGMEN) break;
+      const ada = segmen.filter((s) => s.mediaId === b.id).map((s) => ({ mulai: s.mulai, selesai: s.mulai + s.panjang }));
+      const ingin = batas(Math.min(panjang || MAX_POTONGAN, ambang(segmen.length + 1) + 2 - total), MIN_POTONGAN, MAX_POTONGAN);
+      if (b.durasi - 2 < ada.reduce((a, s) => a + (s.selesai - s.mulai), 0) + MIN_POTONGAN) continue;
+      const berikut = pilihPotongan(b.sampel ?? [], b.durasi, ingin, ada);
+      if (ada.some((h) => berikut.mulai < h.selesai && berikut.mulai + berikut.panjang > h.mulai)) continue;
+      const posisi = segmen.map((s) => s.mediaId).lastIndexOf(b.id);
+      segmen.splice(posisi + 1, 0, { mediaId: b.id, jenis: "video", label: b.label, mulai: berikut.mulai, panjang: berikut.panjang });
+      total += berikut.panjang;
+    }
   }
   // Hanya foto (atau masih kurang): tampilkan foto lagi dengan gerakan berbeda, tepat setelah foto yang sama.
-  const foto = urut.filter((b) => b.jenis === "foto");
-  for (let i = 0; foto.length && total < ISI_MINIMAL && segmen.length < 8; i++) {
+  const foto = urut.filter((b) => b.jenis === "foto" && durasiAtur(b.id) == null);
+  for (let i = 0; foto.length && total < ambang(segmen.length) && segmen.length < MAKS_SEGMEN; i++) {
     const b = foto[i % foto.length];
+    const p = batas(ambang(segmen.length + 1) + 2 - total, MIN_POTONGAN, MAX_POTONGAN);
     const posisi = segmen.map((s) => s.mediaId).lastIndexOf(b.id);
-    segmen.splice(posisi + 1, 0, { mediaId: b.id, jenis: "foto", label: b.label, mulai: 0, panjang: MAX_POTONGAN, gerak: gerakBerikut() });
-    total += MAX_POTONGAN;
+    segmen.splice(posisi + 1, 0, { mediaId: b.id, jenis: "foto", label: b.label, mulai: 0, panjang: p, gerak: gerakBerikut() });
+    total += p;
   }
   return segmen;
 }
