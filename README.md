@@ -2,7 +2,7 @@
 
 **Showroom mobil bekas Anda, melaju otomatis.** Kantor virtual dengan lima agen AI untuk showroom mobil bekas.
 
-Nama "Garasify" adalah kata ciptaan: *garasi* + akhiran *-fy* (menjadikan, seperti pada Spotify atau Shopify). Artinya "membuat garasi atau showroom mobil menjadi pintar", sehingga dari namanya langsung terlihat bahwa aplikasi ini untuk mobil. Lima agen AI membantu dari promosi, layanan pembeli, simulasi kredit, tindak lanjut, sampai laporan. Logo tanpa huruf, berupa vektor sederhana: **ban oranye** (mobil) dengan **bintang putih** di tengah sebagai velg (AI), di atas lencana hitam tinta. Nama aplikasi diatur di satu tempat, `src/lib/merek.ts`. Logo ada di `src/components/logo.tsx` (komponen), `src/app/icon.svg` (ikon tab browser), dan `src/app/apple-icon.png`.
+Nama "Garasify" adalah kata ciptaan: *garasi* + akhiran *-fy* (menjadikan, seperti pada Spotify atau Shopify). Artinya "membuat garasi atau showroom mobil menjadi pintar", sehingga dari namanya langsung terlihat bahwa aplikasi ini untuk mobil. Lima agen AI membantu dari promosi, layanan pembeli, simulasi kredit, tindak lanjut, sampai laporan. Logo tanpa huruf, berupa vektor sederhana: **mobil tampak depan** berwarna hitam tinta di atas lencana oranye, dengan **lampu LED putih yang menyambung** dari kiri ke kanan seperti mobil listrik modern. Logo yang sama dipasang di dinding Kantor Virtual 3D. Nama aplikasi diatur di satu tempat, `src/lib/merek.ts`. Logo ada di `src/components/logo.tsx` (komponen), `src/app/icon.svg` (ikon tab browser), dan `src/app/apple-icon.png`.
 
 Garasify berisi lima agen yang membantu showroom melayani calon pembeli, dari iklan sampai pembeli datang ke showroom:
 

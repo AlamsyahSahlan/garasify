@@ -5,11 +5,13 @@ import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { Html, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import {
   agenTerdekat, arahGerak, AWAL_PEMAIN, daftarRintangan, langkah, RADIUS_PANGGUNG, TANAMAN, TATA_MEJA, TATA_MOBIL,
   type TataMeja, type Titik,
 } from "@/lib/kantor-3d";
 import type { Agen } from "@/lib/types";
+import { BENTUK_LOGO } from "@/components/logo";
 import type { DataAgen3D, DataMobil3D, ModeKamera, PengendaliKantor } from "@/components/kantor-3d/jenis";
 
 type AnimasiAvatar = { jalan: number; ketik: boolean; toleh: number };
@@ -325,30 +327,30 @@ function Dinding() {
   );
 }
 
-/** Logo roda di dinding belakang (cincin oranye dan bintang putih). */
+/** Logo mobil di dinding belakang. Bentuknya dibaca dari BENTUK_LOGO (sama persis dengan ikon web), lalu ditumpuk berlapis. */
 function PapanMerek() {
-  const bintang = useMemo(() => {
-    const r = 0.34;
-    const k = 0.058;
-    const s = new THREE.Shape();
-    s.moveTo(0, r);
-    s.quadraticCurveTo(k, k, r, 0);
-    s.quadraticCurveTo(k, -k, 0, -r);
-    s.quadraticCurveTo(-k, -k, -r, 0);
-    s.quadraticCurveTo(-k, k, 0, r);
-    return s;
+  const lapisan = useMemo(() => {
+    const L = BENTUK_LOGO;
+    const kotak = (k: readonly number[]) => `<rect x="${k[0]}" y="${k[1]}" width="${k[2]}" height="${k[3]}" rx="${k[4]}"/>`;
+    const bentuk = (isi: string) =>
+      new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${isi}</svg>`).paths.flatMap((p) => p.toShapes());
+    return [
+      { warna: TINTA, z: 0, tebal: 0.02, bentuk: bentuk(`<rect x="2.6" y="2.6" width="64" height="64" rx="18"/>`) },
+      { warna: L.lencana, z: 0.02, tebal: 0.04, bentuk: bentuk(`<rect width="64" height="64" rx="18"/>`) },
+      { warna: L.mobil, z: 0.06, tebal: 0.03, bentuk: bentuk(`<path d="${L.kabin}"/><path d="${L.bodi}"/>${L.roda.map(kotak).join("")}`) },
+      { warna: L.lencana, z: 0.09, tebal: 0.004, bentuk: bentuk(`<path d="${L.kaca}"/>${kotak(L.lubangUdara)}`) },
+      { warna: L.lampu, z: 0.09, tebal: 0.008, nyala: true, bentuk: bentuk(`${L.lampuDepan.map((d) => `<path d="${d}"/>`).join("")}${kotak(L.garisLampu)}`) },
+    ];
   }, []);
+  const skala = 1.9 / 64;
   return (
-    <group position={[0, 2.45, -8.97]}>
-      <Balok ukuran={[1.9, 1.9, 0.06]} posisi={[0, 0, 0]} warna={TINTA} bayangan={false} />
-      <mesh position={[0, 0, 0.06]}>
-        <torusGeometry args={[0.56, 0.125, 18, 56]} />
-        <meshStandardMaterial color={ORANYE} />
-      </mesh>
-      <mesh position={[0, 0, 0.04]}>
-        <extrudeGeometry args={[bintang, { depth: 0.06, bevelEnabled: false }]} />
-        <meshStandardMaterial color="#FFFFFF" />
-      </mesh>
+    <group position={[-0.95, 2.45 + 0.95, -8.97]} scale={[skala, -skala, 1]}>
+      {lapisan.map((l, i) => (
+        <mesh key={i} position={[0, 0, l.z]}>
+          <extrudeGeometry args={[l.bentuk, { depth: l.tebal, bevelEnabled: false }]} />
+          <meshStandardMaterial color={l.warna} emissive={l.warna} emissiveIntensity={"nyala" in l ? 0.6 : 0} />
+        </mesh>
+      ))}
     </group>
   );
 }
