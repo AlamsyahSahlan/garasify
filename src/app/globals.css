@@ -1,28 +1,28 @@
 @import "tailwindcss";
 
 @theme {
-  --color-latar: #F7F6F2;
-  --color-teks: #141716;
-  --color-redup: #4E5552;
-  --color-samar: #79807C;
-  /* Hijau racing emerald: warna utama showroom modern. Kontras tinggi di atas putih maupun untuk tombol. */
+  --color-latar: #F4F3EF;
+  --color-teks: #121514;
+  --color-redup: #4E5451;
+  --color-samar: #7C827E;
+  /* Palet showroom mewah: obsidian gelap, emas sampanye, dan aksen hijau racing emerald. */
   --color-utama: #14533E;
   --color-utama-tua: #0E3D2D;
-  --color-utama-muda: #EBF4F0;
-  --color-utama-garis: #C3DFD4;
-  /* Emas tembaga hangat: aksen otomotif untuk sorotan halus dan status perhatian. */
-  --color-emas: #C97D28;
-  --color-emas-muda: #FDF4E6;
-  --color-emas-garis: #F1D8B2;
+  --color-utama-muda: #E9F3EE;
+  --color-utama-garis: #C1DDD0;
+  --color-emas: #D99B38;
+  --color-emas-terang: #E5A93C;
+  --color-emas-muda: #FBF4E4;
+  --color-emas-garis: #EED8AA;
   --color-aksen: #B83A3F;
   --color-aksen-muda: #FCF0F0;
   --color-aksen-garis: #F1CDD0;
-  --color-garis: #E4E1D8;
-  --color-garis-kuat: #CBC6B8;
+  --color-garis: #E5E3DA;
+  --color-garis-kuat: #CBC7BC;
   --color-panel: #FFFFFF;
-  --color-netral: #EFEDE6;
-  --color-gelap: #10241D;
-  --radius-k: 12px;
+  --color-netral: #ECEAE3;
+  --color-gelap: #111312;
+  --radius-k: 16px;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -42,7 +42,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-utama);
+  outline: 2px solid var(--color-emas);
   outline-offset: 2px;
 }
 
@@ -77,23 +77,30 @@ nextjs-portal {
     background: var(--color-panel);
     border: 1px solid var(--color-garis);
     border-radius: var(--radius-k);
-    box-shadow: 0 1px 2px rgb(20 23 22 / 0.04), 0 4px 14px rgb(20 23 22 / 0.03);
+    box-shadow: 0 1px 2px rgb(17 19 18 / 0.03), 0 8px 24px -12px rgb(17 19 18 / 0.07);
+  }
+  .kartu-gelap {
+    background: linear-gradient(155deg, #171B19 0%, #101211 100%);
+    border: 1px solid #262C29;
+    border-radius: var(--radius-k);
+    color: #F7F6F2;
+    box-shadow: 0 18px 42px -18px rgb(10 12 11 / 0.55);
   }
   .tombol {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    border-radius: 10px;
+    border-radius: 12px;
     border: 1px solid var(--color-garis);
     background: var(--color-panel);
-    padding: 0.5rem 0.9rem;
+    padding: 0.52rem 0.95rem;
     font-size: 0.875rem;
     font-weight: 600;
     line-height: 1.25rem;
     color: var(--color-teks);
     white-space: nowrap;
-    box-shadow: 0 1px 2px rgb(20 23 22 / 0.04);
+    box-shadow: 0 1px 2px rgb(17 19 18 / 0.04);
     transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.1s;
   }
   .tombol:hover {
@@ -108,15 +115,25 @@ nextjs-portal {
     cursor: not-allowed;
   }
   .tombol-utama {
-    background: var(--color-utama);
-    border-color: var(--color-utama);
+    background: var(--color-gelap);
+    border-color: var(--color-gelap);
     color: #FFFFFF;
-    box-shadow: 0 1px 2px rgb(14 61 45 / 0.25), 0 4px 12px rgb(20 83 62 / 0.14);
+    box-shadow: 0 2px 6px rgb(17 19 18 / 0.2), 0 8px 20px -10px rgb(17 19 18 / 0.35);
   }
   .tombol-utama:hover {
-    background: var(--color-utama-tua);
-    border-color: var(--color-utama-tua);
-    box-shadow: 0 2px 6px rgb(14 61 45 / 0.28);
+    background: #232826;
+    border-color: #232826;
+  }
+  .tombol-emas {
+    background: var(--color-emas-terang);
+    border-color: var(--color-emas-terang);
+    color: var(--color-gelap);
+    font-weight: 700;
+    box-shadow: 0 6px 18px -8px rgb(217 155 56 / 0.65);
+  }
+  .tombol-emas:hover {
+    background: var(--color-emas);
+    border-color: var(--color-emas);
   }
   .tombol-aksen {
     background: var(--color-aksen);
@@ -130,7 +147,7 @@ nextjs-portal {
   }
   .masukan {
     width: 100%;
-    border-radius: 10px;
+    border-radius: 11px;
     border: 1px solid var(--color-garis);
     background: #FFFFFF;
     padding: 0.55rem 0.8rem;
@@ -143,8 +160,8 @@ nextjs-portal {
   }
   .masukan:focus {
     outline: none;
-    border-color: var(--color-utama);
-    box-shadow: 0 0 0 3px rgb(20 83 62 / 0.15);
+    border-color: var(--color-gelap);
+    box-shadow: 0 0 0 3px rgb(217 155 56 / 0.22);
   }
   .label {
     display: block;
@@ -172,13 +189,13 @@ nextjs-portal {
     letter-spacing: 0.03em;
     text-transform: uppercase;
     color: var(--color-samar);
-    padding: 0.7rem 0.9rem;
+    padding: 0.75rem 0.95rem;
     border-bottom: 1px solid var(--color-garis);
     background: var(--color-latar);
     white-space: nowrap;
   }
   .tabel td {
-    padding: 0.75rem 0.9rem;
+    padding: 0.75rem 0.95rem;
     border-bottom: 1px solid var(--color-garis);
     vertical-align: middle;
   }

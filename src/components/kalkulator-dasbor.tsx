@@ -96,7 +96,7 @@ export function KalkulatorDasbor({ mobil, bunga }: { mobil: MobilKalkulator[]; b
             step={5}
             value={persenDp}
             onChange={(e) => setPersenDp(Number(e.target.value))}
-            className="mt-2 h-2 w-full cursor-pointer accent-[#14533E]"
+            className="mt-2 h-2 w-full cursor-pointer accent-[#D99B38]"
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
             <div className="flex gap-1">
@@ -106,7 +106,7 @@ export function KalkulatorDasbor({ mobil, bunga }: { mobil: MobilKalkulator[]; b
                   type="button"
                   onClick={() => setPersenDp(p)}
                   className={`rounded-lg px-2 py-0.5 text-[11px] font-bold transition-colors ${
-                    persenDp === p ? "bg-utama text-white" : "border border-garis bg-panel text-redup hover:text-teks"
+                    persenDp === p ? "bg-gelap text-[#EAB44D]" : "border border-garis bg-panel text-redup hover:text-teks"
                   }`}
                 >
                   {p}%
@@ -124,10 +124,10 @@ export function KalkulatorDasbor({ mobil, bunga }: { mobil: MobilKalkulator[]; b
               <li
                 key={s.tahun}
                 className={`rounded-xl border p-2 text-center ${
-                  favorit ? "border-utama-garis bg-utama-muda/70" : "border-garis bg-panel"
+                  favorit ? "border-emas-garis bg-emas-muda/70" : "border-garis bg-panel"
                 }`}
               >
-                <p className={`text-[10px] font-bold uppercase ${favorit ? "text-utama" : "text-samar"}`}>{s.tahun} thn</p>
+                <p className={`text-[10px] font-bold uppercase ${favorit ? "text-[#9A6314]" : "text-samar"}`}>{s.tahun} thn</p>
                 <p className="mt-1 text-xs font-extrabold tracking-tight text-teks">
                   {(s.cicilan / 1_000_000).toFixed(1).replace(".", ",")} jt
                 </p>
