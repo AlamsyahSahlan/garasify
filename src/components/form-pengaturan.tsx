@@ -38,6 +38,15 @@ export function FormShowroom({ s }: { s: Showroom }) {
           {DAFTAR_ZONA.map((z) => <option key={z.kode} value={z.kode}>{z.singkat} · {z.nama}</option>)}
         </select>
       </div>
+      <div className="sm:col-span-2">
+        <label className="label" htmlFor="peta">Titik lokasi di peta (untuk tombol lokasi di Telegram)</label>
+        <input id="peta" name="peta" defaultValue={s.lat != null && s.lng != null ? `${s.lat}, ${s.lng}` : ""} maxLength={2000} className="masukan"
+          placeholder="Tempel tautan Google Maps atau koordinat, contoh: -5.1352, 119.4883" />
+        <p className="mt-1 text-xs text-samar">
+          Di Google Maps, tekan lama lokasi showroom lalu salin angkanya, atau tekan Bagikan lalu salin tautannya. Pembeli yang bertanya &quot;lokasi&quot; akan menerima alamat, tautan peta, dan pin lokasi.
+          {s.lat != null && s.lng != null && <> <a className="font-semibold text-utama underline" href={`https://www.google.com/maps?q=${s.lat},${s.lng}`} target="_blank" rel="noreferrer">Cek titik sekarang</a></>}
+        </p>
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <div><label className="label" htmlFor="bunga">Bunga flat per tahun (%)</label><input id="bunga" name="bunga" type="number" step="0.1" min="0" max="30" defaultValue={s.bunga_flat_per_tahun} className="masukan" /></div>
         <div><label className="label" htmlFor="batas_pengingat">Batas pengingat</label><input id="batas_pengingat" name="batas_pengingat" type="number" min="1" max="10" defaultValue={s.batas_pengingat} className="masukan" /></div>

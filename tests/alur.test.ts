@@ -41,6 +41,17 @@ beforeEach(async () => {
 afterEach(() => { setDb(undefined); db.close(); });
 
 describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
+  it("pertanyaan lokasi dibalas alamat, tautan Google Maps, dan pin lokasi (tanpa Copilot)", async () => {
+    palsu.teks.mockReset().mockResolvedValue("Showroom kami ada di dekat pusat kota.");
+    simpanPesanMasuk(leadId, "Lokasi", db);
+    await balasPesan(leadId, db);
+    const jawab = terakhir();
+    expect(jawab.pengirim).toBe("dimas");
+    expect(jawab.isi).toContain("Jalan Perintis Kemerdekaan, Makassar");
+    expect(jawab.isi).toContain("Peta lokasi: https://www.google.com/maps?q=-5.1352,119.4883");
+    expect(jawab.lampiran_path).toBe("lokasi:-5.1352,119.4883");
+    expect(palsu.teks).not.toHaveBeenCalled();
+  });
   it("setelah video terkirim, balasan berikutnya tidak menawarkan tombol Lihat video", async () => {
     simpanPesanMasuk(leadId, "Apakah mobil ini masih tersedia?", db);
     await balasPesan(leadId, db);

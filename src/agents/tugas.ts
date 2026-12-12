@@ -1,5 +1,6 @@
 import { namaMobilPendek } from "@/lib/format";
 import type { Appointment, Lead } from "@/lib/types";
+import { lampiranLokasi } from "@/lib/peta";
 import { tanggalLokal } from "@/lib/waktu";
 import { hitungLaporan, INSTRUKSI_LIA, saranCadangan, saranSchema, saranValid, teksLaporan } from "@/agents/lia";
 import { aksiTindakLanjut, jamTenang, pesanPengingat, pesanPengingatH1, perluPengingatH1, slotKunjungan, tautanPeta, tombolSlot } from "@/agents/sinta";
@@ -41,7 +42,7 @@ export function jalankanSinta(sid: number, opsi: { paksa?: boolean; sekarang?: D
     if (!lead) continue;
     simpanPesanKeluar(lead, {
       pengirim: "sinta", isi: pesanPengingatH1(a, showroom, sekarang, tautanPeta(showroom)),
-      lampiran: showroom.lat != null && showroom.lng != null ? `lokasi:${showroom.lat},${showroom.lng}` : null,
+      lampiran: lampiranLokasi(showroom),
     }, db);
     db.prepare("UPDATE appointments SET pengingat_terkirim = 1 WHERE id = ?").run(a.id);
     catatAktivitas(sid, { agen: "sinta", aksi: "pengingat_h1", ringkasan: `Mengingatkan ${lead.nama} tentang kunjungan besok`, ref_id: lead.id }, db);

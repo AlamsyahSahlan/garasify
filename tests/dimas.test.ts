@@ -3,6 +3,7 @@ import { kenaliNiat, periksaJawabanCopilot, PESAN_PERLU_PEMILIK, putuskanCadanga
 import { adaEmoji, lolosGayaFormal } from "@/agents/gaya";
 import { cariMobilDariTeks } from "@/server/repo";
 import type { Car, Showroom } from "@/lib/types";
+import { bacaKoordinat } from "@/lib/peta";
 import { dariLokal } from "@/lib/waktu";
 
 const showroom = { nama: "Jaya Motor", alamat: "Jalan Perintis Kemerdekaan", kota: "Makassar", jam_buka: "08.00–17.00 WITA" } as Showroom;
@@ -77,6 +78,20 @@ describe("Dimas: mode cadangan", () => {
 
   it("mengenali beberapa niat sekaligus", () => {
     expect(kenaliNiat("Harganya berapa dan pajaknya hidup?")).toEqual(expect.arrayContaining(["harga", "pajak"]));
+  });
+
+  it("pertanyaan lokasi tanpa titik peta tetap memberi tautan pencarian alamat di Google Maps", () => {
+    const k = putuskanCadangan("Lokasi", { showroom, waktu: malam });
+    expect(k.jenis).toBe("lokasi");
+    expect(semuaTeks(k)).toContain("https://www.google.com/maps/search/?api=1&query=Jalan%20Perintis%20Kemerdekaan%2C%20Makassar");
+  });
+
+  it("membaca titik lokasi dari tautan Google Maps atau koordinat", () => {
+    expect(bacaKoordinat("-5.1352, 119.4883")).toEqual({ lat: -5.1352, lng: 119.4883 });
+    expect(bacaKoordinat("https://www.google.com/maps/place/Jaya+Mobil/@-5.13,119.48,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d-5.1352!4d119.4883")).toEqual({ lat: -5.1352, lng: 119.4883 });
+    expect(bacaKoordinat("https://maps.google.com/?q=-6.2,106.8166")).toEqual({ lat: -6.2, lng: 106.8166 });
+    expect(bacaKoordinat("Jalan Sudirman")).toBeNull();
+    expect(bacaKoordinat("95, 200")).toBeNull();
   });
 
   it("mengenali mobil dari nama model lengkap atau sebagian", () => {

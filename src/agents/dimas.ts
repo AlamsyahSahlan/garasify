@@ -1,5 +1,6 @@
 import { formatRupiah, LABEL_TRANSMISI, namaMobil, namaMobilPendek } from "@/lib/format";
 import type { Car, LabelKlip, Lead, Showroom, Tombol } from "@/lib/types";
+import { tautanPeta } from "@/lib/peta";
 import { formatBulanTahun, salamWaktu } from "@/lib/waktu";
 import { bersihkanTeksAgen, batasiKalimat, lolosGayaFormal } from "@/agents/gaya";
 
@@ -94,6 +95,7 @@ export type KeputusanDimas =
   | { jenis: "video" }
   | { jenis: "media_bagian"; bagian: Bagian[]; media: JenisMedia }
   | { jenis: "jawab"; pesan: string; butuhMobil: boolean }
+  | { jenis: "lokasi"; pesan: string }
   | { jenis: "pilih_mobil"; pesan: string }
   | { jenis: "pemilik"; pesan: string };
 
@@ -128,6 +130,12 @@ export const NAMA_BAGIAN: Record<Bagian, string> = {
 
 type Konteks = { car?: Car; showroom: Showroom; waktu?: Date };
 
+/** Jawaban pertanyaan lokasi: alamat, jam buka, dan tautan Google Maps (pin lokasi dikirim terpisah bila titiknya diatur). */
+export function pesanLokasi(showroom: Showroom, salam: string): string {
+  return `${salam}, Bapak/Ibu. Showroom ${showroom.nama} berada di ${showroom.alamat}, ${showroom.kota}. Kami buka setiap hari pukul ${showroom.jam_buka}.\n\n` +
+    `Peta lokasi: ${tautanPeta(showroom)}`;
+}
+
 /** Keputusan berbasis aturan (mode cadangan). Aturan keamanan (nego, kredit, jadwal) selalu memakai fungsi ini. */
 export function putuskanCadangan(teks: string, { car, showroom, waktu = new Date() }: Konteks): KeputusanDimas {
   const niat = kenaliNiat(teks);
@@ -142,7 +150,7 @@ export function putuskanCadangan(teks: string, { car, showroom, waktu = new Date
   if (niat.includes("jadwal")) return { jenis: "ke_sinta" };
   if (niat.includes("video")) return car ? { jenis: "video" } : { jenis: "pilih_mobil", pesan: "Baik, Bapak/Ibu. Mohon pilih mobil yang videonya ingin Bapak/Ibu lihat." };
   if (niat.includes("lokasi")) {
-    return { jenis: "jawab", butuhMobil: false, pesan: `${salam}, Bapak/Ibu. Showroom ${showroom.nama} berada di ${showroom.alamat}, ${showroom.kota}. Kami buka setiap hari pukul ${showroom.jam_buka}.` };
+    return { jenis: "lokasi", pesan: pesanLokasi(showroom, salam) };
   }
   const niatMobil = niat.filter((n) => n === "harga" || n === "tersedia" || n === "km" || n === "pajak");
   if (niatMobil.length) {

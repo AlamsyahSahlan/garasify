@@ -93,10 +93,7 @@ export function pesanPengingatH1(appt: Appointment, showroom: Showroom, waktu = 
   ].join("\n");
 }
 
-export function tautanPeta(showroom: Pick<Showroom, "lat" | "lng" | "alamat" | "kota">): string {
-  if (showroom.lat != null && showroom.lng != null) return `https://www.google.com/maps?q=${showroom.lat},${showroom.lng}`;
-  return `https://www.google.com/maps/search/${encodeURIComponent(`${showroom.alamat}, ${showroom.kota}`)}`;
-}
+export { tautanPeta } from "@/lib/peta";
 
 /** Jadwal berstatus "terjadwal" yang jatuh besok (waktu setempat showroom) dan belum diingatkan. */
 export function perluPengingatH1(appts: Appointment[], sekarang: Date, zona: string = ZONA_BAWAAN): Appointment[] {

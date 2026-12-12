@@ -17,6 +17,7 @@ import { tambahJadwalManual, ubahJadwal } from "@/server/jadwal";
 import { antrekanVideo } from "@/server/kuota";
 import { setujuiPembayaran, tolakPembayaran } from "@/server/langganan";
 import { dataMobilSchema, hapusMediaMobil, hapusMobil, pesanGalatMobil, ubahMobil } from "@/server/mobil";
+import { koordinatDariIsian } from "@/server/peta";
 import { antrekanJob, catatAktivitas, leadShowroom, mobilShowroom, perbaruiLead, simpanPesanKeluar } from "@/server/repo";
 import { antrekanVideoContoh, isiMobilContoh, MOBIL_CONTOH_DAFTAR } from "@/server/seed";
 import { AksesDitolak, tokenSaatIni, wajibMasukApi, wajibPemilikApi } from "@/server/sesi";
@@ -351,6 +352,7 @@ const pengaturanSchema = z.object({
   bunga: z.coerce.number().min(0).max(30),
   batas_pengingat: z.coerce.number().int().min(1).max(10),
   zona_waktu: z.string().refine(zonaValid),
+  peta: z.string().max(2000).optional().default(""),
 });
 
 export async function aksiSimpanPengaturan(_: HasilAksi, form: FormData): Promise<HasilAksi> {
@@ -360,11 +362,16 @@ export async function aksiSimpanPengaturan(_: HasilAksi, form: FormData): Promis
   if (!data.success) return { ok: false, pesan: "Periksa kembali isian. Semua kolom wajib diisi dengan benar." };
   const d = data.data;
   if (d.jam_buka_selesai <= d.jam_buka_mulai + 1) return { ok: false, pesan: "Jam tutup harus setidaknya 2 jam setelah jam buka." };
+  const titik = await koordinatDariIsian(d.peta);
+  if (titik === "salah") {
+    return { ok: false, pesan: "Titik lokasi tidak terbaca. Di Google Maps, tekan lama lokasi showroom, salin angka koordinatnya (contoh: -5.1352, 119.4883), lalu tempel di sini. Tautan Bagikan dari Google Maps juga bisa." };
+  }
   getDb().prepare(`UPDATE showroom SET nama = ?, alamat = ?, kota = ?, nomor_telepon = ?, jam_buka = ?, jam_buka_mulai = ?, jam_buka_selesai = ?,
-    bunga_flat_per_tahun = ?, batas_pengingat = ?, zona_waktu = ? WHERE id = ?`).run(d.nama, d.alamat, d.kota, d.nomor_telepon,
-    teksJamBuka(d.jam_buka_mulai, d.jam_buka_selesai, d.zona_waktu), d.jam_buka_mulai, d.jam_buka_selesai, d.bunga, d.batas_pengingat, d.zona_waktu, p.showroom_id);
+    bunga_flat_per_tahun = ?, batas_pengingat = ?, zona_waktu = ?, lat = ?, lng = ? WHERE id = ?`).run(d.nama, d.alamat, d.kota, d.nomor_telepon,
+    teksJamBuka(d.jam_buka_mulai, d.jam_buka_selesai, d.zona_waktu), d.jam_buka_mulai, d.jam_buka_selesai, d.bunga, d.batas_pengingat, d.zona_waktu,
+    titik?.lat ?? null, titik?.lng ?? null, p.showroom_id);
   revalidatePath("/", "layout");
-  return { ok: true, pesan: "Pengaturan disimpan." };
+  return { ok: true, pesan: titik ? `Pengaturan disimpan. Titik lokasi: ${titik.lat}, ${titik.lng}.` : "Pengaturan disimpan." };
 }
 
 export async function aksiSambungkanTelegram(_: HasilAksi, form: FormData): Promise<HasilAksi> {

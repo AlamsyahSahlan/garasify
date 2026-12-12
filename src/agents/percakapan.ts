@@ -1,6 +1,7 @@
 import { namaMobilPendek } from "@/lib/format";
 import type { Car, CarMedia, LabelKlip, Lead, Tombol } from "@/lib/types";
 import { LABEL_KLIP_TAMPIL } from "@/lib/types";
+import { lampiranLokasi } from "@/lib/peta";
 import { formatTanggalJam } from "@/lib/waktu";
 import {
   type Bagian, detailMobil, INSTRUKSI_DIMAS, inputCopilotDimas, type JenisMedia, kenaliNiat, NAMA_BAGIAN, periksaJawabanCopilot, PESAN_PERLU_PEMILIK,
@@ -254,6 +255,11 @@ export async function balasPesan(leadId: number, db: Db = getDb()) {
     }
     case "ke_sinta":
       await tawarkanJadwal(leadKini, car, db);
+      return;
+    case "lokasi":
+      // Alamat + tautan Google Maps; pin lokasi Telegram dikirim bila titik lokasi showroom sudah diatur di Pengaturan.
+      simpanPesanKeluar(leadKini, { pengirim: "dimas", isi: keputusan.pesan, lampiran: lampiranLokasi(showroom), tombol: car ? tombolMobil(car) : [TOMBOL_MOBIL_LAIN] }, db);
+      catatAktivitas(lead.showroom_id, { agen: "dimas", aksi: "kirim_lokasi", ringkasan: `Mengirim alamat dan peta lokasi showroom kepada ${lead.nama}`, ref_id: lead.id }, db);
       return;
     case "video":
       await kirimVideo(leadKini, car!, db);
