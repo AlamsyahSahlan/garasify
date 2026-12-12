@@ -80,11 +80,8 @@ export function detailMobil(car: Car): string {
   return baris.join("\n");
 }
 
-export function tombolMobil(car: Car, adaVideo: boolean): Tombol[] {
-  const tombol: Tombol[] = [];
-  if (adaVideo) tombol.push({ teks: "Lihat video", data: `v:${car.id}` });
-  tombol.push({ teks: "Simulasi kredit", data: `k:${car.id}` }, { teks: "Jadwalkan kunjungan", data: `j:${car.id}` }, { teks: "Lihat mobil lain", data: "ml" });
-  return tombol;
+export function tombolMobil(car: Car): Tombol[] {
+  return [{ teks: "Simulasi kredit", data: `k:${car.id}` }, { teks: "Jadwalkan kunjungan", data: `j:${car.id}` }, { teks: "Lihat mobil lain", data: "ml" }];
 }
 
 export type KeputusanDimas =

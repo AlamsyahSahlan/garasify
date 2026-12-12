@@ -40,6 +40,15 @@ beforeEach(async () => {
 afterEach(() => { setDb(undefined); db.close(); });
 
 describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
+  it("setelah video terkirim, balasan berikutnya tidak menawarkan tombol Lihat video", async () => {
+    simpanPesanMasuk(leadId, "Apakah mobil ini masih tersedia?", db);
+    await balasPesan(leadId, db);
+    simpanPesanMasuk(leadId, "Berapa kilometernya?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().lampiran_path).toBeNull();
+    expect(tombol(terakhir()).map((t) => t.teks)).toEqual(["Simulasi kredit", "Jadwalkan kunjungan", "Lihat mobil lain"]);
+  });
+
   it("Dimas → Fajar → Sinta → jadwal → Lia", async () => {
     simpanPesanMasuk(leadId, "Apakah mobil ini masih tersedia?", db);
     await balasPesan(leadId, db);

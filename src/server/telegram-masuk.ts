@@ -206,7 +206,7 @@ export async function prosesMasukan(m: MasukanTelegram, db: Db, kirim: KirimLang
       perbaruiLead(lead.id, { car_id_diminati: car.id, status: lead.status === "baru" ? "tertarik" : lead.status }, db);
       const video = asetTerbaru(car.id, "video_tegak", db, true);
       simpanPesanKeluar(lead, {
-        pengirim: "dimas", lampiran: video?.path_atau_isi ?? gambarMobil(car.id, db), tombol: tombolMobil(car, false),
+        pengirim: "dimas", lampiran: video?.path_atau_isi ?? gambarMobil(car.id, db), tombol: tombolMobil(car),
         isi: `${pembuka}\n\nBerikut informasi mobil yang Bapak/Ibu pilih.\n\n${detailMobil(car)}\n\nSilakan pilih langkah berikutnya melalui tombol di bawah.`,
       }, db);
       teruskanKePemilik(lead, `Memulai chat dari tautan ${namaMobilPendek(car)}.`, db);

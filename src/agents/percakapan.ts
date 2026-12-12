@@ -125,14 +125,14 @@ async function kirimVideo(lead: Lead, car: Car, db: Db, pengantar?: string) {
   const video = videoDisetujui(car.id, db);
   if (!video) {
     simpanPesanKeluar(lead, {
-      pengirim: "dimas", lampiran: gambarMobil(car.id, db), tombol: tombolMobil(car, false),
+      pengirim: "dimas", lampiran: gambarMobil(car.id, db), tombol: tombolMobil(car),
       isi: `Mohon maaf, Bapak/Ibu, video ${namaMobilPendek(car)} belum tersedia. Berikut foto dan rincian mobilnya.\n\n${detailMobil(car)}\n\nBapak/Ibu juga dapat melihat mobil ini langsung di showroom.`,
     }, db);
     return false;
   }
   simpanPesanKeluar(lead, {
     pengirim: "dimas", isi: pengantar ?? `Berikut video ${namaMobilPendek(car)}, Bapak/Ibu.`, lampiran: video.path_atau_isi,
-    tombol: tombolMobil(car, false),
+    tombol: tombolMobil(car),
   }, db);
   catatAktivitas({ agen: "dimas", aksi: "kirim_video", ringkasan: `Mengirim video ${namaMobilPendek(car)} kepada ${lead.nama}`, ref_id: lead.id }, db);
   return true;
@@ -173,13 +173,13 @@ export async function kirimBagian(lead: Lead, car: Car, bagian: Bagian[], jenis:
       const isi = i === 0
         ? `Baik, Bapak/Ibu. Berikut ${teksJenis(media)} bagian ${nama} ${namaMobilPendek(car)}.\n\n${LABEL_KLIP_TAMPIL[m.label]}`
         : LABEL_KLIP_TAMPIL[m.label];
-      simpanPesanKeluar(lead, { pengirim: "dimas", isi, lampiran: m.path, tombol: i === media.length - 1 ? tombolMobil(car, false) : undefined }, db);
+      simpanPesanKeluar(lead, { pengirim: "dimas", isi, lampiran: m.path, tombol: i === media.length - 1 ? tombolMobil(car) : undefined }, db);
     });
     catatAktivitas({ agen: "dimas", aksi: "kirim_media_bagian", ringkasan: `Mengirim ${media.length} ${teksJenis(media)} bagian ${nama} ${namaMobilPendek(car)} kepada ${lead.nama}`, ref_id: lead.id }, db);
     return true;
   }
   simpanPesanKeluar(lead, {
-    pengirim: "dimas", tombol: tombolMobil(car, false),
+    pengirim: "dimas", tombol: tombolMobil(car),
     isi: `Mohon maaf, Bapak/Ibu, ${teksJenis(jenis)} bagian ${nama} ${namaMobilPendek(car)} belum tersedia.\n\nPemilik showroom akan segera mengirimkannya melalui chat ini.`,
   }, db);
   perbaruiLead(lead.id, { perlu_pemilik: 1 }, db);
@@ -278,7 +278,7 @@ export async function balasPesan(leadId: number, db: Db = getDb()) {
       const video = car ? videoDisetujui(car.id, db) : undefined;
       const lampiran = car && video && !sudahDikirim(lead.id, video.path_atau_isi, db) && keputusan.jenis === "jawab" && keputusan.butuhMobil
         ? video.path_atau_isi : null;
-      simpanPesanKeluar(leadKini, { pengirim: "dimas", isi: pesan, lampiran, tombol: car ? tombolMobil(car, !!video && !lampiran) : undefined }, db);
+      simpanPesanKeluar(leadKini, { pengirim: "dimas", isi: pesan, lampiran, tombol: car ? tombolMobil(car) : undefined }, db);
       catatAktivitas({ agen: "dimas", aksi: "balas_chat", ringkasan: `Membalas ${lead.nama}${car ? ` tentang ${namaMobilPendek(car)}` : ""}${lampiran ? " beserta video" : ""}`, mode, ref_id: lead.id }, db);
     }
   }
@@ -326,7 +326,7 @@ export async function jalankanAksi(leadId: number, data: string, db: Db = getDb(
       // Selalu sertakan video iklan (atau foto) agar pembeli melihat mobil yang dipilihnya.
       const video = videoDisetujui(car.id, db);
       const lampiran = video?.path_atau_isi ?? gambarMobil(car.id, db);
-      simpanPesanKeluar(kini, { pengirim: "dimas", isi: pesanDetailMobil(car), lampiran, tombol: tombolMobil(car, false) }, db);
+      simpanPesanKeluar(kini, { pengirim: "dimas", isi: pesanDetailMobil(car), lampiran, tombol: tombolMobil(car) }, db);
       catatAktivitas({ agen: "dimas", aksi: "detail_mobil", ringkasan: `Mengirim detail ${namaMobilPendek(car)} kepada ${lead.nama}`, ref_id: lead.id }, db);
     }
     if (jenis === "k") {
