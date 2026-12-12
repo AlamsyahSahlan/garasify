@@ -1,4 +1,7 @@
-import type { Agen, Pengirim, StatusLead } from "@/lib/types";
+import type { Agen, Pengirim, StatusLead, Tombol } from "@/lib/types";
+
+/** Selalu ada di setiap pilihan pembeli, agar pembeli bisa kembali ke daftar mobil kapan saja. */
+export const TOMBOL_MOBIL_LAIN: Tombol = { teks: "Lihat mobil lain", data: "ml" };
 
 export const AGEN: { kode: Agen; nama: string; peran: string; inisial: string; tugas: string }[] = [
   { kode: "rara", nama: "Rara", peran: "Promosi", inisial: "R", tugas: "Membuat video iklan dan teks iklan" },

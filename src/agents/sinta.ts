@@ -1,4 +1,5 @@
 import { formatRupiah, namaMobilPendek } from "@/lib/format";
+import { TOMBOL_MOBIL_LAIN } from "@/lib/agen";
 import { sapaNama } from "@/agents/gaya";
 import type { Appointment, Car, Lead, Showroom, Tombol } from "@/lib/types";
 import { bagianWita, dariWita, formatJam, formatTanggal, formatTanggalJam, salamWaktu, tambahHari, tanggalWita } from "@/lib/waktu";
@@ -50,6 +51,7 @@ export function tombolSlot(slot: Date[]): Tombol[] {
   return [
     ...slot.map((s) => ({ teks: labelSlot(s), data: `s:${Math.round(s.getTime() / 60000)}` })),
     { teks: "Pilih waktu lain", data: "sl" },
+    TOMBOL_MOBIL_LAIN,
   ];
 }
 

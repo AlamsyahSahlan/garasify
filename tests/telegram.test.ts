@@ -97,14 +97,14 @@ describe("Telegram: pemrosesan pesan (bot dipalsukan)", () => {
     expect(JSON.parse(keluar[0].tombol_json!).map((t: { teks: string }) => t.teks)).toEqual(["Simulasi kredit", "Jadwalkan kunjungan", "Lihat mobil lain"]);
   });
 
-  it("/start tanpa mobil: satu pesan sapaan dengan 3 mobil terbaru dan tombol nomor telepon", async () => {
+  it("/start tanpa mobil: satu pesan sapaan dengan 3 mobil terbaru, Lihat mobil lain, dan tombol nomor telepon", async () => {
     await prosesMasukan(saringUpdate(pesan("/start"))!, db, kirim);
     const lead = db.prepare("SELECT * FROM leads WHERE telegram_chat_id = '777'").get() as Lead;
     const keluar = db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'keluar'").all(lead.id) as Message[];
     expect(keluar).toHaveLength(1);
     expect(keluar[0].lampiran_path).toBe("media/daftar/uji.jpg");
     const tombol = JSON.parse(keluar[0].tombol_json!) as { data: string }[];
-    expect(tombol.map((t) => t.data.slice(0, 2))).toEqual(["m:", "m:", "m:", "__"]);
+    expect(tombol.map((t) => t.data.slice(0, 2))).toEqual(["m:", "m:", "m:", "ml", "__"]);
   });
 
   it("memilih mobil tanpa video tetap mengirim fotonya", async () => {

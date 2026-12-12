@@ -1,4 +1,5 @@
 import { namaMobilPendek } from "@/lib/format";
+import { TOMBOL_MOBIL_LAIN } from "@/lib/agen";
 import type { Car, CarMedia, LabelKlip, Lead, Tombol } from "@/lib/types";
 import { LABEL_KLIP_TAMPIL } from "@/lib/types";
 import { formatTanggalJam } from "@/lib/waktu";
@@ -53,10 +54,16 @@ export function mobilTerbaru(db: Db, n = 3): Car[] {
   return daftarMobil(db).filter((m) => m.status === "tersedia").slice(0, n);
 }
 
-/** Pesan daftar mobil: satu gambar berisi foto setiap mobil, dengan nama yang sama seperti tulisan tombolnya. */
-export async function pesanDaftarMobil(isi: string, n: number, db: Db): Promise<PesanKeluar> {
-  const mobil = mobilTerbaru(db, n);
-  return { pengirim: "dimas", isi, lampiran: await kolaseMobil(mobil, db), tombol: tombolPilihMobil(mobil, n) };
+/**
+ * Pesan daftar mobil: satu gambar berisi foto setiap mobil, dengan nama yang sama seperti tulisan tombolnya.
+ * `lainnya`: tambahkan tombol "Lihat mobil lain" bila masih ada mobil yang belum tampil.
+ */
+export async function pesanDaftarMobil(isi: string, n: number, db: Db, lainnya = false): Promise<PesanKeluar> {
+  const tersedia = mobilTerbaru(db, Infinity);
+  const mobil = tersedia.slice(0, n);
+  const tombol = tombolPilihMobil(mobil, n);
+  if (lainnya && tersedia.length > n) tombol.push(TOMBOL_MOBIL_LAIN);
+  return { pengirim: "dimas", isi, lampiran: await kolaseMobil(mobil, db), tombol };
 }
 
 /**
@@ -228,7 +235,7 @@ export async function balasPesan(leadId: number, db: Db = getDb()) {
 
   switch (keputusan.jenis) {
     case "tolak_nego":
-      simpanPesanKeluar(leadKini, { pengirim: "dimas", isi: keputusan.pesan, tombol: car ? [{ teks: "Jadwalkan kunjungan", data: `j:${car.id}` }] : undefined }, db);
+      simpanPesanKeluar(leadKini, { pengirim: "dimas", isi: keputusan.pesan, tombol: car ? tombolMobil(car) : [TOMBOL_MOBIL_LAIN] }, db);
       catatAktivitas({ agen: "dimas", aksi: "tolak_nego", ringkasan: `Menjelaskan kepada ${lead.nama} bahwa harga dibicarakan langsung dengan pemilik`, ref_id: lead.id }, db);
       return;
     case "ke_fajar": {
@@ -252,7 +259,7 @@ export async function balasPesan(leadId: number, db: Db = getDb()) {
       await kirimBagian(leadKini, car!, keputusan.bagian, keputusan.media, db);
       return;
     case "pilih_mobil":
-      simpanPesanKeluar(leadKini, await pesanDaftarMobil(`${keputusan.pesan}\n\nNama dan harga di gambar sama dengan tulisan di tombol.`, 3, db), db);
+      simpanPesanKeluar(leadKini, await pesanDaftarMobil(`${keputusan.pesan}\n\nNama dan harga di gambar sama dengan tulisan di tombol.`, 3, db, true), db);
       catatAktivitas({ agen: "dimas", aksi: "balas_chat", ringkasan: `Meminta ${lead.nama} memilih mobil`, mode: null, ref_id: lead.id }, db);
       return;
     default: {
@@ -269,7 +276,7 @@ export async function balasPesan(leadId: number, db: Db = getDb()) {
       } catch { /* mode cadangan */ }
       if (perluPemilik) {
         perbaruiLead(lead.id, { perlu_pemilik: 1 }, db);
-        simpanPesanKeluar(leadKini, { pengirim: "dimas", isi: PESAN_PERLU_PEMILIK }, db);
+        simpanPesanKeluar(leadKini, { pengirim: "dimas", isi: PESAN_PERLU_PEMILIK, tombol: car ? tombolMobil(car) : [TOMBOL_MOBIL_LAIN] }, db);
         beriTahuPemilik(leadKini, teks, db);
         catatAktivitas({ agen: "dimas", aksi: "perlu_pemilik", ringkasan: `Pertanyaan ${lead.nama} diteruskan ke pemilik`, mode, ref_id: lead.id }, db);
         return;
@@ -278,7 +285,7 @@ export async function balasPesan(leadId: number, db: Db = getDb()) {
       const video = car ? videoDisetujui(car.id, db) : undefined;
       const lampiran = car && video && !sudahDikirim(lead.id, video.path_atau_isi, db) && keputusan.jenis === "jawab" && keputusan.butuhMobil
         ? video.path_atau_isi : null;
-      simpanPesanKeluar(leadKini, { pengirim: "dimas", isi: pesan, lampiran, tombol: car ? tombolMobil(car) : undefined }, db);
+      simpanPesanKeluar(leadKini, { pengirim: "dimas", isi: pesan, lampiran, tombol: car ? tombolMobil(car) : [TOMBOL_MOBIL_LAIN] }, db);
       catatAktivitas({ agen: "dimas", aksi: "balas_chat", ringkasan: `Membalas ${lead.nama}${car ? ` tentang ${namaMobilPendek(car)}` : ""}${lampiran ? " beserta video" : ""}`, mode, ref_id: lead.id }, db);
     }
   }
@@ -354,14 +361,14 @@ export async function jalankanAksi(leadId: number, data: string, db: Db = getDb(
         .run(lead.id, car?.id ?? null, waktu.toISOString(), sekarangIso());
     }
     perbaruiLead(lead.id, { status: "dijadwalkan", agen_aktif: "sinta" }, db);
-    simpanPesanKeluar(lead, { pengirim: "sinta", isi: pesanKonfirmasi(waktu, car, showroom) }, db);
+    simpanPesanKeluar(lead, { pengirim: "sinta", isi: pesanKonfirmasi(waktu, car, showroom), tombol: [TOMBOL_MOBIL_LAIN] }, db);
     catatAktivitas({ agen: "sinta", aksi: "jadwal_dibuat", ringkasan: `${lead.nama} dijadwalkan ${formatTanggalJam(waktu)}`, ref_id: lead.id }, db);
     antrekanJob("kirim_pemilik", { teks: `Jadwal kunjungan baru: ${lead.nama}, ${formatTanggalJam(waktu)}${car ? `, ${namaMobilPendek(car)}` : ""}.` }, db);
     return;
   }
   if (jenis === "sl") {
     perbaruiLead(lead.id, { perlu_pemilik: 1, catatan: [lead.catatan, "Meminta waktu kunjungan lain."].filter(Boolean).join(" ") }, db);
-    simpanPesanKeluar(lead, { pengirim: "sinta", isi: "Baik, Bapak/Ibu. Silakan tuliskan hari dan jam yang Bapak/Ibu inginkan. Pemilik showroom akan mengonfirmasi jadwal tersebut." }, db);
+    simpanPesanKeluar(lead, { pengirim: "sinta", isi: "Baik, Bapak/Ibu. Silakan tuliskan hari dan jam yang Bapak/Ibu inginkan. Pemilik showroom akan mengonfirmasi jadwal tersebut.", tombol: [TOMBOL_MOBIL_LAIN] }, db);
     beriTahuPemilik(lead, "Pembeli meminta waktu kunjungan lain.", db);
     catatAktivitas({ agen: "sinta", aksi: "waktu_lain", ringkasan: `${lead.nama} meminta waktu kunjungan lain`, ref_id: lead.id }, db);
   }

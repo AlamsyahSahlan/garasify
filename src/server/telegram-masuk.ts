@@ -214,7 +214,7 @@ export async function prosesMasukan(m: MasukanTelegram, db: Db, kirim: KirimLang
     } else {
       const pesan = await pesanDaftarMobil(
         `${pembuka}\n\nSilakan pilih mobil melalui tombol di bawah untuk melihat harga, video, dan simulasi kredit. Nama dan harga di gambar sama dengan tulisan di tombol. Bapak/Ibu juga dapat langsung mengetik pertanyaan.`,
-        3, db,
+        3, db, true,
       );
       simpanPesanKeluar(lead, { ...pesan, tombol: [...(pesan.tombol ?? []), { teks: "Bagikan nomor telepon", data: "__kontak" }] }, db);
       teruskanKePemilik(lead, "Memulai chat dengan bot.", db);

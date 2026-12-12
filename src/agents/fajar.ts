@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { formatRupiah, namaMobilPendek, persen } from "@/lib/format";
+import { TOMBOL_MOBIL_LAIN } from "@/lib/agen";
 import type { Car, Lead, Showroom, Tombol } from "@/lib/types";
 import { copilotTeks } from "@/server/copilot";
 import { getDb, sekarangIso, type Db } from "@/server/db";
@@ -75,6 +76,7 @@ export function tombolUangMuka(carId: number): Tombol[] {
   return [
     { teks: "Uang muka 20%", data: `dp:${carId}:20` },
     { teks: "Uang muka 30%", data: `dp:${carId}:30` },
+    TOMBOL_MOBIL_LAIN,
   ];
 }
 
@@ -109,7 +111,7 @@ export async function buatSimulasi(lead: Lead, car: Car, uangMuka: number, showr
   for (const baris of tabelSimulasi(car.harga, uangMuka, bunga)) simpan.run(lead.id, car.id, uangMuka, baris.bulan, bunga, baris.cicilan, waktu);
   simpanPesanKeluar(lead, {
     pengirim: "fajar", isi,
-    tombol: [{ teks: "Jadwalkan kunjungan", data: `j:${car.id}` }, { teks: "Lihat mobil lain", data: "ml" }],
+    tombol: [{ teks: "Jadwalkan kunjungan", data: `j:${car.id}` }, TOMBOL_MOBIL_LAIN],
   }, db);
   catatAktivitas({ agen: "fajar", aksi: "simulasi_kredit", ringkasan: `Simulasi kredit ${namaMobilPendek(car)} untuk ${lead.nama}, uang muka ${formatRupiah(uangMuka)}`, mode, ref_id: lead.id }, db);
   return { mode, isi };

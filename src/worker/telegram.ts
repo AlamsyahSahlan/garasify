@@ -77,6 +77,9 @@ export class PengelolaTelegram {
     }
     setSetting("telegram_bot_username", bot.botInfo.username ?? null, this.db);
     setSetting("telegram_bot_nama", bot.botInfo.first_name, this.db);
+    // Tombol "Menu" di samping kolom ketik Telegram: pembeli bisa kembali ke menu awal kapan saja.
+    await bot.api.setMyCommands([{ command: "start", description: "Menu awal: lihat daftar mobil" }])
+      .catch((error: unknown) => this.log(`Telegram: menu bot gagal dipasang: ${error instanceof Error ? error.message.slice(0, 120) : "galat"}`));
     bot.on(["message", "callback_query"], async (ctx) => {
       const masukan = saringUpdate(ctx.update as unknown as UpdateRingkas);
       if (!masukan) return;
