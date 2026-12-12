@@ -110,7 +110,7 @@ function LayarDasbor() {
             ))}
           </ul>
           <div className="mt-auto rounded-lg border border-white/10 bg-white/[0.04] p-2">
-            <p className="truncate text-[9.5px] font-bold text-white">Sinar Jaya Motor</p>
+            <p className="truncate text-[9.5px] font-bold text-white">Sinar Jaya Mobil</p>
             <p className="text-[8.5px] text-emas-terang/80">Paket Pro · 5 agen aktif</p>
           </div>
         </aside>
@@ -119,7 +119,7 @@ function LayarDasbor() {
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-[12.5px] font-bold tracking-tight">Selamat pagi, Anwar</p>
-              <p className="text-[9px] text-samar">Sinar Jaya Motor · Ringkasan hari ini</p>
+              <p className="text-[9px] text-samar">Sinar Jaya Mobil · Ringkasan hari ini</p>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="flex w-[110px] items-center gap-1.5 rounded-md border border-garis bg-panel px-2 py-[3px] text-[9px] text-samar">
@@ -247,7 +247,7 @@ function Ponsel() {
           <ChevronLeft size={18} className="text-utama" />
           <IkonMerek ukuran={32} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[12.5px] font-bold text-teks">Sinar Jaya Motor</p>
+            <p className="truncate text-[12.5px] font-bold text-teks">Sinar Jaya Mobil</p>
             <p className="text-[10px] font-medium text-utama">bot · online</p>
           </div>
           <MoreVertical size={16} className="text-samar" />

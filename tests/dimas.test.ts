@@ -6,7 +6,7 @@ import type { Car, Lead, Showroom } from "@/lib/types";
 import { bacaKoordinat } from "@/lib/peta";
 import { dariLokal } from "@/lib/waktu";
 
-const showroom = { nama: "Jaya Motor", alamat: "Jalan Perintis Kemerdekaan", kota: "Makassar", jam_buka: "08.00–17.00 WITA", nomor_telepon: "0812-3456-7890" } as Showroom;
+const showroom = { nama: "Jaya Mobil", alamat: "Jalan Perintis Kemerdekaan", kota: "Makassar", jam_buka: "08.00–17.00 WITA", nomor_telepon: "0812-3456-7890" } as Showroom;
 const car = {
   id: 3, merek: "Mitsubishi", model: "Xpander", varian: "Ultimate", tahun: 2019, transmisi: "otomatis", bahan_bakar: "Bensin", warna: "Putih",
   jarak_tempuh_km: 45000, harga: 195_000_000, pajak_berlaku_sampai: "2027-08-01", kondisi: "Mesin halus, kabin bersih", kelengkapan: "BPKB, STNK, buku servis", status: "tersedia",
@@ -210,7 +210,7 @@ describe("Dimas: mode cadangan", () => {
     for (const sapa of ["Halo", "Halo kak", "Permisi", "Pagi", "Selamat siang pak"]) {
       const k = putuskanCadangan(sapa, { showroom, waktu: malam });
       expect(k.jenis, sapa).toBe("salam");
-      expect(semuaTeks(k)).toMatch(/^Selamat malam, Bapak\/Ibu\. Terima kasih telah menghubungi Jaya Motor\./);
+      expect(semuaTeks(k)).toMatch(/^Selamat malam, Bapak\/Ibu\. Terima kasih telah menghubungi Jaya Mobil\./);
     }
   });
 

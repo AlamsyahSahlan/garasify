@@ -54,7 +54,7 @@ describe("Lia: angka laporan dihitung kode", () => {
     const saran = saranCadangan(d);
     expect(saran).toHaveLength(3);
     expect(saran.join(" ")).toContain("Honda HR-V 2015");
-    const teks = teksLaporan("Jaya Motor", d, saran);
+    const teks = teksLaporan("Jaya Mobil", d, saran);
     expect(teks).toContain("Chat masuk: 2");
     expect(teks).toContain("Kunjungan besok: 1");
     expect(teks).toContain("Sabtu, 12 Desember 2026");

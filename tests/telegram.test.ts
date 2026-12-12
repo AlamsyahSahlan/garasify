@@ -59,7 +59,7 @@ describe("Telegram: penyaring update", () => {
   it("deep link /start mobil_<id> dan /pemilik <kode>", () => {
     expect(bacaStart("/start")).toEqual({ start: true, carId: null });
     expect(bacaStart("/start mobil_12")).toEqual({ start: true, carId: 12 });
-    expect(bacaStart("/start@JayaMotorDemoBot mobil_7")).toEqual({ start: true, carId: 7 });
+    expect(bacaStart("/start@JayaMobilDemoBot mobil_7")).toEqual({ start: true, carId: 7 });
     expect(bacaStart("/start mobil_abc")).toEqual({ start: true, carId: null });
     expect(bacaStart("mulai")).toEqual({ start: false, carId: null });
     expect(bacaPemilik("/pemilik 123456")).toBe("123456");
@@ -67,7 +67,7 @@ describe("Telegram: penyaring update", () => {
     expect(bacaPemilik("/pemilik abcdef")).toBeNull();
     // Tautan sekali ketuk dari Pengaturan: t.me/<bot>?start=pemilik_<kode>
     expect(bacaPemilik("/start pemilik_654321")).toBe("654321");
-    expect(bacaPemilik("/start@JayaMotorDemoBot pemilik_654321")).toBe("654321");
+    expect(bacaPemilik("/start@JayaMobilDemoBot pemilik_654321")).toBe("654321");
     expect(bacaPemilik("/start pemilik_12")).toBeNull();
     expect(bacaPemilik("/start mobil_12")).toBeNull();
   });
