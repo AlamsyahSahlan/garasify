@@ -157,6 +157,9 @@ export function migrasi(db: Db) {
   // Waktu terakhir pemilik/karyawan membuka chat pembeli di web, untuk tanda chat belum dibaca.
   tambahKolom(db, "leads", "dibaca_pada", "TEXT");
   db.exec(SKEMA_V2);
+  // Pembersihan: iklan draf yang sudah tergantikan paket lebih baru tidak lagi dihitung "menunggu persetujuan".
+  db.exec(`UPDATE ad_assets SET status = 'ditolak' WHERE status = 'draf'
+    AND dibuat_pada < (SELECT MAX(b.dibuat_pada) FROM ad_assets b WHERE b.car_id = ad_assets.car_id)`);
   if (Number(getSetting("versi_skema", db) ?? "1") < 2) {
     // Data lama (satu showroom) menjadi milik showroom pertama agar tetap terbaca.
     transaksi(db, () => {

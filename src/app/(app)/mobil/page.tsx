@@ -68,7 +68,7 @@ export default async function HalamanMobil({ searchParams }: { searchParams: Pro
                         </span>
                         <span>
                           <span className="block font-semibold">{c.merek} {c.model} {c.tahun}</span>
-                          <span className="block text-xs text-redup">{c.varian} · {c.warna}</span>
+                          <span className="block text-xs text-redup">{[c.varian, c.warna].filter(Boolean).join(" · ")}</span>
                         </span>
                       </Link>
                     </td>

@@ -63,22 +63,25 @@ export function WidgetChat({ slug, carId, namaShowroom, saran }: { slug: string;
   }
 
   return (
-    <section className="kartu flex h-[560px] flex-col" aria-label="Chat dengan Dimas">
+    <section className={`kartu flex flex-col ${nama ? "h-[560px]" : ""}`} aria-label="Chat dengan Dimas">
       <div className="border-b border-garis px-4 py-3">
         <p className="font-bold">Tanya Dimas</p>
         <p className="text-xs text-redup">Layanan pembeli {namaShowroom}. Dibalas otomatis 24 jam.</p>
       </div>
       {!siap ? <p className="p-4 text-sm text-samar">Memuat...</p> : !nama ? (
-        <form className="flex flex-1 flex-col justify-center gap-3 p-4" onSubmit={async (e) => { e.preventDefault(); await kirimData({ aksi: "mulai", nama: isiNama, telepon: isiTelepon, car_id: carId ?? null }); }}>
-          <p className="text-sm">Silakan isi nama Anda terlebih dahulu.</p>
+        <form className="flex flex-1 flex-col gap-3 overflow-y-auto p-4" onSubmit={async (e) => { e.preventDefault(); await kirimData({ aksi: "mulai", nama: isiNama, telepon: isiTelepon, car_id: carId ?? null }); }}>
+          <div className="rounded-k border border-garis bg-latar px-3 py-2.5 text-sm text-redup">
+            <p className="font-semibold text-teks">Halo, saya Dimas dari {namaShowroom}.</p>
+            <p className="mt-1">Tanyakan apa saja: stok mobil, harga, cicilan, atau jadwal melihat mobil. Isi nama Anda dulu untuk mulai.</p>
+          </div>
           <div>
             <label className="label" htmlFor="nama-pengunjung">Nama</label>
             <input id="nama-pengunjung" className="masukan" value={isiNama} onChange={(e) => setIsiNama(e.target.value)} required minLength={2} maxLength={60} autoComplete="name" placeholder="Contoh: Budi" />
           </div>
           <div>
-            <label className="label" htmlFor="telepon-pengunjung">Nomor WhatsApp (boleh kosong)</label>
+            <label className="label" htmlFor="telepon-pengunjung">Nomor HP (boleh kosong)</label>
             <input id="telepon-pengunjung" type="tel" className="masukan" value={isiTelepon} onChange={(e) => setIsiTelepon(e.target.value)} maxLength={30} autoComplete="tel" inputMode="tel" placeholder="Contoh: 0812-3456-7890" />
-            <p className="mt-1 text-xs text-samar">Agar pemilik showroom bisa menghubungi Anda bila chat terputus.</p>
+            <p className="mt-1 text-xs text-samar">Agar pemilik showroom bisa menghubungi Anda bila perlu.</p>
           </div>
           {galat && <p role="alert" className="text-sm text-aksen">{galat}</p>}
           <button className="tombol tombol-utama" disabled={kirim}>Mulai chat</button>

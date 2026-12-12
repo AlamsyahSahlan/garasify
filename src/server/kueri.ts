@@ -125,7 +125,11 @@ export function asetMenunggu(sid: number, db: Db = getDb()): AsetMenunggu[] {
     FROM ad_assets a JOIN cars c ON c.id = a.car_id WHERE c.showroom_id = ? AND a.status = 'draf' GROUP BY a.car_id ORDER BY dibuat_pada DESC`).all(sid) as AsetMenunggu[];
 }
 
-export type MobilDaftar = Car & { foto: string | null; poster: string | null; video_status: string | null; jumlah_lead: number };
+/**
+ * `video_status`/`poster`: video terbaru (termasuk draf) untuk halaman pemilik.
+ * `poster_publik`/`ada_video`: hanya video yang sudah disetujui, untuk katalog pembeli.
+ */
+export type MobilDaftar = Car & { foto: string | null; poster: string | null; poster_publik: string | null; ada_video: boolean; video_status: string | null; jumlah_lead: number };
 
 /** Penyaring daftar mobil. Dipakai halaman Mobil (pemilik) dan katalog publik. */
 export type FilterMobil = { status?: string; q?: string; transmisi?: string; hargaMaks?: number; urut?: string; tanpaTerjual?: boolean };
@@ -151,9 +155,13 @@ export function daftarMobilLengkap(sid: number, filter: FilterMobil = {}, db: Db
   const rows = db.prepare(`SELECT c.*,
       (SELECT status FROM ad_assets a WHERE a.car_id = c.id AND a.jenis = 'video_tegak' ORDER BY a.id DESC LIMIT 1) AS video_status,
       (SELECT path_atau_isi FROM ad_assets a WHERE a.car_id = c.id AND a.jenis = 'video_tegak' AND a.status != 'ditolak' ORDER BY a.id DESC LIMIT 1) AS video_path,
+      (SELECT path_atau_isi FROM ad_assets a WHERE a.car_id = c.id AND a.jenis = 'video_tegak' AND a.status = 'disetujui' ORDER BY a.id DESC LIMIT 1) AS video_publik,
       (SELECT COUNT(*) FROM leads l WHERE l.car_id_diminati = c.id) AS jumlah_lead
-    FROM cars c WHERE ${syarat.join(" AND ")} ORDER BY ${urut}`).all(...nilai) as (Car & { video_status: string | null; video_path: string | null; jumlah_lead: number })[];
-  return rows.map((r) => ({ ...r, foto: fotoUtama(r.id, db), poster: r.video_path ? r.video_path.replace(/\.mp4$/, ".jpg") : null }));
+    FROM cars c WHERE ${syarat.join(" AND ")} ORDER BY ${urut}`).all(...nilai) as (Car & { video_status: string | null; video_path: string | null; video_publik: string | null; jumlah_lead: number })[];
+  const poster = (p: string | null) => (p ? p.replace(/\.mp4$/, ".jpg") : null);
+  return rows.map(({ video_publik, ...r }) => ({
+    ...r, foto: fotoUtama(r.id, db), poster: poster(r.video_path), poster_publik: poster(video_publik), ada_video: !!video_publik,
+  }));
 }
 
 export function jobRaraAktif(carId: number, db: Db = getDb()): Job | undefined {
@@ -200,6 +208,22 @@ export type TitikTrenHarian = { tanggal: string; chat: number; lead: number };
 export type TahapCorong = { status: StatusLead; label: string; jumlah: number };
 export type MobilKalkulator = { id: number; nama: string; harga: number; warna: string; transmisi: string };
 
+/** Chat masuk dan calon pembeli baru per hari (zona showroom), dihitung langsung dari data. Dipakai Dasbor dan Laporan. */
+export function trenHarian(sid: number, hari = 7, db: Db = getDb()): TitikTrenHarian[] {
+  const zona = zonaShowroom(sid, db);
+  const hariIni = tanggalLokal(Date.now(), zona);
+  const satu = (sql: string, ...p: (string | number)[]) => (db.prepare(sql).get(...p) as { n: number } | undefined)?.n ?? 0;
+  return Array.from({ length: hari }, (_, i) => tambahHari(hariIni, i - (hari - 1))).map((tgl) => {
+    const mulai = awalHariLokal(tgl, zona).toISOString();
+    const selesai = awalHariLokal(tambahHari(tgl, 1), zona).toISOString();
+    return {
+      tanggal: tgl,
+      chat: satu("SELECT COUNT(*) AS n FROM messages WHERE showroom_id = ? AND arah = 'masuk' AND waktu >= ? AND waktu < ?", sid, mulai, selesai),
+      lead: satu("SELECT COUNT(*) AS n FROM leads WHERE showroom_id = ? AND dibuat_pada >= ? AND dibuat_pada < ?", sid, mulai, selesai),
+    };
+  });
+}
+
 /** Kumpulan angka analitik langsung dari SQLite untuk Dasbor showroom. */
 export function ringkasanDasborEksekutif(sid: number, db: Db = getDb()) {
   const zona = zonaShowroom(sid, db);
@@ -211,15 +235,7 @@ export function ringkasanDasborEksekutif(sid: number, db: Db = getDb()) {
   const jumlahDipesan = satu("SELECT COUNT(*) AS n FROM cars WHERE showroom_id = ? AND status = 'dipesan'", sid);
   const jumlahTerjual = satu("SELECT COUNT(*) AS n FROM cars WHERE showroom_id = ? AND status = 'terjual'", sid);
 
-  const tren7Hari: TitikTrenHarian[] = Array.from({ length: 7 }, (_, i) => tambahHari(hariIni, i - 6)).map((tgl) => {
-    const mulai = awalHariLokal(tgl, zona).toISOString();
-    const selesai = awalHariLokal(tambahHari(tgl, 1), zona).toISOString();
-    return {
-      tanggal: tgl,
-      chat: satu("SELECT COUNT(*) AS n FROM messages WHERE showroom_id = ? AND arah = 'masuk' AND waktu >= ? AND waktu < ?", sid, mulai, selesai),
-      lead: satu("SELECT COUNT(*) AS n FROM leads WHERE showroom_id = ? AND dibuat_pada >= ? AND dibuat_pada < ?", sid, mulai, selesai),
-    };
-  });
+  const tren7Hari = trenHarian(sid, 7, db);
   const totalChat7Hari = tren7Hari.reduce((a, b) => a + b.chat, 0);
   const totalLead7Hari = tren7Hari.reduce((a, b) => a + b.lead, 0);
 
@@ -240,11 +256,12 @@ export function ringkasanDasborEksekutif(sid: number, db: Db = getDb()) {
   const rowsMobil = db.prepare(`SELECT c.*,
         (SELECT status FROM ad_assets a WHERE a.car_id = c.id AND a.jenis = 'video_tegak' ORDER BY a.id DESC LIMIT 1) AS video_status,
         (SELECT path_atau_isi FROM ad_assets a WHERE a.car_id = c.id AND a.jenis = 'video_tegak' AND a.status != 'ditolak' ORDER BY a.id DESC LIMIT 1) AS video_path,
+      (SELECT path_atau_isi FROM ad_assets a WHERE a.car_id = c.id AND a.jenis = 'video_tegak' AND a.status = 'disetujui' ORDER BY a.id DESC LIMIT 1) AS video_publik,
         (SELECT COUNT(*) FROM leads l WHERE l.car_id_diminati = c.id) AS jumlah_lead
        FROM cars c WHERE c.showroom_id = ? AND c.status IN ('tersedia', 'dipesan')
        ORDER BY jumlah_lead DESC, c.dibuat_pada DESC, c.id DESC`).all(sid) as (Car & { video_status: string | null; video_path: string | null; jumlah_lead: number })[];
 
-  const mobilPopuler: MobilDaftar[] = rowsMobil.slice(0, 4).map((r) => ({
+  const mobilPopuler: Omit<MobilDaftar, "poster_publik" | "ada_video">[] = rowsMobil.slice(0, 4).map((r) => ({
     ...r, foto: fotoUtama(r.id, db), poster: r.video_path ? r.video_path.replace(/\.mp4$/, ".jpg") : null,
   }));
   const mobilKalkulator: MobilKalkulator[] = rowsMobil.map((c) => ({ id: c.id, nama: namaMobilPendek(c), harga: c.harga, warna: c.warna, transmisi: c.transmisi }));

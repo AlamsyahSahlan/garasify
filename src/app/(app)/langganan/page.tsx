@@ -149,7 +149,7 @@ export default async function HalamanLangganan() {
                 <div className="mx-auto size-40 rounded-k border border-garis bg-white p-1.5" role="img" aria-label="Kode QRIS pembayaran" dangerouslySetInnerHTML={{ __html: qr }} />
               </div>
             )}
-            {rekening.contoh && <p className="text-xs text-samar">Nomor rekening di atas masih contoh. Atur KEMUDI_BAYAR_BANK, KEMUDI_BAYAR_REKENING, KEMUDI_BAYAR_ATAS_NAMA, dan KEMUDI_BAYAR_QRIS di .env.local.</p>}
+            {rekening.contoh && <p className="text-xs text-samar">Nomor rekening ini hanya contoh untuk uji coba. Jangan transfer uang sungguhan.</p>}
           </div>
           <div className="mt-5">
             <FormBuktiBayar

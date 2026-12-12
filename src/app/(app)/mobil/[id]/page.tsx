@@ -156,9 +156,9 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
               <dt className="text-samar">Warna</dt><dd>{car.warna}</dd>
               <dt className="text-samar">Jarak tempuh</dt><dd>{formatAngka(car.jarak_tempuh_km)} km</dd>
               <dt className="text-samar">Harga</dt><dd className="font-bold">{formatRupiah(car.harga)}</dd>
-              <dt className="text-samar">Pajak</dt><dd>{car.pajak_berlaku_sampai ? formatBulanTahun(car.pajak_berlaku_sampai) : "-"}</dd>
-              <dt className="text-samar">Kondisi</dt><dd>{car.kondisi ?? "-"}</dd>
-              <dt className="text-samar">Kelengkapan</dt><dd>{car.kelengkapan ?? "-"}</dd>
+              <dt className="text-samar">Pajak</dt><dd>{car.pajak_berlaku_sampai ? formatBulanTahun(car.pajak_berlaku_sampai) : <span className="text-samar">Belum diisi</span>}</dd>
+              <dt className="text-samar">Kondisi</dt><dd>{car.kondisi ?? <span className="text-samar">Belum diisi</span>}</dd>
+              <dt className="text-samar">Kelengkapan</dt><dd>{car.kelengkapan ?? <span className="text-samar">Belum diisi</span>}</dd>
             </dl>
             <form action={aksiStatusMobil} className="flex gap-2 border-t border-garis p-4">
               <input type="hidden" name="car_id" value={car.id} />

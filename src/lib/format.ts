@@ -31,6 +31,22 @@ export function namaMobil(car: { merek: string; model: string; varian?: string |
   return `${car.merek} ${car.model}${car.varian ? ` ${car.varian}` : ""} ${car.tahun}`;
 }
 
+/** Huruf pertama dijadikan kapital: "mesin halus" → "Mesin halus". */
+export function kapitalAwal(teks: string | null | undefined): string {
+  const t = (teks ?? "").trim();
+  return t ? t[0].toUpperCase() + t.slice(1) : "";
+}
+
+/** Baris keterangan singkat, mis. "1.5 G · Matic · 45.000 km · Silver". Bagian yang kosong dilewati agar tidak ada titik berlebih. */
+export function keteranganMobil(car: { varian?: string | null; transmisi: string; jarak_tempuh_km: number; warna: string }): string {
+  return [
+    car.varian?.trim(),
+    LABEL_TRANSMISI[car.transmisi] ?? car.transmisi,
+    `${formatAngka(car.jarak_tempuh_km)} km`,
+    kapitalAwal(car.warna),
+  ].filter(Boolean).join(" · ");
+}
+
 export function namaMobilPendek(car: { merek: string; model: string; tahun: number }): string {
   return `${car.merek} ${car.model} ${car.tahun}`;
 }

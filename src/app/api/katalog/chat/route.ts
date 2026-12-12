@@ -64,9 +64,9 @@ const slug = z.string().trim().min(1).max(80);
 const bodySchema = z.discriminatedUnion("aksi", [
   z.object({
     aksi: z.literal("mulai"), slug, nama: z.string().trim().min(2).max(60), car_id: z.number().int().positive().nullable().optional(),
-    // Nomor WhatsApp/HP boleh kosong; bila diisi harus wajar (8–15 angka) agar pemilik bisa menghubungi balik.
+    // Nomor HP boleh kosong; bila diisi harus wajar (8–15 angka) agar pemilik bisa menghubungi balik.
     telepon: z.string().trim().max(30).optional().transform((t) => (t ? t.replace(/[^\d+]/g, "") : ""))
-      .refine((t) => !t || /^\+?\d{8,15}$/.test(t), "Nomor WhatsApp tidak valid. Contoh: 0812-3456-7890."),
+      .refine((t) => !t || /^\+?\d{8,15}$/.test(t), "Nomor HP tidak valid. Contoh: 0812-3456-7890."),
   }),
   z.object({ aksi: z.literal("pesan"), slug, teks: z.string().trim().min(1).max(1000), car_id: z.number().int().positive().nullable().optional() }),
   z.object({ aksi: z.literal("tombol"), slug, data: z.string().regex(POLA_AKSI) }),
@@ -99,7 +99,7 @@ export async function POST(request: Request) {
         VALUES (?, ?, ?, ?, 'katalog', 'baru', 'dimas', ?, ?)`).run(sid, body.nama, body.telepon || null, car?.id ?? null, kunci, sekarangIso());
       lead = ambilLead(Number(hasil.lastInsertRowid))!;
       catatAktivitas(sid, { agen: "dimas", aksi: "lead_baru", ringkasan: `Calon pembeli baru dari katalog: ${body.nama}`, ref_id: lead.id });
-      const kontak = body.telepon ? ` Nomor WhatsApp: ${body.telepon}.` : "";
+      const kontak = body.telepon ? ` Nomor HP: ${body.telepon}.` : "";
       teruskanKePemilik(lead, (car ? `Memulai chat di katalog, halaman ${car.merek} ${car.model} ${car.tahun}.` : "Memulai chat di katalog.") + kontak);
     } else {
       if (lead.nama !== body.nama) perbaruiLead(lead.id, { nama: body.nama });

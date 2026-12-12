@@ -14,7 +14,7 @@ Garasify berisi lima agen yang membantu showroom melayani calon pembeli, dari ik
 | Sinta | Tindak Lanjut | Mengingatkan pembeli yang diam 24 jam, menawarkan 2 jadwal kunjungan, pengingat H-1 dengan lokasi |
 | Lia | Laporan | Laporan harian pukul 20.00 waktu setempat showroom (WIB, WITA, atau WIT), dikirim ke Telegram pemilik bila tertaut |
 
-Fitur bantu untuk penjual: tanda **chat baru** (angka di menu Pembeli dan pita pemberitahuan di atas halaman), tombol **Salin tautan** dan **WhatsApp** untuk membagikan katalog, tombol **Chat WhatsApp** dan **Telepon** di katalog publik (pembeli juga bisa mengisi nomor WhatsApp saat chat), dan **Hitung cicilan** di halaman detail mobil.
+Fitur bantu untuk penjual: tanda **chat baru** (angka di menu Pembeli dan pita pemberitahuan di atas halaman), tombol **Salin tautan** dan **WhatsApp** untuk membagikan tautan katalog, nomor HP pembeli (boleh kosong) saat mulai chat di katalog, dan **Hitung cicilan** di halaman detail mobil. Katalog hanya menampilkan video iklan yang sudah disetujui; iklan draf lama otomatis diganti saat Rara membuat iklan baru.
 
 Satu website Garasify bisa dipakai **banyak showroom**. Setiap showroom punya data sendiri (mobil, pembeli, chat, jadwal, laporan), katalog publik sendiri (`/katalog/nama-showroom`), bot Telegram sendiri, zona waktu sendiri, dan paket langganan sendiri. Pengguna showroom A tidak bisa melihat, mengubah, atau mencari data showroom B.
 

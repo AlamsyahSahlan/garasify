@@ -7,7 +7,7 @@ import { OrnamenMobil } from "@/components/logo";
 import { Lencana } from "@/components/ui";
 import { WidgetChat } from "@/components/widget-chat";
 import { LABEL_STATUS_MOBIL } from "@/lib/agen";
-import { formatAngka, formatRupiah, LABEL_TRANSMISI } from "@/lib/format";
+import { formatRupiah, keteranganMobil } from "@/lib/format";
 import { urlMedia } from "@/lib/media";
 import { botShowroom, daftarMobilLengkap, URUTAN_MOBIL } from "@/server/kueri";
 import { svgQr } from "@/server/qr";
@@ -39,13 +39,13 @@ export default async function HalamanKatalog({ params, searchParams }: { params:
       <KepalaKatalog s={s} bot={bot} qr={qr} />
       <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 lg:grid-cols-[1fr_360px]">
         <section aria-label="Daftar mobil">
-          <h1 className="mb-4 text-xl font-extrabold tracking-tight text-teks">Mobil tersedia ({mobil.length}{adaFilter ? ` dari ${semua.length}` : ""})</h1>
+          <h1 className="mb-4 text-xl font-extrabold tracking-tight text-teks">Mobil dijual ({mobil.length}{adaFilter ? ` dari ${semua.length}` : ""})</h1>
           <form className="kartu mb-5 space-y-2 p-3" role="search" aria-label="Cari mobil">
             <div className="flex flex-wrap gap-2">
               <div className="relative min-w-52 flex-1">
                 <label className="sr-only" htmlFor="q">Cari merek, model, atau tahun</label>
                 <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-samar" aria-hidden="true" />
-                <input id="q" name="q" defaultValue={q} className="masukan pl-9" placeholder="Cari merek, model, atau tahun" />
+                <input id="q" name="q" defaultValue={q} className="masukan pl-9" placeholder="Cari mobil, mis. Avanza" />
               </div>
               <button className="tombol tombol-utama">Terapkan</button>
               {adaFilter && <Link href={`/katalog/${s.slug}`} className="tombol">Reset</Link>}
@@ -75,7 +75,7 @@ export default async function HalamanKatalog({ params, searchParams }: { params:
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2">
               {mobil.map((m) => {
-                const gambar = m.foto ?? m.poster;
+                const gambar = m.foto ?? m.poster_publik;
                 return (
                   <li key={m.id}>
                     <Link href={`/katalog/${s.slug}/mobil/${m.id}`} className="kartu group block overflow-hidden transition-all hover:-translate-y-0.5 hover:border-utama-garis hover:shadow-md">
@@ -86,7 +86,7 @@ export default async function HalamanKatalog({ params, searchParams }: { params:
                             <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/45">Foto segera hadir</span>
                           </div>
                         )}
-                        {m.video_status === "disetujui" && (
+                        {m.ada_video && (
                           <span className="absolute right-2.5 top-2.5 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-utama-tua shadow-sm backdrop-blur">
                             Ada video
                           </span>
@@ -97,7 +97,7 @@ export default async function HalamanKatalog({ params, searchParams }: { params:
                           <p className="flex-1 font-bold text-teks group-hover:text-utama">{m.merek} {m.model} {m.tahun}</p>
                           {m.status !== "tersedia" && <Lencana>{LABEL_STATUS_MOBIL[m.status]}</Lencana>}
                         </div>
-                        <p className="mt-1 text-xs text-redup">{m.varian} · {LABEL_TRANSMISI[m.transmisi]} · {formatAngka(m.jarak_tempuh_km)} km · {m.warna}</p>
+                        <p className="mt-1 text-xs text-redup">{keteranganMobil(m)}</p>
                         <p className="mt-2.5 text-lg font-extrabold tracking-tight text-utama">{formatRupiah(m.harga)}</p>
                       </div>
                     </Link>

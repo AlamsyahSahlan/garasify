@@ -19,7 +19,7 @@ export function FormShowroom({ s }: { s: Showroom }) {
   return (
     <form action={aksi} className="grid gap-3 p-4 sm:grid-cols-2">
       <div><label className="label" htmlFor="nama">Nama showroom</label><input id="nama" name="nama" defaultValue={s.nama} required maxLength={80} className="masukan" /></div>
-      <div><label className="label" htmlFor="nomor_telepon">Nomor WhatsApp showroom</label><input id="nomor_telepon" name="nomor_telepon" defaultValue={s.nomor_telepon} required maxLength={30} className="masukan" /></div>
+      <div><label className="label" htmlFor="nomor_telepon">Nomor telepon showroom</label><input id="nomor_telepon" name="nomor_telepon" defaultValue={s.nomor_telepon} required maxLength={30} className="masukan" /></div>
       <div><label className="label" htmlFor="alamat">Alamat</label><input id="alamat" name="alamat" defaultValue={s.alamat} required maxLength={160} className="masukan" /></div>
       <div><label className="label" htmlFor="kota">Kota</label><input id="kota" name="kota" defaultValue={s.kota} required maxLength={60} className="masukan" /></div>
       <div>
@@ -74,7 +74,7 @@ export function FormTokenTelegram({ akhiran }: { akhiran: string | null }) {
       <label className="label" htmlFor="token">Kode bot dari BotFather (token)</label>
       <div className="flex flex-wrap gap-2">
         <input id="token" name="token" type="password" autoComplete="off" spellCheck={false} required className="masukan min-w-0 flex-1 font-mono"
-          placeholder={akhiran ? `Kode tersimpan, berakhiran ...${akhiran}. Tempel kode baru untuk mengganti.` : "Tempel kode panjang dari BotFather di sini"} />
+          placeholder={akhiran ? "Tempel kode baru untuk mengganti" : "Tempel kode panjang dari BotFather di sini"} />
         <TombolKirim className="tombol tombol-utama" proses="Memeriksa...">Sambungkan</TombolKirim>
       </div>
       <Pesan hasil={hasil} />

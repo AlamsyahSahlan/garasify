@@ -5,9 +5,9 @@ import { Penyegar } from "@/components/penyegar";
 import { TombolKirim } from "@/components/tombol-kirim";
 import { JudulHalaman, Kosong, Lencana } from "@/components/ui";
 import type { DataLaporan } from "@/agents/lia";
-import { formatTanggalJam, formatTanggalKalender, singkatanZona, tambahHari, tanggalLokal } from "@/lib/waktu";
+import { formatTanggalJam, formatTanggalKalender, singkatanZona } from "@/lib/waktu";
 import { getDb } from "@/server/db";
-import { daftarLaporan } from "@/server/kueri";
+import { daftarLaporan, trenHarian } from "@/server/kueri";
 import { ambilShowroom } from "@/server/repo";
 import { wajibMasuk } from "@/server/sesi";
 
@@ -18,9 +18,8 @@ export default async function HalamanLaporan() {
   const { showroom_id: sid } = await wajibMasuk();
   const zona = ambilShowroom(sid).zona_waktu;
   const laporan = daftarLaporan(sid, 14);
-  const hariIni = tanggalLokal(new Date().getTime(), zona);
-  const peta = new Map(laporan.map((l) => [l.tanggal, JSON.parse(l.data_json) as DataLaporan]));
-  const grafik = Array.from({ length: 7 }, (_, i) => tambahHari(hariIni, i - 6)).map((t) => ({ tanggal: t, chat: peta.get(t)?.chat_masuk ?? 0, lead: peta.get(t)?.lead_baru ?? 0 }));
+  // Grafik dihitung langsung dari chat, sama dengan Dasbor, jadi tetap terisi walau laporan hari itu belum dibuat.
+  const grafik = trenHarian(sid, 7);
   const sedang = !!getDb().prepare("SELECT 1 FROM jobs WHERE showroom_id = ? AND jenis = 'lia' AND status IN ('antre','berjalan')").get(sid);
   return (
     <>

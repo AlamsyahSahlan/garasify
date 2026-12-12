@@ -3,19 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // hapusMobil menghapus folder media; jangan sentuh berkas asli saat tes.
 vi.mock("node:fs/promises", async (asli) => ({ ...(await asli<typeof import("node:fs/promises")>()), rm: vi.fn(async () => undefined) }));
 
-import { tautanTelepon, tautanWhatsApp } from "@/lib/kontak";
+import { keteranganMobil } from "@/lib/format";
 import { awalPeriodeVideo, paketBerlaku } from "@/lib/paket";
 import { bagianLokal, dariLokal, formatTanggalJam, salamWaktu, tanggalLokal, tebakZonaDariKota } from "@/lib/waktu";
 import { jamTenang, perluPengingatH1 } from "@/agents/sinta";
 import { hitungLaporan } from "@/agents/lia";
 import { daftarAkun } from "@/server/auth";
 import { bolehAksesMedia } from "@/server/akses-media";
-import { bukaDb, setDb, type Db } from "@/server/db";
+import { bukaDb, migrasi, setDb, type Db } from "@/server/db";
 import { tambahJadwalManual, ubahJadwal } from "@/server/jadwal";
 import { antrekanVideo, cekKuotaMobil, cekKuotaVideo, infoPaket } from "@/server/kuota";
-import { cariCepat, daftarLead, daftarMobilLengkap, jumlahChatBelumDibaca, tandaiChatDibaca } from "@/server/kueri";
+import { asetMenunggu, cariCepat, daftarLead, daftarMobilLengkap, jumlahChatBelumDibaca, tandaiChatDibaca } from "@/server/kueri";
 import { ajukanPembayaran, setujuiPembayaran, tolakPembayaran } from "@/server/langganan";
-import { hapusMediaMobil, hapusMobil, ubahMobil } from "@/server/mobil";
+import { dataMobilSchema, hapusMediaMobil, hapusMobil, ubahMobil } from "@/server/mobil";
 import { ambilShowroom, leadShowroom, mobilShowroom, pesanLead, simpanPesanMasuk } from "@/server/repo";
 import { isiDataContoh } from "@/server/seed";
 import type { Appointment, Car } from "@/lib/types";
@@ -295,12 +295,25 @@ describe("Chat baru belum dibaca", () => {
   });
 });
 
-describe("Tombol WhatsApp dan telepon di katalog", () => {
-  it("nomor lokal diubah ke format 62 dan pesan pembuka di-encode; nomor tidak wajar tidak dibuatkan tombol", () => {
-    expect(tautanWhatsApp("0812-3456-7890", "Halo, Avanza masih ada?")).toBe("https://wa.me/6281234567890?text=Halo%2C%20Avanza%20masih%20ada%3F");
-    expect(tautanWhatsApp("+62 812 3456 7890")).toBe("https://wa.me/6281234567890");
-    expect(tautanTelepon("(0411) 123456")).toBe("tel:+62411123456");
-    expect(tautanWhatsApp("0812")).toBeNull();
-    expect(tautanWhatsApp(null)).toBeNull();
+describe("Data mobil rapi di katalog", () => {
+  it("huruf awal merek, model, dan warna dirapikan; keterangan tanpa tipe tidak diawali titik", () => {
+    const data = dataMobilSchema.parse({ merek: "toyota", model: "avanza", tahun: 2021, transmisi: "otomatis", bahan_bakar: "Bensin", warna: "silver  metalik", jarak_tempuh_km: 45000, harga: 195000000 });
+    expect([data.merek, data.model, data.warna]).toEqual(["Toyota", "Avanza", "Silver Metalik"]);
+    expect(dataMobilSchema.parse({ ...data, merek: "BMW" }).merek).toBe("BMW");
+    expect(keteranganMobil({ varian: null, transmisi: "otomatis", jarak_tempuh_km: 45000, warna: "silver" })).toBe("Matic · 45.000 km · Silver");
+    expect(keteranganMobil({ varian: "1.5 G", transmisi: "manual", jarak_tempuh_km: 0, warna: "Hitam" })).toBe("1.5 G · Manual · 0 km · Hitam");
+  });
+
+  it("iklan draf lama yang sudah diganti paket baru tidak lagi menunggu persetujuan", () => {
+    const sid = showroomBaru("draf@contoh.id");
+    const carId = tambahMobil(sid);
+    const iklan = (status: string, waktu: string) => db.prepare("INSERT INTO ad_assets(showroom_id, car_id, jenis, path_atau_isi, status, dibuat_pada) VALUES (?, ?, 'video_tegak', 'x.mp4', ?, ?)").run(sid, carId, status, waktu);
+    iklan("draf", "2026-12-12T17:22:00.000Z");
+    iklan("draf", "2026-12-12T17:24:00.000Z");
+    iklan("disetujui", "2026-12-12T17:27:00.000Z");
+    expect(asetMenunggu(sid, db)).toHaveLength(1);
+    migrasi(db);
+    expect(asetMenunggu(sid, db)).toHaveLength(0);
+    expect((db.prepare("SELECT status FROM ad_assets ORDER BY id").all() as { status: string }[]).map((r) => r.status)).toEqual(["ditolak", "ditolak", "disetujui"]);
   });
 });

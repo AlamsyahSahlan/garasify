@@ -12,7 +12,7 @@ import { copilotJson } from "@/server/copilot";
 import { getDb, getSetelan, sekarangIso, type Db } from "@/server/db";
 import { MEDIA_DIR, pathDisk, pathRelatifMedia, PUBLIC_DIR } from "@/server/media";
 import { renderIklan } from "@/server/render-iklan";
-import { ambilMobil, ambilShowroom, antrekanJob, catatAktivitas, mediaMobil, perbaruiAktivitas, progresJob } from "@/server/repo";
+import { ambilMobil, ambilShowroom, antrekanJob, catatAktivitas, gantiDrafLama, mediaMobil, perbaruiAktivitas, progresJob } from "@/server/repo";
 import { analisisKlip, durasiMedia } from "@/server/video";
 
 export const INSTRUKSI_RARA = `Anda adalah Rara, penulis iklan untuk showroom mobil bekas di Indonesia.
@@ -162,6 +162,8 @@ export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCo
     }
     const waktu = sekarangIso();
     const status = opsi.setujui ? "disetujui" : "draf";
+    // Paket baru menggantikan paket lama yang belum disetujui, agar tidak ada iklan usang yang terus "menunggu persetujuan".
+    gantiDrafLama(carId, db);
     const simpan = db.prepare("INSERT INTO ad_assets(showroom_id, car_id, jenis, path_atau_isi, status, dibuat_pada) VALUES (?, ?, ?, ?, ?, ?)");
     simpan.run(sid, carId, "video_tegak", hasilVideo.tegak, status, waktu);
     simpan.run(sid, carId, "video_mendatar", hasilVideo.mendatar, status, waktu);

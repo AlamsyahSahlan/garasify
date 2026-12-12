@@ -1,14 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MessageCircle } from "lucide-react";
 import { connection } from "next/server";
 import { KakiKatalog, KepalaKatalog } from "@/components/katalog";
 import { Lencana } from "@/components/ui";
 import { WidgetChat } from "@/components/widget-chat";
 import { LABEL_STATUS_MOBIL } from "@/lib/agen";
-import { formatAngka, formatRupiah, LABEL_TRANSMISI, namaMobil } from "@/lib/format";
+import { formatAngka, formatRupiah, kapitalAwal, LABEL_TRANSMISI, namaMobil } from "@/lib/format";
 import { urlMedia } from "@/lib/media";
-import { tautanWhatsApp } from "@/lib/kontak";
 import { tautanBot } from "@/lib/telegram-aturan";
 import { formatBulanTahun } from "@/lib/waktu";
 import { getDb } from "@/server/db";
@@ -36,11 +34,9 @@ export default async function HalamanMobilKatalog({ params }: { params: Promise<
   const tautan = bot ? tautanBot(bot, car.id) : null;
   const qr = tautan ? await svgQr(tautan) : null;
   const deskripsi = asetTerbaru(car.id, "teks_olx", getDb(), true)?.path_atau_isi;
-  const pesanWa = `Halo ${s.nama}, saya tertarik dengan ${namaMobil(car)} (${formatRupiah(car.harga)}) di katalog. Apakah masih tersedia?`;
-  const wa = tautanWhatsApp(s.nomor_telepon, pesanWa);
   return (
     <div className="min-h-dvh">
-      <KepalaKatalog s={s} bot={bot} pesanWa={pesanWa} />
+      <KepalaKatalog s={s} bot={bot} />
       <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 lg:grid-cols-[1fr_360px]">
         <article>
           <Link href={`/katalog/${s.slug}`} className="text-sm font-semibold text-utama">Kembali ke katalog</Link>
@@ -60,20 +56,15 @@ export default async function HalamanMobilKatalog({ params }: { params: Promise<
             <div><dt className="text-xs text-samar">Tahun</dt><dd className="font-semibold">{car.tahun}</dd></div>
             <div><dt className="text-xs text-samar">Transmisi</dt><dd className="font-semibold">{LABEL_TRANSMISI[car.transmisi]}</dd></div>
             <div><dt className="text-xs text-samar">Jarak tempuh</dt><dd className="font-semibold">{formatAngka(car.jarak_tempuh_km)} km</dd></div>
-            <div><dt className="text-xs text-samar">Warna</dt><dd className="font-semibold">{car.warna}</dd></div>
+            <div><dt className="text-xs text-samar">Warna</dt><dd className="font-semibold">{kapitalAwal(car.warna)}</dd></div>
             <div><dt className="text-xs text-samar">Bahan bakar</dt><dd className="font-semibold">{car.bahan_bakar}</dd></div>
-            <div><dt className="text-xs text-samar">Pajak berlaku</dt><dd className="font-semibold">{car.pajak_berlaku_sampai ? formatBulanTahun(car.pajak_berlaku_sampai) : "-"}</dd></div>
-            <div className="col-span-2 sm:col-span-3"><dt className="text-xs text-samar">Kondisi</dt><dd>{car.kondisi ?? "-"}</dd></div>
-            <div className="col-span-2 sm:col-span-3"><dt className="text-xs text-samar">Kelengkapan</dt><dd>{car.kelengkapan ?? "-"}</dd></div>
+            <div><dt className="text-xs text-samar">Pajak berlaku</dt><dd className="font-semibold">{car.pajak_berlaku_sampai ? formatBulanTahun(car.pajak_berlaku_sampai) : "Tanyakan ke showroom"}</dd></div>
+            {car.kondisi && <div className="col-span-2 sm:col-span-3"><dt className="text-xs text-samar">Kondisi</dt><dd>{kapitalAwal(car.kondisi)}</dd></div>}
+            {car.kelengkapan && <div className="col-span-2 sm:col-span-3"><dt className="text-xs text-samar">Surat dan kelengkapan</dt><dd>{kapitalAwal(car.kelengkapan)}</dd></div>}
           </dl>
           {deskripsi && <p className="mt-4 whitespace-pre-line text-sm text-redup">{deskripsi}</p>}
         </article>
         <div className="space-y-4 lg:sticky lg:top-4 lg:h-fit">
-          {wa && (
-            <a href={wa} target="_blank" rel="noreferrer" className="tombol tombol-utama w-full justify-center py-2.5">
-              <MessageCircle size={16} aria-hidden="true" />Tanya mobil ini lewat WhatsApp
-            </a>
-          )}
           <WidgetChat slug={s.slug} carId={car.id} namaShowroom={s.nama} saran={["Apakah mobil ini masih tersedia?", "Berapa cicilannya jika kredit?", "Saya ingin melihat langsung"]} />
           {tautan && (
             <div className="kartu flex items-center gap-3 p-3">

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
+import { kapitalAwal } from "@/lib/format";
 import { LABEL_KLIP, type LabelKlip } from "@/lib/types";
 import { BATAS_DURASI_KLIP, BATAS_UKURAN_FILE, tebakLabel } from "@/agents/rara-logika";
 import { getDb, transaksi, type Db } from "@/server/db";
@@ -12,19 +13,24 @@ import { durasiMedia } from "@/server/video";
 const tahunIni = new Date().getFullYear();
 
 /** Data mobil yang diisi pemilik/karyawan (tambah dan ubah). */
+/** Huruf pertama setiap kata dijadikan kapital ("silver" → "Silver", "toyota" → "Toyota"); singkatan seperti "BMW" tetap. */
+export function rapikanKata(teks: string): string {
+  return teks.trim().replace(/\s+/g, " ").replace(/(^|\s)(\p{Ll})/gu, (_, awal: string, huruf: string) => awal + huruf.toUpperCase());
+}
+
 export const dataMobilSchema = z.object({
-  merek: z.string().trim().min(2).max(40),
-  model: z.string().trim().min(1).max(40),
+  merek: z.string().trim().min(2).max(40).transform(rapikanKata),
+  model: z.string().trim().min(1).max(40).transform(rapikanKata),
   varian: z.string().trim().max(60).optional().default(""),
   tahun: z.coerce.number().int().min(1980).max(tahunIni + 1),
   transmisi: z.enum(["otomatis", "manual"]),
   bahan_bakar: z.enum(["Bensin", "Diesel", "Hibrida", "Listrik"]),
-  warna: z.string().trim().min(2).max(40),
+  warna: z.string().trim().min(2).max(40).transform(rapikanKata),
   jarak_tempuh_km: z.coerce.number().int().min(0).max(2_000_000),
   harga: z.coerce.number().int().min(1_000_000).max(50_000_000_000),
   pajak_berlaku_sampai: z.string().regex(/^\d{4}-\d{2}(-\d{2})?$/).optional().or(z.literal("")),
-  kondisi: z.string().trim().max(400).optional().default(""),
-  kelengkapan: z.string().trim().max(300).optional().default(""),
+  kondisi: z.string().trim().max(400).optional().default("").transform(kapitalAwal),
+  kelengkapan: z.string().trim().max(300).optional().default("").transform(kapitalAwal),
 });
 export type DataMobil = z.infer<typeof dataMobilSchema>;
 

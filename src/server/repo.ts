@@ -133,6 +133,11 @@ export function progresJob(id: number, progres: number, keterangan: string, db: 
 }
 
 /** Menyetujui paket iklan terbaru (video dan teks) yang masih draf untuk satu mobil. */
+/** Iklan draf lama sebuah mobil ditandai ditolak saat paket iklan baru dibuat. */
+export function gantiDrafLama(carId: number, db: Db = getDb()) {
+  db.prepare("UPDATE ad_assets SET status = 'ditolak' WHERE car_id = ? AND status = 'draf'").run(carId);
+}
+
 export function setujuiIklanTerbaru(carId: number, db: Db = getDb()): boolean {
   const car = ambilMobil(carId, db);
   const draf = db.prepare("SELECT dibuat_pada FROM ad_assets WHERE car_id = ? AND jenis = 'video_tegak' AND status = 'draf' ORDER BY id DESC LIMIT 1")
