@@ -112,29 +112,32 @@ nextjs-portal {
     var(--color-latar);
 }
 
-/* Latar gelap bertekstur: cahaya emas, kisi halus, dan gradasi grafit. */
-.latar-gelap {
-  position: relative;
-  isolation: isolate;
-  color: #F4F2EC;
-  background:
-    radial-gradient(64rem 34rem at 50% -12rem, rgb(201 163 90 / 0.24), transparent 62%),
-    radial-gradient(36rem 26rem at 100% 40%, rgb(150 160 180 / 0.1), transparent 62%),
-    radial-gradient(30rem 22rem at 0% 80%, rgb(201 163 90 / 0.08), transparent 60%),
-    linear-gradient(180deg, #0B0C0E 0%, #121316 55%, #17181C 100%);
-}
+/* Latar gelap bertekstur: cahaya emas, kisi halus, dan gradasi grafit.
+   Ditaruh di layer components agar utilitas seperti lg:sticky (menu samping tetap diam) bisa menimpa position: relative. */
+@layer components {
+  .latar-gelap {
+    position: relative;
+    isolation: isolate;
+    color: #F4F2EC;
+    background:
+      radial-gradient(64rem 34rem at 50% -12rem, rgb(201 163 90 / 0.24), transparent 62%),
+      radial-gradient(36rem 26rem at 100% 40%, rgb(150 160 180 / 0.1), transparent 62%),
+      radial-gradient(30rem 22rem at 0% 80%, rgb(201 163 90 / 0.08), transparent 60%),
+      linear-gradient(180deg, #0B0C0E 0%, #121316 55%, #17181C 100%);
+  }
 
-.latar-gelap::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 25%, transparent 75%);
+  .latar-gelap::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 25%, transparent 75%);
+  }
 }
 
 /* Pola titik halus untuk bagian terang. */

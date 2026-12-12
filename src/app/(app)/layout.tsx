@@ -34,12 +34,12 @@ export default async function LayoutAplikasi({ children }: { children: React.Rea
         </div>
         <div className="garis-emas mx-3 mt-5" />
 
-        <div className="mt-5">
+        <div className="mt-5 min-h-0 flex-1 overflow-y-auto [scrollbar-color:rgb(255_255_255/0.14)_transparent] [scrollbar-width:thin]">
           <p className="px-3 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-white/35">Menu</p>
           <NavSamping perluPemilik={perluPemilik} chatBaru={chatBaru} peran={pengguna.peran} />
         </div>
 
-        <div className="mt-auto space-y-1">
+        <div className="shrink-0 space-y-1 pt-3">
           <div className="kaca-gelap p-3">
             <div className="flex items-center gap-2.5">
               <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-emas/30 bg-emas/10 text-emas-terang">
