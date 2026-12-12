@@ -60,8 +60,8 @@ describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
 
     await jalankanAksi(leadId, `dp:${carId}:20`, db);
     const simulasi = terakhir();
-    expect(simulasi.isi).toContain("```");
-    expect(simulasi.isi).toContain("5 tahun");
+    expect(simulasi.isi).not.toContain("```");
+    expect(simulasi.isi).toContain("\n• 5 tahun (60 kali): Rp ");
     expect(simulasi.isi.endsWith(DISCLAIMER_FAJAR)).toBe(true);
     expect(db.prepare("SELECT COUNT(*) AS n FROM credit_simulations WHERE lead_id = ?").get(leadId)).toEqual({ n: 5 });
 
@@ -69,6 +69,7 @@ describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
     expect(hasilSinta.pengingat).toBeGreaterThanOrEqual(1);
     const pengingat = terakhir();
     expect(pengingat.pengirim).toBe("sinta");
+    expect(pengingat.lampiran_path).toBe("media/iklan/9/1-tegak.mp4");
     const slot = tombol(pengingat);
     expect(slot).toHaveLength(3);
     expect(slot[2].teks).toBe("Pilih waktu lain");
@@ -76,7 +77,7 @@ describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
     await jalankanAksi(leadId, slot[0].data, db);
     expect(lead().status).toBe("dijadwalkan");
     expect(db.prepare("SELECT COUNT(*) AS n FROM appointments WHERE lead_id = ? AND status = 'terjadwal'").get(leadId)).toEqual({ n: 1 });
-    expect(terakhir().isi).toMatch(/telah kami jadwalkan/);
+    expect(terakhir().isi).toMatch(/^Terima kasih, Bapak\/Ibu\. Jadwal kunjungan sudah kami catat\.\n\nMobil: /);
 
     const laporan = await jalankanLia({}, db);
     expect(laporan.mode).toBe("cadangan");

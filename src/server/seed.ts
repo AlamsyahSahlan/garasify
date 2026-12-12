@@ -10,7 +10,7 @@ import { hashSandi } from "@/server/auth";
 import { getSetting, migrasi, sekarangIso, setSetting, type Db } from "@/server/db";
 import { MEDIA_DIR, PUBLIC_DIR } from "@/server/media";
 import { kodePemilikBaru } from "@/lib/telegram-aturan";
-import { tabelSimulasi } from "@/agents/fajar";
+import { tabelSimulasi, tabelTeks } from "@/agents/fajar";
 
 const JAM = 3600_000;
 const HARI = 24 * JAM;
@@ -87,7 +87,7 @@ const LEAD_SEED: LeadSeed[] = [
       { dari: "pembeli", isi: "Selamat malam. Apakah Avanza 2022 masih tersedia?", menit: 0 },
       { dari: "dimas", isi: "Selamat malam, Bapak. Toyota Avanza 2022 masih tersedia dengan harga Rp 228.000.000. Jarak tempuhnya 27.000 kilometer dan pajak berlaku hingga Maret 2027.", menit: 1 },
       { dari: "pembeli", isi: "Kalau kredit dengan uang muka 30% berapa cicilannya?", menit: 6 },
-      { dari: "fajar", isi: "Baik, Bapak. Berikut simulasi kredit untuk Toyota Avanza 2022 dengan bunga flat per tahun.\n```\nSIMULASI\n```\nSimulasi ini merupakan perkiraan. Angka pasti ditentukan oleh perusahaan pembiayaan.", menit: 7 },
+      { dari: "fajar", isi: "Baik, Bapak. Berikut simulasi kredit untuk Toyota Avanza 2022.\n\nSIMULASI\n\nSimulasi ini merupakan perkiraan. Angka pasti ditentukan oleh perusahaan pembiayaan.", menit: 7 },
       { dari: "pembeli", isi: "Baik, saya ingin melihat mobilnya besok.", menit: 20 },
       { dari: "sinta", isi: "JADWAL_BESOK", menit: 21 },
     ],
@@ -219,9 +219,7 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
       if (isi.includes("SIMULASI")) {
         const dp = Math.round(car.harga * 0.3);
         const baris = tabelSimulasi(car.harga, dp, bunga);
-        const tabel = [`Harga       Rp ${car.harga.toLocaleString("id-ID")}`, `Uang muka   Rp ${dp.toLocaleString("id-ID")} (30%)`, "",
-          "Tenor       Cicilan per bulan", ...baris.map((b) => `${b.tahun} tahun     Rp ${b.cicilan.toLocaleString("id-ID")}`)].join("\n");
-        isi = isi.replace("SIMULASI", tabel);
+        isi = isi.replace("SIMULASI", tabelTeks(car, dp, bunga));
         for (const b of baris) {
           db.prepare("INSERT INTO credit_simulations(lead_id, car_id, uang_muka, tenor_bulan, bunga, cicilan_per_bulan, dibuat_pada) VALUES (?, ?, ?, ?, ?, ?, ?)")
             .run(leadId, carId, dp, b.bulan, bunga, b.cicilan, c.waktu);
@@ -229,7 +227,7 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
       }
       if (isi === "JADWAL_BESOK") {
         const waktu = dariWita(besok[0], besok[1], besok[2], 10);
-        isi = `Terima kasih, Bapak. Kunjungan untuk melihat Toyota Avanza 2022 telah kami jadwalkan pada besok pukul 10.00 WITA. Alamat showroom: Jalan Perintis Kemerdekaan, Makassar.`;
+        isi = "Terima kasih, Bapak. Jadwal kunjungan sudah kami catat.\n\nMobil: Toyota Avanza 2022\nWaktu: besok, pukul 10.00 WITA\nAlamat: Jalan Perintis Kemerdekaan, Makassar\n\nSampai bertemu di showroom.";
         simpanJanji.run(leadId, carId, waktu.toISOString(), "terjadwal", c.waktu);
       }
       simpanPesan.run(leadId, c.dari === "pembeli" ? "masuk" : "keluar", isi, c.lampiran ?? null, c.dari, "terkirim", c.waktu);

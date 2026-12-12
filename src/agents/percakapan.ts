@@ -105,7 +105,10 @@ export function beriTahuPemilik(lead: Lead, pertanyaan: string, db: Db) {
 async function kirimVideo(lead: Lead, car: Car, db: Db, pengantar?: string) {
   const video = videoDisetujui(car.id, db);
   if (!video) {
-    simpanPesanKeluar(lead, { pengirim: "dimas", isi: `Mohon maaf, Bapak/Ibu, video ${namaMobilPendek(car)} sedang disiapkan. Berikut rincian mobilnya.\n\n${detailMobil(car)}`, tombol: tombolMobil(car, false) }, db);
+    simpanPesanKeluar(lead, {
+      pengirim: "dimas", lampiran: gambarMobil(car.id, db), tombol: tombolMobil(car, false),
+      isi: `Mohon maaf, Bapak/Ibu, video ${namaMobilPendek(car)} belum tersedia. Berikut foto dan rincian mobilnya.\n\n${detailMobil(car)}\n\nBapak/Ibu juga dapat melihat mobil ini langsung di showroom.`,
+    }, db);
     return false;
   }
   simpanPesanKeluar(lead, {

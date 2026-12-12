@@ -5,7 +5,8 @@ import { hitungLaporan, INSTRUKSI_LIA, saranCadangan, saranSchema, saranValid, t
 import { aksiTindakLanjut, jamTenang, pesanPengingat, pesanPengingatH1, perluPengingatH1, slotKunjungan, tautanPeta, tombolSlot } from "@/agents/sinta";
 import { copilotJson } from "@/server/copilot";
 import { getDb, getSetting, sekarangIso, type Db } from "@/server/db";
-import { ambilLead, ambilMobil, ambilShowroom, antrekanJob, catatAktivitas, perbaruiLead, simpanPesanKeluar } from "@/server/repo";
+import { gambarMobil } from "@/server/kolase";
+import { ambilLead, ambilMobil, ambilShowroom, antrekanJob, asetTerbaru, catatAktivitas, perbaruiLead, simpanPesanKeluar } from "@/server/repo";
 
 /** Sinta: pengingat lead diam, penonaktifan, dan pengingat H-1. paksa = tombol "Jalankan sekarang". */
 export function jalankanSinta(opsi: { paksa?: boolean; sekarang?: Date } = {}, db: Db = getDb()) {
@@ -20,7 +21,9 @@ export function jalankanSinta(opsi: { paksa?: boolean; sekarang?: Date } = {}, d
     const aksi = aksiTindakLanjut(lead, sekarang, showroom.batas_pengingat, paksa);
     if (aksi === "ingatkan") {
       const car = lead.car_id_diminati ? ambilMobil(lead.car_id_diminati, db) : undefined;
-      simpanPesanKeluar(lead, { pengirim: "sinta", isi: pesanPengingat(lead, car, showroom, sekarang), tombol: tombolSlot(slotKunjungan(sekarang, showroom)) }, db);
+      // Pengingat menyertakan video iklan (atau foto) agar pembeli kembali tertarik.
+      const lampiran = car ? (asetTerbaru(car.id, "video_tegak", db, true)?.path_atau_isi ?? gambarMobil(car.id, db)) : null;
+      simpanPesanKeluar(lead, { pengirim: "sinta", isi: pesanPengingat(lead, car, showroom, sekarang), lampiran, tombol: tombolSlot(slotKunjungan(sekarang, showroom)) }, db);
       perbaruiLead(lead.id, { jumlah_pengingat: lead.jumlah_pengingat + 1, agen_aktif: "sinta" }, db);
       catatAktivitas({ agen: "sinta", aksi: "pengingat", ringkasan: `Mengirim pengingat ke-${lead.jumlah_pengingat + 1} kepada ${lead.nama}${car ? ` tentang ${namaMobilPendek(car)}` : ""}`, ref_id: lead.id }, db);
       pengingat++;
@@ -36,7 +39,7 @@ export function jalankanSinta(opsi: { paksa?: boolean; sekarang?: Date } = {}, d
     const lead = ambilLead(a.lead_id, db);
     if (!lead) continue;
     simpanPesanKeluar(lead, {
-      pengirim: "sinta", isi: `${pesanPengingatH1(a, showroom, sekarang)}\nPeta lokasi: ${tautanPeta(showroom)}`,
+      pengirim: "sinta", isi: pesanPengingatH1(a, showroom, sekarang, tautanPeta(showroom)),
       lampiran: showroom.lat != null && showroom.lng != null ? `lokasi:${showroom.lat},${showroom.lng}` : null,
     }, db);
     db.prepare("UPDATE appointments SET pengingat_terkirim = 1 WHERE id = ?").run(a.id);

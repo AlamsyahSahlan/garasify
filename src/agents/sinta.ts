@@ -55,22 +55,37 @@ export function tombolSlot(slot: Date[]): Tombol[] {
 
 export function pesanPengingat(lead: Lead, car: Car | undefined, showroom: Showroom, waktu = new Date()): string {
   const mobil = car ? `${namaMobilPendek(car)} seharga ${formatRupiah(car.harga)}` : "mobil yang Bapak/Ibu tanyakan";
-  return `${salamWaktu(waktu)}, ${sapaNama(lead.nama)}. Kami dari ${showroom.nama} ingin menyampaikan bahwa ${mobil} masih dapat Bapak/Ibu lihat langsung di showroom. Silakan pilih waktu kunjungan yang sesuai.`;
+  return `${salamWaktu(waktu)}, ${sapaNama(lead.nama)}.\n\nKami dari ${showroom.nama} ingin menyampaikan bahwa ${mobil} masih tersedia dan dapat Bapak/Ibu lihat langsung di showroom.\n\n` +
+    "Silakan pilih waktu kunjungan melalui tombol di bawah.";
 }
 
 export function pesanTawarJadwal(car: Car | undefined, showroom: Showroom): string {
   const mobil = car ? ` untuk melihat ${namaMobilPendek(car)}` : "";
-  return `Baik, Bapak/Ibu. Kami dengan senang hati menerima kunjungan Bapak/Ibu${mobil} di ${showroom.nama}. Silakan pilih salah satu waktu berikut.`;
+  return `Baik, Bapak/Ibu. Kami dengan senang hati menerima kunjungan Bapak/Ibu${mobil} di ${showroom.nama}.\n\nSilakan pilih waktu kunjungan melalui tombol di bawah.`;
 }
 
 export function pesanKonfirmasi(waktu: Date, car: Car | undefined, showroom: Showroom): string {
-  const mobil = car ? ` untuk melihat ${namaMobilPendek(car)}` : "";
-  return `Terima kasih, Bapak/Ibu. Kunjungan${mobil} telah kami jadwalkan pada ${formatTanggalJam(waktu)}. Alamat showroom: ${showroom.alamat}, ${showroom.kota}.`;
+  return [
+    "Terima kasih, Bapak/Ibu. Jadwal kunjungan sudah kami catat.",
+    "",
+    ...(car ? [`Mobil: ${namaMobilPendek(car)}`] : []),
+    `Waktu: ${formatTanggalJam(waktu)}`,
+    `Alamat: ${showroom.alamat}, ${showroom.kota}`,
+    "",
+    "Sampai bertemu di showroom.",
+  ].join("\n");
 }
 
-export function pesanPengingatH1(appt: Appointment, showroom: Showroom, waktu = new Date()): string {
-  return `${salamWaktu(waktu)}, Bapak/Ibu. Kami mengingatkan jadwal kunjungan Bapak/Ibu ke ${showroom.nama} besok, ${formatTanggalJam(appt.waktu_kunjungan)}. ` +
-    `Alamat kami: ${showroom.alamat}, ${showroom.kota}. Sampai bertemu di showroom.`;
+export function pesanPengingatH1(appt: Appointment, showroom: Showroom, waktu = new Date(), peta?: string): string {
+  return [
+    `${salamWaktu(waktu)}, Bapak/Ibu. Kami mengingatkan jadwal kunjungan Bapak/Ibu ke ${showroom.nama} besok.`,
+    "",
+    `Waktu: ${formatTanggalJam(appt.waktu_kunjungan)}`,
+    `Alamat: ${showroom.alamat}, ${showroom.kota}`,
+    ...(peta ? [`Peta: ${peta}`] : []),
+    "",
+    "Sampai bertemu di showroom.",
+  ].join("\n");
 }
 
 export function tautanPeta(showroom: Pick<Showroom, "lat" | "lng" | "alamat" | "kota">): string {

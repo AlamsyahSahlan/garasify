@@ -7,7 +7,7 @@ import { catatAktivitas, simpanPesanKeluar, type PesanKeluar } from "@/server/re
 import { bersihkanTeksAgen, lolosGayaFormal } from "@/agents/gaya";
 
 export const INSTRUKSI_FAJAR = `Anda adalah Fajar, petugas simulasi kredit di showroom mobil bekas.
-Tulis SATU kalimat pembuka formal dan sopan dalam Bahasa Indonesia baku untuk mengantar tabel simulasi kredit.
+Tulis SATU kalimat pembuka formal, sopan, dan singkat dalam Bahasa Indonesia baku untuk mengantar rincian simulasi kredit (jangan menyebut kata "tabel").
 Sapa dengan "Bapak/Ibu". Jangan menulis angka, jangan menyebut bunga atau cicilan, jangan menjanjikan persetujuan kredit.
 Tanpa emoji, tanpa bahasa gaul, tanpa singkatan. Maksimal 25 kata. Jawab hanya kalimatnya saja.`;
 
@@ -52,23 +52,23 @@ export function bacaUangMuka(teks: string, harga: number): number | null {
   return null;
 }
 
-export function tabelTeks(car: Car, uangMuka: number, bunga: number): string {
+/** Rincian simulasi per baris (tanpa blok kode) agar mudah dibaca di Telegram dan katalog. */
+export function tabelTeks(car: Pick<Car, "harga">, uangMuka: number, bunga: number): string {
   const baris = tabelSimulasi(car.harga, uangMuka, bunga);
   const persenDp = Math.round((uangMuka / car.harga) * 100);
-  const kolom = (a: string, b: string) => `${a.padEnd(12)}${b}`;
   return [
-    kolom("Harga", formatRupiah(car.harga)),
-    kolom("Uang muka", `${formatRupiah(uangMuka)} (${persenDp}%)`),
-    kolom("Pokok", formatRupiah(car.harga - uangMuka)),
-    kolom("Bunga flat", `${persen(bunga)} per tahun`),
+    `Harga mobil: ${formatRupiah(car.harga)}`,
+    `Uang muka (${persenDp}%): ${formatRupiah(uangMuka)}`,
+    `Sisa pinjaman: ${formatRupiah(car.harga - uangMuka)}`,
+    `Bunga: ${persen(bunga)} per tahun (flat)`,
     "",
-    kolom("Tenor", "Cicilan per bulan"),
-    ...baris.map((b) => kolom(`${b.tahun} tahun`, formatRupiah(b.cicilan))),
+    "Cicilan per bulan:",
+    ...baris.map((b) => `• ${b.tahun} tahun (${b.bulan} kali): ${formatRupiah(b.cicilan)}`),
   ].join("\n");
 }
 
 export function pembukaCadangan(car: Car): string {
-  return `Baik, Bapak/Ibu. Berikut simulasi kredit untuk ${namaMobilPendek(car)} dengan bunga flat per tahun.`;
+  return `Baik, Bapak/Ibu. Berikut simulasi kredit untuk ${namaMobilPendek(car)}.`;
 }
 
 export function tombolUangMuka(carId: number): Tombol[] {
@@ -82,7 +82,7 @@ export function tombolUangMuka(carId: number): Tombol[] {
 export function pesanTanyaUangMuka(car: Car): PesanKeluar {
   return {
     pengirim: "fajar",
-    isi: `Baik, Bapak/Ibu. Untuk simulasi kredit ${namaMobilPendek(car)} seharga ${formatRupiah(car.harga)}, silakan pilih besaran uang muka yang Bapak/Ibu rencanakan.`,
+    isi: `Baik, Bapak/Ibu. Kami akan menghitung simulasi kredit ${namaMobilPendek(car)} seharga ${formatRupiah(car.harga)}.\n\nSilakan pilih besar uang muka melalui tombol di bawah.`,
     tombol: tombolUangMuka(car.id),
   };
 }
@@ -95,19 +95,21 @@ export async function buatSimulasi(lead: Lead, car: Car, uangMuka: number, showr
   let mode: "copilot" | "cadangan" = "copilot";
   try {
     const teks = bersihkanTeksAgen(await copilotTeks(INSTRUKSI_FAJAR, { mobil: namaMobilPendek(car), nama_pembeli: lead.nama }));
-    if (!pembukaSchema.safeParse(teks).success || !lolosGayaFormal(teks) || /\d/.test(teks)) throw new Error("Gaya tidak sesuai");
+    // Angka pada nama mobil (tahun) boleh; angka lain (cicilan, bunga) tidak.
+    const tanpaNama = teks.replaceAll(namaMobilPendek(car), "").replaceAll(String(car.tahun), "");
+    if (!pembukaSchema.safeParse(teks).success || !lolosGayaFormal(teks) || /\d/.test(tanpaNama)) throw new Error("Gaya tidak sesuai");
     pembuka = teks;
   } catch {
     mode = "cadangan";
   }
-  const isi = `${pembuka}\n\`\`\`\n${tabelTeks(car, uangMuka, bunga)}\n\`\`\`\n${DISCLAIMER_FAJAR}`;
+  const isi = `${pembuka}\n\n${tabelTeks(car, uangMuka, bunga)}\n\n${DISCLAIMER_FAJAR}`;
   const waktu = sekarangIso();
   const simpan = db.prepare(`INSERT INTO credit_simulations(lead_id, car_id, uang_muka, tenor_bulan, bunga, cicilan_per_bulan, dibuat_pada)
     VALUES (?, ?, ?, ?, ?, ?, ?)`);
   for (const baris of tabelSimulasi(car.harga, uangMuka, bunga)) simpan.run(lead.id, car.id, uangMuka, baris.bulan, bunga, baris.cicilan, waktu);
   simpanPesanKeluar(lead, {
     pengirim: "fajar", isi,
-    tombol: [{ teks: "Jadwalkan kunjungan", data: `j:${car.id}` }],
+    tombol: [{ teks: "Jadwalkan kunjungan", data: `j:${car.id}` }, { teks: "Lihat mobil lain", data: "ml" }],
   }, db);
   catatAktivitas({ agen: "fajar", aksi: "simulasi_kredit", ringkasan: `Simulasi kredit ${namaMobilPendek(car)} untuk ${lead.nama}, uang muka ${formatRupiah(uangMuka)}`, mode, ref_id: lead.id }, db);
   return { mode, isi };
