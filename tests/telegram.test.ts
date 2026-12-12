@@ -99,7 +99,7 @@ describe("Telegram: pemrosesan pesan (bot dipalsukan)", () => {
     await prosesMasukan(saringUpdate(pesan(`/pemilik ${kode}`))!, db, kirim);
     expect(getSetting("telegram_owner_chat_id", db)).toBe("777");
     expect(getSetting("telegram_owner_link_code", db)).not.toBe(kode);
-    expect(terkirim.at(-1)!.teks).toMatch(/tertaut sebagai pemilik Jaya Motor/);
+    expect(terkirim.at(-1)!.teks).toMatch(/tertaut sebagai pemilik Jaya Mobil/);
     expect(db.prepare("SELECT COUNT(*) AS n FROM leads WHERE telegram_chat_id = '777'").get()).toEqual({ n: 0 });
   });
 

@@ -115,7 +115,7 @@ const LEAD_SEED: LeadSeed[] = [
       { dari: "dimas", isi: "Selamat sore, Bapak. Toyota Fortuner 2017 masih tersedia dengan harga Rp 365.000.000. Jarak tempuhnya 88.000 kilometer dan pajak berlaku hingga Februari 2027.", menit: 1 },
       { dari: "pembeli", isi: "Bisa kurang harganya?", menit: 3 },
       { dari: "dimas", isi: "Mohon maaf, Bapak/Ibu, kami tidak dapat memberikan potongan harga melalui pesan. Pembicaraan mengenai harga dapat dilakukan langsung dengan pemilik showroom saat Bapak/Ibu berkunjung.", menit: 4 },
-      { dari: "pemilik", isi: "Selamat sore, Pak Hendra. Saya Anwar, pemilik Jaya Motor. Silakan datang besok, kita bicarakan langsung di showroom.", menit: 30 },
+      { dari: "pemilik", isi: "Selamat sore, Pak Hendra. Saya Anwar, pemilik Jaya Mobil. Silakan datang besok, kita bicarakan langsung di showroom.", menit: 30 },
     ],
   },
   {
@@ -132,7 +132,7 @@ const LEAD_SEED: LeadSeed[] = [
     chat: [
       { dari: "pembeli", isi: "Selamat malam. HR-V 2015 masih tersedia?", menit: 0 },
       { dari: "dimas", isi: "Selamat malam, Bapak. Honda HR-V 2015 masih tersedia dengan harga Rp 198.000.000. Jarak tempuhnya 92.000 kilometer dan pajak perlu diperpanjang.", menit: 1 },
-      { dari: "sinta", isi: "Selamat malam, Bapak Yusuf Hamzah. Kami dari Jaya Motor ingin menyampaikan bahwa Honda HR-V 2015 masih dapat Bapak lihat langsung di showroom. Silakan pilih waktu kunjungan yang sesuai.", menit: 1500 },
+      { dari: "sinta", isi: "Selamat malam, Bapak Yusuf Hamzah. Kami dari Jaya Mobil ingin menyampaikan bahwa Honda HR-V 2015 masih dapat Bapak lihat langsung di showroom. Silakan pilih waktu kunjungan yang sesuai.", menit: 1500 },
     ],
   },
 ];
@@ -166,7 +166,7 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
   migrasi(db);
   const now = Date.now();
   db.prepare(`INSERT INTO showroom(nama, slug, alamat, kota, nomor_telepon, jam_buka, jam_buka_mulai, jam_buka_selesai, warna_utama, logo_path,
-    bunga_flat_per_tahun, batas_pengingat, lat, lng) VALUES ('Jaya Motor', 'jaya-motor', 'Jalan Perintis Kemerdekaan', 'Makassar', '0411-000-000',
+    bunga_flat_per_tahun, batas_pengingat, lat, lng) VALUES ('Jaya Mobil', 'jaya-mobil', 'Jalan Perintis Kemerdekaan', 'Makassar', '0411-000-000',
     '08.00–17.00 WITA', 8, 17, '#1F5F4A', NULL, 5.5, 3, -5.1352, 119.4883)`).run();
   if (!db.prepare("SELECT 1 FROM users WHERE email = 'demo@kemudi.id'").get()) {
     db.prepare("INSERT INTO users(email, nama, password_hash) VALUES ('demo@kemudi.id', 'Anwar', ?)").run(hashSandi("demo123"));

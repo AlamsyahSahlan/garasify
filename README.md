@@ -12,7 +12,7 @@ Kemudi berisi lima agen yang membantu showroom melayani calon pembeli, dari ikla
 | Fajar | Simulasi Kredit | Menghitung cicilan bunga flat tenor 1–5 tahun |
 | Lia | Laporan | Laporan harian pukul 20.00 WITA, dikirim ke Telegram pemilik bila tertaut |
 
-Data contoh: showroom **Jaya Motor**, Jalan Perintis Kemerdekaan, Makassar.
+Data contoh: showroom **Jaya Mobil**, Jalan Perintis Kemerdekaan, Makassar.
 
 ## Menjalankan
 
@@ -63,8 +63,8 @@ Telegram dipakai untuk uji coba chat dengan pembeli. Tanpa Telegram, semua fitur
 
 1. Buka Telegram, cari **@BotFather**.
 2. Kirim `/newbot`.
-3. Isi nama bot, misalnya **Jaya Motor**.
-4. Isi username yang berakhiran `bot`, misalnya **JayaMotorDemoBot**.
+3. Isi nama bot, misalnya **Jaya Mobil**.
+4. Isi username yang berakhiran `bot`, misalnya **JayaMobilDemoBot**.
 5. Salin token yang diberikan.
 
 ### 2. Menempel token
@@ -90,7 +90,7 @@ Catatan: bot hanya bisa mengirim pesan lebih dulu kepada orang yang pernah menek
 1. **Kantor Virtual** (`/kantor`, 30 detik). Tunjukkan lima meja: status langsung, pekerjaan terakhir, jumlah tugas hari ini. Klik meja Dimas untuk melihat riwayat dan kolom **Beri perintah**.
 2. **Tambah mobil + klip** (`/mobil/baru`, 1 menit). Tekan **Isi data contoh**, unggah 4–5 klip (misalnya file di `public\demo\videos`) dengan label, atau centang **pakai 5 klip contoh**. Tekan **Simpan dan buat video iklan**. Halaman mobil menampilkan progres Rara, misalnya "Memotong klip 2 dari 5 (45%)".
 3. **Video tegak dan mendatar** (1 menit). Putar kedua video, salin teks OLX, lalu tekan **Setujui semua**.
-4. **Pembeli bertanya** (1 menit). Buka katalog publik (`/katalog/jaya-motor`), pilih mobil, isi nama, kirim **"Apakah mobil ini masih tersedia?"** (atau dari Telegram). Dimas menjawab formal beserta video tegak.
+4. **Pembeli bertanya** (1 menit). Buka katalog publik (`/katalog/jaya-mobil`), pilih mobil, isi nama, kirim **"Apakah mobil ini masih tersedia?"** (atau dari Telegram). Dimas menjawab formal beserta video tegak.
 5. **Simulasi kredit**. Tekan **Simulasi kredit**, pilih **Uang muka 20%**. Fajar mengirim tabel cicilan 1–5 tahun.
 6. **Tindak lanjut** (30 detik). Di Kantor Virtual, klik meja Sinta, tekan **Jalankan sekarang**. Di widget katalog muncul pengingat dengan 2 tombol jadwal. Pilih salah satu: jadwal muncul di **Jadwal**.
 7. **Laporan** (30 detik). Klik meja Lia atau buka **Laporan**, tekan **Buat laporan sekarang**. Laporan muncul dengan grafik 7 hari (dan terkirim ke Telegram pemilik bila tertaut).

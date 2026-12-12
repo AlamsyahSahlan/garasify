@@ -23,7 +23,7 @@ export default function Beranda() {
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
           <Logo />
           <nav className="ml-auto flex items-center gap-2 text-sm font-semibold">
-            <Link href="/katalog/jaya-motor" className="hidden px-2 text-redup hover:text-teks sm:inline">Contoh katalog</Link>
+            <Link href="/katalog/jaya-mobil" className="hidden px-2 text-redup hover:text-teks sm:inline">Contoh katalog</Link>
             <Link href="/masuk" className="tombol tombol-utama">Coba demo</Link>
           </nav>
         </div>
@@ -36,9 +36,9 @@ export default function Beranda() {
             <p className="mt-4 text-base text-redup">Kemudi membalas chat calon pembeli 24 jam, membuat video iklan dari klip ponsel, menghitung cicilan, dan mencatat jadwal kunjungan ke showroom Anda.</p>
             <div className="mt-6 flex flex-wrap gap-2">
               <Link href="/masuk" className="tombol tombol-utama px-5 py-2.5 text-base">Coba demo</Link>
-              <Link href="/katalog/jaya-motor" className="tombol px-5 py-2.5 text-base">Lihat katalog contoh</Link>
+              <Link href="/katalog/jaya-mobil" className="tombol px-5 py-2.5 text-base">Lihat katalog contoh</Link>
             </div>
-            <p className="mt-3 text-xs text-samar">Demo memakai data contoh showroom Jaya Motor, Makassar.</p>
+            <p className="mt-3 text-xs text-samar">Demo memakai data contoh showroom Jaya Mobil, Makassar.</p>
           </div>
           <figure className="kartu overflow-hidden">
             {adaTangkapan ? (

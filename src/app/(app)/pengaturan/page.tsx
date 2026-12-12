@@ -18,8 +18,8 @@ export const metadata = { title: "Pengaturan" };
 const LANGKAH_BOT = [
   "Buka Telegram, cari @BotFather.",
   "Kirim /newbot.",
-  "Isi nama bot, misalnya Jaya Motor.",
-  "Isi username yang berakhiran 'bot', misalnya JayaMotorDemoBot.",
+  "Isi nama bot, misalnya Jaya Mobil.",
+  "Isi username yang berakhiran 'bot', misalnya JayaMobilDemoBot.",
   "Salin token yang diberikan, lalu tempel di kolom ini.",
 ];
 

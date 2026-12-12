@@ -18,7 +18,7 @@ export default async function HalamanMasuk() {
         <Link href="/" className="mb-6 inline-block"><Logo /></Link>
         <div className="kartu p-5">
           <h1 className="text-lg font-extrabold">Masuk ke Kemudi</h1>
-          <p className="mb-4 text-sm text-redup">Akun demo sudah terisi. Showroom contoh: Jaya Motor, Makassar.</p>
+          <p className="mb-4 text-sm text-redup">Akun demo sudah terisi. Showroom contoh: Jaya Mobil, Makassar.</p>
           <form action={aksiMasukDemo} className="mb-4">
             <TombolKirim className="tombol tombol-utama w-full" proses="Masuk...">Masuk sebagai demo</TombolKirim>
           </form>
