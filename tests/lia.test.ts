@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { hitungLaporan, saranCadangan, saranValid, teksLaporan } from "@/agents/lia";
-import { dariWita } from "@/lib/waktu";
+import { dariLokal } from "@/lib/waktu";
 
-const w = (tgl: number, jam: number) => dariWita(2026, 12, tgl, jam).toISOString();
+const w = (tgl: number, jam: number) => dariLokal(2026, 12, tgl, jam).toISOString();
 
 describe("Lia: angka laporan dihitung kode", () => {
   const masukan = {

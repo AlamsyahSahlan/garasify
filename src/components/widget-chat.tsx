@@ -6,7 +6,7 @@ import { IsiPesan } from "@/components/isi-pesan";
 
 type Pesan = { id: number; arah: "masuk" | "keluar"; pengirim: string; isi: string; lampiran: string | null; tombol: { teks: string; data: string }[]; waktu: string };
 
-export function WidgetChat({ carId, namaShowroom, saran }: { carId?: number | null; namaShowroom: string; saran?: string[] }) {
+export function WidgetChat({ slug, carId, namaShowroom, saran }: { slug: string; carId?: number | null; namaShowroom: string; saran?: string[] }) {
   const [nama, setNama] = useState<string | null>(null);
   const [siap, setSiap] = useState(false);
   const [pesan, setPesan] = useState<Pesan[]>([]);
@@ -20,7 +20,7 @@ export function WidgetChat({ carId, namaShowroom, saran }: { carId?: number | nu
 
   const muat = useCallback(async () => {
     try {
-      const res = await fetch(`/api/katalog/chat?setelah=${terakhir.current}`, { cache: "no-store" });
+      const res = await fetch(`/api/katalog/chat?${new URLSearchParams({ slug, setelah: String(terakhir.current) })}`, { cache: "no-store" });
       const data = (await res.json()) as { lead: { nama: string } | null; pesan: Pesan[]; mengetik: boolean };
       setNama(data.lead?.nama ?? null);
       setMengetik(data.mengetik);
@@ -30,7 +30,7 @@ export function WidgetChat({ carId, namaShowroom, saran }: { carId?: number | nu
       }
     } catch { /* coba lagi pada putaran berikutnya */ }
     setSiap(true);
-  }, []);
+  }, [slug]);
 
   useEffect(() => {
     const awal = setTimeout(muat, 0);
@@ -46,7 +46,7 @@ export function WidgetChat({ carId, namaShowroom, saran }: { carId?: number | nu
     setGalat(null);
     setKirim(true);
     try {
-      const res = await fetch("/api/katalog/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const res = await fetch("/api/katalog/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, slug }) });
       const data = (await res.json()) as { ok: boolean; pesan?: string; lead?: { nama: string } };
       if (!data.ok) setGalat(data.pesan ?? "Pesan gagal dikirim.");
       if (data.lead) setNama(data.lead.nama);

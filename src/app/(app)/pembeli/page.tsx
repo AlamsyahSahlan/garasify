@@ -11,20 +11,30 @@ import type { Tombol } from "@/lib/types";
 import { STATUS_LEAD } from "@/lib/types";
 import { formatTanggalJam, relatif } from "@/lib/waktu";
 import { getDb } from "@/server/db";
-import { daftarLead } from "@/server/kueri";
-import { ambilLead, ambilMobil, pesanLead } from "@/server/repo";
+import { daftarLead, FILTER_STATUS_KHUSUS } from "@/server/kueri";
+import { ambilShowroom, leadShowroom, mobilShowroom, pesanLead } from "@/server/repo";
+import { wajibMasuk } from "@/server/sesi";
 
 export const metadata = { title: "Pembeli" };
 
 const LABEL_KIRIM: Record<string, string> = { antre: "Dalam antrean", terkirim: "Terkirim", gagal: "Gagal terkirim", demo: "Demo (tanpa Telegram)" };
 
-export default async function HalamanPembeli({ searchParams }: { searchParams: Promise<{ lead?: string }> }) {
+const LABEL_SUMBER: Record<string, string> = { telegram: "Telegram", katalog: "Katalog", manual: "Manual" };
+
+type Cari = { lead?: string; q?: string; status?: string; sumber?: string };
+
+export default async function HalamanPembeli({ searchParams }: { searchParams: Promise<Cari> }) {
   await connection();
-  const { lead: leadParam } = await searchParams;
-  const leads = daftarLead();
-  const lead = ambilLead(Number(leadParam ?? leads[0]?.id ?? 0));
+  const { showroom_id: sid } = await wajibMasuk();
+  const zona = ambilShowroom(sid).zona_waktu;
+  const cari = await searchParams;
+  const { lead: leadParam, q = "", status = "", sumber = "" } = cari;
+  const leads = daftarLead(sid, { q, status, sumber });
+  const lead = leadShowroom(sid, Number(leadParam ?? leads[0]?.id ?? 0));
   const pesan = lead ? pesanLead(lead.id) : [];
-  const car = lead?.car_id_diminati ? ambilMobil(lead.car_id_diminati) : undefined;
+  const car = lead?.car_id_diminati ? mobilShowroom(sid, lead.car_id_diminati) : undefined;
+  const adaFilter = !!(q || status || sumber);
+  const tautan = (id: number) => `/pembeli?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), ...(sumber ? { sumber } : {}), lead: String(id) })}#percakapan`;
   const db = getDb();
   const janji = lead ? (db.prepare("SELECT * FROM appointments WHERE lead_id = ? ORDER BY waktu_kunjungan DESC").all(lead.id) as { id: number; waktu_kunjungan: string; status: string }[]) : [];
   const simulasi = lead ? (db.prepare("SELECT * FROM credit_simulations WHERE lead_id = ? ORDER BY id DESC LIMIT 5").all(lead.id) as { id: number; uang_muka: number; tenor_bulan: number; cicilan_per_bulan: number }[]) : [];
@@ -34,22 +44,44 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
     <>
       <Penyegar detik={3} />
       <JudulHalaman judul="Pembeli" keterangan="Semua chat calon pembeli dari Telegram dan katalog." />
+      <form className="kartu mb-4 grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-[1fr_200px_170px_auto]" role="search" aria-label="Cari calon pembeli">
+        <label className="sr-only" htmlFor="q-pembeli">Cari nama, nomor telepon, atau username</label>
+        <input id="q-pembeli" name="q" defaultValue={q} className="masukan" placeholder="Cari nama, nomor telepon, atau @username" />
+        <label className="sr-only" htmlFor="status-filter">Status</label>
+        <select id="status-filter" name="status" defaultValue={status} className="masukan">
+          <option value="">Semua status</option>
+          {Object.entries(FILTER_STATUS_KHUSUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          {STATUS_LEAD.map((s) => <option key={s} value={s}>{LABEL_STATUS_LEAD[s]}</option>)}
+        </select>
+        <label className="sr-only" htmlFor="sumber-filter">Sumber chat</label>
+        <select id="sumber-filter" name="sumber" defaultValue={sumber} className="masukan">
+          <option value="">Semua sumber</option>
+          <option value="telegram">Telegram</option>
+          <option value="katalog">Katalog</option>
+          <option value="manual">Manual</option>
+        </select>
+        <div className="flex gap-2">
+          <button className="tombol tombol-utama flex-1">Terapkan</button>
+          {adaFilter && <Link href="/pembeli" className="tombol">Reset</Link>}
+        </div>
+      </form>
       <div className="grid gap-4 lg:grid-cols-[300px_1fr] xl:grid-cols-[300px_1fr_280px]">
         <section className="kartu max-h-[75vh] overflow-y-auto" aria-label="Daftar calon pembeli">
-          {leads.length === 0 ? <Kosong>Belum ada calon pembeli.</Kosong> : (
+          <p className="border-b border-garis px-3 py-2 text-xs font-semibold text-samar">{leads.length} calon pembeli{adaFilter ? " cocok" : ""}</p>
+          {leads.length === 0 ? <Kosong>{adaFilter ? "Tidak ada calon pembeli yang cocok dengan pencarian." : "Belum ada calon pembeli."}</Kosong> : (
             <ul className="divide-y divide-garis">
               {leads.map((l) => (
                 <li key={l.id}>
-                  <Link href={`/pembeli?lead=${l.id}#percakapan`} aria-current={l.id === lead?.id ? "true" : undefined}
+                  <Link href={tautan(l.id)} aria-current={l.id === lead?.id ? "true" : undefined}
                     className={`block px-3 py-2.5 ${l.id === lead?.id ? "bg-utama-muda" : "hover:bg-latar"}`}>
                     <div className="flex items-center gap-2">
                       <span className="flex-1 truncate text-sm font-semibold">{l.nama}</span>
-                      <span className="text-[11px] text-samar">{l.waktu_terakhir ? relatif(l.waktu_terakhir) : ""}</span>
+                      <span className="text-[11px] text-samar">{l.waktu_terakhir ? relatif(l.waktu_terakhir, new Date().getTime(), zona) : ""}</span>
                     </div>
                     <p className="truncate text-xs text-redup">{l.pesan_terakhir?.replace(/```[\s\S]*?```/g, "[tabel]") ?? "-"}</p>
                     <div className="mt-1 flex flex-wrap gap-1">
                       <StatusLeadLencana status={l.status} />
-                      <Lencana>{l.sumber === "telegram" ? "Telegram" : "Katalog"}</Lencana>
+                      <Lencana>{LABEL_SUMBER[l.sumber] ?? l.sumber}</Lencana>
                       {l.perlu_pemilik ? <Lencana nada="aksen">Perlu pemilik</Lencana> : null}
                       {l.agen_aktif === "pemilik" && <Lencana nada="utama">Diambil alih</Lencana>}
                     </div>
@@ -87,7 +119,7 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
                         {tombol.length > 0 && (
                           <div className="mt-2 flex flex-wrap gap-1">{tombol.map((t) => <span key={t.data} className="rounded-k border border-garis bg-panel px-2 py-0.5 text-[11px] font-semibold text-redup">{t.teks}</span>)}</div>
                         )}
-                        <p className="mt-1 text-[10px] text-samar">{formatTanggalJam(m.waktu)}{keluar ? ` · ${LABEL_KIRIM[m.status_kirim]}` : ""}</p>
+                        <p className="mt-1 text-[10px] text-samar">{formatTanggalJam(m.waktu, zona)}{keluar ? ` · ${LABEL_KIRIM[m.status_kirim]}` : ""}</p>
                       </div>
                     </li>
                   );
@@ -107,7 +139,7 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
           <section className="kartu h-fit lg:col-span-2 xl:col-span-1" aria-label="Info calon pembeli">
             <h2 className="judul-bagian border-b border-garis px-4 py-3">Info calon pembeli</h2>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 p-4 text-sm">
-              <dt className="text-samar">Sumber</dt><dd>{lead.sumber === "telegram" ? "Telegram" : "Katalog"}</dd>
+              <dt className="text-samar">Sumber</dt><dd>{LABEL_SUMBER[lead.sumber] ?? lead.sumber}</dd>
               <dt className="text-samar">Telegram</dt><dd>{lead.telegram_username ? `@${lead.telegram_username}` : "-"}</dd>
               <dt className="text-samar">Telepon</dt><dd>{lead.nomor_telepon ?? "-"}</dd>
               <dt className="text-samar">Mobil</dt><dd>{car ? <Link className="font-semibold text-utama" href={`/mobil/${car.id}`}>{car.merek} {car.model} {car.tahun}</Link> : "-"}</dd>
@@ -126,7 +158,7 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
             {janji.length > 0 && (
               <div className="border-t border-garis p-4 text-sm">
                 <h3 className="judul-bagian mb-1.5">Jadwal kunjungan</h3>
-                <ul className="space-y-1">{janji.map((j) => <li key={j.id}>{formatTanggalJam(j.waktu_kunjungan)} · <span className="capitalize">{j.status}</span></li>)}</ul>
+                <ul className="space-y-1">{janji.map((j) => <li key={j.id}>{formatTanggalJam(j.waktu_kunjungan, zona)} · <span className="capitalize">{j.status}</span></li>)}</ul>
               </div>
             )}
             {simulasi.length > 0 && (

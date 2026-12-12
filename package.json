@@ -16,7 +16,9 @@
     "test": "vitest run",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "mulai-baru": "tsx scripts/seed.ts --baru"
+    "mulai-baru": "tsx scripts/seed.ts --baru",
+    "reset-sandi": "tsx scripts/reset-sandi.ts",
+    "admin": "tsx scripts/admin.ts"
   },
   "dependencies": {
     "@github/copilot-sdk": "1.0.22",

@@ -9,7 +9,7 @@ import { bersihkanTeksAgen, lolosGayaFormal } from "@/agents/gaya";
 import { pajakHidup } from "@/agents/dimas";
 import { jumlahKata, rencanakanSegmen, type BahanKlip } from "@/agents/rara-logika";
 import { copilotJson } from "@/server/copilot";
-import { getDb, getSetting, sekarangIso, type Db } from "@/server/db";
+import { getDb, getSetelan, sekarangIso, type Db } from "@/server/db";
 import { MEDIA_DIR, pathDisk, pathRelatifMedia, PUBLIC_DIR } from "@/server/media";
 import { renderIklan } from "@/server/render-iklan";
 import { ambilMobil, ambilShowroom, antrekanJob, catatAktivitas, mediaMobil, perbaruiAktivitas, progresJob } from "@/server/repo";
@@ -91,9 +91,10 @@ export function pathMusik(): string | null {
 export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCopilot?: boolean; setujui?: boolean } = {}, db: Db = getDb()) {
   const car = ambilMobil(carId, db);
   if (!car) throw new Error("Mobil tidak ditemukan.");
-  const showroom = ambilShowroom(db);
+  const sid = car.showroom_id;
+  const showroom = ambilShowroom(sid, db);
   const nama = namaMobilPendek(car);
-  const aktivitas = catatAktivitas({ agen: "rara", aksi: "buat_video", ringkasan: `Menyiapkan video ${nama}`, status: "berjalan", ref_id: carId }, db);
+  const aktivitas = catatAktivitas(sid, { agen: "rara", aksi: "buat_video", ringkasan: `Menyiapkan video ${nama}`, status: "berjalan", ref_id: carId }, db);
   const lapor = (persen: number, teks: string) => {
     progresJob(jobId, persen, teks, db);
     perbaruiAktivitas(aktivitas, { ringkasan: `${teks} (${Math.round(persen)}%) · ${nama}` }, db);
@@ -117,7 +118,7 @@ export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCo
     }
     const segmen = rencanakanSegmen(bahan);
     lapor(22, "Menulis teks iklan");
-    const bot = getSetting("telegram_bot_username", db);
+    const bot = getSetelan(sid, "telegram_bot_token", db) ? getSetelan(sid, "telegram_bot_username", db) : null;
     let teks = teksCadangan(car, showroom, bot);
     let mode: "copilot" | "cadangan" = "cadangan";
     if (!opsi.tanpaCopilot) {
@@ -161,21 +162,21 @@ export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCo
     }
     const waktu = sekarangIso();
     const status = opsi.setujui ? "disetujui" : "draf";
-    const simpan = db.prepare("INSERT INTO ad_assets(car_id, jenis, path_atau_isi, status, dibuat_pada) VALUES (?, ?, ?, ?, ?)");
-    simpan.run(carId, "video_tegak", hasilVideo.tegak, status, waktu);
-    simpan.run(carId, "video_mendatar", hasilVideo.mendatar, status, waktu);
-    simpan.run(carId, "teks_olx", teks.olx, status, waktu);
-    simpan.run(carId, "teks_facebook", teks.facebook, status, waktu);
-    simpan.run(carId, "teks_instagram", teks.instagram, status, waktu);
-    simpan.run(carId, "teks_telegram", teks.telegram, status, waktu);
+    const simpan = db.prepare("INSERT INTO ad_assets(showroom_id, car_id, jenis, path_atau_isi, status, dibuat_pada) VALUES (?, ?, ?, ?, ?, ?)");
+    simpan.run(sid, carId, "video_tegak", hasilVideo.tegak, status, waktu);
+    simpan.run(sid, carId, "video_mendatar", hasilVideo.mendatar, status, waktu);
+    simpan.run(sid, carId, "teks_olx", teks.olx, status, waktu);
+    simpan.run(sid, carId, "teks_facebook", teks.facebook, status, waktu);
+    simpan.run(sid, carId, "teks_instagram", teks.instagram, status, waktu);
+    simpan.run(sid, carId, "teks_telegram", teks.telegram, status, waktu);
     progresJob(jobId, 100, "Selesai", db);
     if (opsi.setujui) {
       perbaruiAktivitas(aktivitas, { status: "selesai", mode, ringkasan: `Video iklan ${nama} dibuat dan siap dikirim ke pembeli` }, db);
     } else {
       perbaruiAktivitas(aktivitas, { status: "menunggu_persetujuan", mode, ringkasan: `Video tegak dan mendatar ${nama} siap ditinjau` }, db);
       // Pemilik bisa langsung melihat dan menyetujui video dari Telegram.
-      if (getSetting("telegram_owner_chat_id", db)) {
-        antrekanJob("kirim_pemilik", {
+      if (getSetelan(sid, "telegram_owner_chat_id", db)) {
+        antrekanJob(sid, "kirim_pemilik", {
           teks: `Video iklan ${nama} sudah jadi. Periksa videonya, lalu tekan Setujui video agar video ini dikirim ke pembeli.`,
           lampiran: hasilVideo.tegak, tombol: [{ teks: "Setujui video", data: `sv:${carId}` }],
         }, db);

@@ -131,7 +131,7 @@ type Konteks = { car?: Car; showroom: Showroom; waktu?: Date };
 /** Keputusan berbasis aturan (mode cadangan). Aturan keamanan (nego, kredit, jadwal) selalu memakai fungsi ini. */
 export function putuskanCadangan(teks: string, { car, showroom, waktu = new Date() }: Konteks): KeputusanDimas {
   const niat = kenaliNiat(teks);
-  const salam = salamWaktu(waktu);
+  const salam = salamWaktu(waktu, showroom.zona_waktu);
   if (niat.includes("nego")) return { jenis: "tolak_nego", pesan: pesanTolakNego() };
   if (niat.includes("kredit")) return car ? { jenis: "ke_fajar" } : { jenis: "pilih_mobil", pesan: "Baik, Bapak/Ibu. Mohon pilih mobil yang ingin dihitung simulasi kreditnya." };
   const bagian = niat.includes("video") ? kenaliBagian(teks) : [];
@@ -179,7 +179,7 @@ export function inputCopilotDimas(teks: string, car: Car | undefined, showroom: 
   return {
     pesan_pembeli: teks.slice(0, 600),
     nama_pembeli: lead.nama,
-    salam_sesuai_waktu: salamWaktu(),
+    salam_sesuai_waktu: salamWaktu(Date.now(), showroom.zona_waktu),
     mobil: car ? {
       nama: namaMobil(car), warna: car.warna, transmisi: LABEL_TRANSMISI[car.transmisi] ?? car.transmisi, bahan_bakar: car.bahan_bakar,
       jarak_tempuh_km: car.jarak_tempuh_km, harga: formatRupiah(car.harga), pajak_berlaku_sampai: car.pajak_berlaku_sampai ? formatBulanTahun(car.pajak_berlaku_sampai) : "tidak ada data",

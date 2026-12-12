@@ -1,7 +1,7 @@
 import type { StatusLead } from "@/lib/types";
 import { LABEL_STATUS_LEAD, WARNA_STATUS_LEAD } from "@/lib/agen";
 
-const WARNA_TITIK = { hijau: "bg-[#1B7A54]", abu: "bg-[#B8B4A8]", aksen: "bg-aksen", kuning: "bg-emas", utama: "bg-utama" } as const;
+const WARNA_TITIK = { hijau: "bg-[#12A374]", abu: "bg-garis-kuat", aksen: "bg-aksen", kuning: "bg-emas", utama: "bg-utama" } as const;
 
 export function Titik({ warna }: { warna: keyof typeof WARNA_TITIK }) {
   return <span aria-hidden="true" className={`inline-block size-2 shrink-0 rounded-full ${WARNA_TITIK[warna]}`} />;

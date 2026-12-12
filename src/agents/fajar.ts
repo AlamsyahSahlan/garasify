@@ -90,13 +90,13 @@ export async function buatSimulasi(lead: Lead, car: Car, uangMuka: number, showr
   }
   const isi = `${pembuka}\n\n${tabelTeks(car, uangMuka, bunga)}\n\n${DISCLAIMER_FAJAR}`;
   const waktu = sekarangIso();
-  const simpan = db.prepare(`INSERT INTO credit_simulations(lead_id, car_id, uang_muka, tenor_bulan, bunga, cicilan_per_bulan, dibuat_pada)
-    VALUES (?, ?, ?, ?, ?, ?, ?)`);
-  for (const baris of tabelSimulasi(car.harga, uangMuka, bunga)) simpan.run(lead.id, car.id, uangMuka, baris.bulan, bunga, baris.cicilan, waktu);
+  const simpan = db.prepare(`INSERT INTO credit_simulations(showroom_id, lead_id, car_id, uang_muka, tenor_bulan, bunga, cicilan_per_bulan, dibuat_pada)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+  for (const baris of tabelSimulasi(car.harga, uangMuka, bunga)) simpan.run(lead.showroom_id, lead.id, car.id, uangMuka, baris.bulan, bunga, baris.cicilan, waktu);
   simpanPesanKeluar(lead, {
     pengirim: "fajar", isi,
     tombol: [{ teks: "Jadwalkan kunjungan", data: `j:${car.id}` }, TOMBOL_MOBIL_LAIN],
   }, db);
-  catatAktivitas({ agen: "fajar", aksi: "simulasi_kredit", ringkasan: `Simulasi kredit ${namaMobilPendek(car)} untuk ${lead.nama}, uang muka ${formatRupiah(uangMuka)}`, mode, ref_id: lead.id }, db);
+  catatAktivitas(lead.showroom_id, { agen: "fajar", aksi: "simulasi_kredit", ringkasan: `Simulasi kredit ${namaMobilPendek(car)} untuk ${lead.nama}, uang muka ${formatRupiah(uangMuka)}`, mode, ref_id: lead.id }, db);
   return { mode, isi };
 }

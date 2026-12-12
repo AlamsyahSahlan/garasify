@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { NAMA_APLIKASI } from "@/lib/merek";
-import { getDb, getSetting, setSetting } from "@/server/db";
+import { getDb, setSetting } from "@/server/db";
 import { periksaCopilot } from "@/server/copilot";
 import { jalankanProses, pathFfmpeg, pathFfprobe } from "@/server/video";
 
@@ -39,14 +39,14 @@ export function periksaDatabase(): HasilPeriksa {
   }
 }
 
+/** Ringkasan bot Telegram semua showroom (setiap showroom memakai bot sendiri). */
 export function periksaTelegram(): HasilPeriksa {
-  const token = getSetting("telegram_bot_token");
-  const username = getSetting("telegram_bot_username");
-  if (!token) return { nama: "Telegram", ok: false, pesan: "Belum tersambung (opsional untuk demo).", perbaikan: "Buat bot di @BotFather lalu tempel tokennya di halaman Pengaturan." };
-  const status = getSetting("telegram_status");
-  const data = status ? (JSON.parse(status) as { ok: boolean; pesan: string }) : null;
-  if (data && !data.ok) return { nama: "Telegram", ok: false, pesan: data.pesan, perbaikan: "Periksa token di halaman Pengaturan dan koneksi internet." };
-  return { nama: "Telegram", ok: true, pesan: username ? `Tersambung sebagai @${username}.` : "Token tersimpan, menunggu pekerja latar." };
+  const db = getDb();
+  const bot = db.prepare(`SELECT s.nama, b.value AS username FROM showroom_settings t JOIN showroom s ON s.id = t.showroom_id
+    LEFT JOIN showroom_settings b ON b.showroom_id = t.showroom_id AND b.key = 'telegram_bot_username'
+    WHERE t.key = 'telegram_bot_token' AND t.value IS NOT NULL ORDER BY s.id`).all() as { nama: string; username: string | null }[];
+  if (!bot.length) return { nama: "Telegram", ok: false, pesan: "Belum ada showroom yang menyambungkan bot (opsional untuk demo).", perbaikan: "Buat bot di @BotFather lalu tempel tokennya di halaman Pengaturan." };
+  return { nama: "Telegram", ok: true, pesan: `${bot.length} bot showroom: ${bot.map((b) => `${b.nama}${b.username ? ` (@${b.username})` : ""}`).join(", ")}.` };
 }
 
 export async function periksaSemua(): Promise<HasilPeriksa[]> {

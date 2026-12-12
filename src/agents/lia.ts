@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { formatTanggal, tambahHari, tanggalWita } from "@/lib/waktu";
+import { formatTanggalKalender, tambahHari, tanggalLokal, ZONA_BAWAAN } from "@/lib/waktu";
 import { bersihkanTeksAgen, lolosGayaFormal } from "@/agents/gaya";
 
 export const INSTRUKSI_LIA = `Anda adalah Lia, penyusun laporan harian untuk pemilik showroom mobil bekas.
@@ -16,6 +16,8 @@ type MobilRingkas = { id: number; nama: string; status: string; dibuat_pada?: st
 
 export type MasukanLaporan = {
   tanggal: string;
+  /** Zona waktu showroom; batas hari dihitung menurut zona ini. */
+  zona?: string;
   pesan: { lead_id: number; arah: string; waktu: string }[];
   leads: { id: number; dibuat_pada: string; car_id_diminati: number | null; perlu_pemilik: number; status: string }[];
   janji: { lead_id: number; waktu_kunjungan: string; status: string; dibuat_pada: string }[];
@@ -37,10 +39,12 @@ export type DataLaporan = {
 
 /** Semua angka laporan dihitung oleh kode, bukan oleh Copilot. */
 export function hitungLaporan(m: MasukanLaporan): DataLaporan {
-  const hariIni = (w: string) => tanggalWita(w) === m.tanggal;
+  const zona = m.zona ?? ZONA_BAWAAN;
+  const tanggalDi = (w: string) => tanggalLokal(w, zona);
+  const hariIni = (w: string) => tanggalDi(w) === m.tanggal;
   const besok = tambahHari(m.tanggal, 1);
   const awal7 = tambahHari(m.tanggal, -6);
-  const dalam7Hari = (w: string) => { const t = tanggalWita(w); return t >= awal7 && t <= m.tanggal; };
+  const dalam7Hari = (w: string) => { const t = tanggalDi(w); return t >= awal7 && t <= m.tanggal; };
 
   const masukHariIni = m.pesan.filter((p) => p.arah === "masuk" && hariIni(p.waktu));
   const serius = new Set<number>();
@@ -65,7 +69,7 @@ export function hitungLaporan(m: MasukanLaporan): DataLaporan {
     }
   }
   const tidakDitanyakan = m.mobil
-    .filter((c) => c.status === "tersedia" && !hitung.has(c.id) && (!c.dibuat_pada || tanggalWita(c.dibuat_pada) <= awal7))
+    .filter((c) => c.status === "tersedia" && !hitung.has(c.id) && (!c.dibuat_pada || tanggalDi(c.dibuat_pada) <= awal7))
     .map((c) => ({ car_id: c.id, nama: c.nama }));
 
   return {
@@ -73,7 +77,7 @@ export function hitungLaporan(m: MasukanLaporan): DataLaporan {
     chat_masuk: masukHariIni.length,
     lead_baru: m.leads.filter((l) => hariIni(l.dibuat_pada)).length,
     lead_serius: serius.size,
-    kunjungan_besok: m.janji.filter((j) => j.status === "terjadwal" && tanggalWita(j.waktu_kunjungan) === besok).length,
+    kunjungan_besok: m.janji.filter((j) => j.status === "terjadwal" && tanggalDi(j.waktu_kunjungan) === besok).length,
     terjual: m.mobil.filter((c) => c.status === "terjual" && c.terjual_pada && hariIni(c.terjual_pada)).length,
     menunggu_pemilik: m.leads.filter((l) => l.perlu_pemilik).length,
     paling_diminati: paling,
@@ -100,7 +104,7 @@ export function saranValid(saran: string[]): string[] | null {
 export function teksLaporan(namaShowroom: string, d: DataLaporan, saran: string[]): string {
   return [
     `Laporan harian ${namaShowroom}`,
-    formatTanggal(`${d.tanggal}T12:00:00+08:00`, { hari: true }),
+    formatTanggalKalender(d.tanggal, { hari: true }),
     "",
     `Chat masuk: ${d.chat_masuk}`,
     `Calon pembeli baru: ${d.lead_baru}`,

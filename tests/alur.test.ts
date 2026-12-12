@@ -17,6 +17,7 @@ import { isiDataContoh } from "@/server/seed";
 import { simpanPesanMasuk } from "@/server/repo";
 
 let db: Db;
+let sid: number;
 let carId: number;
 let leadId: number;
 
@@ -30,10 +31,10 @@ const lead = () => db.prepare("SELECT * FROM leads WHERE id = ?").get(leadId) as
 beforeEach(async () => {
   db = bukaDb(":memory:");
   setDb(db);
-  await isiDataContoh(db, { tanpaVideo: true });
+  sid = await isiDataContoh(db, { tanpaVideo: true });
   carId = (db.prepare("SELECT id FROM cars WHERE model = 'Xpander Cross'").get() as { id: number }).id;
   db.prepare("INSERT INTO ad_assets(car_id, jenis, path_atau_isi, status, dibuat_pada) VALUES (?, 'video_tegak', 'media/iklan/9/1-tegak.mp4', 'disetujui', ?)").run(carId, sekarangIso());
-  leadId = Number(db.prepare("INSERT INTO leads(nama, car_id_diminati, sumber, status, dibuat_pada) VALUES ('Budi', ?, 'katalog', 'baru', ?)").run(carId, sekarangIso()).lastInsertRowid);
+  leadId = Number(db.prepare("INSERT INTO leads(showroom_id, nama, car_id_diminati, sumber, status, dibuat_pada) VALUES (?, 'Budi', ?, 'katalog', 'baru', ?)").run(sid, carId, sekarangIso()).lastInsertRowid);
   palsu.teks.mockReset().mockRejectedValue(new Error("Copilot mati"));
   palsu.json.mockReset().mockRejectedValue(new Error("Copilot mati"));
 });
@@ -74,7 +75,7 @@ describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
     expect(simulasi.isi.endsWith(DISCLAIMER_FAJAR)).toBe(true);
     expect(db.prepare("SELECT COUNT(*) AS n FROM credit_simulations WHERE lead_id = ?").get(leadId)).toEqual({ n: 5 });
 
-    const hasilSinta = jalankanSinta({ paksa: true }, db);
+    const hasilSinta = jalankanSinta(sid, { paksa: true }, db);
     expect(hasilSinta.pengingat).toBeGreaterThanOrEqual(1);
     const pengingat = terakhir();
     expect(pengingat.pengirim).toBe("sinta");
@@ -88,7 +89,7 @@ describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
     expect(terakhir().isi).toMatch(/^Terima kasih, Bapak\/Ibu\. Jadwal kunjungan sudah kami catat\.\n\nMobil: /);
     expect(tombol(terakhir())).toEqual([{ teks: "Lihat mobil lain", data: "ml" }]);
 
-    const laporan = await jalankanLia({}, db);
+    const laporan = await jalankanLia(sid, {}, db);
     expect(laporan.mode).toBe("cadangan");
     expect(laporan.data.chat_masuk).toBeGreaterThanOrEqual(1);
     expect(laporan.data.lead_serius).toBeGreaterThanOrEqual(1);
@@ -178,7 +179,7 @@ describe("Dimas dengan Copilot (dipalsukan)", () => {
 
   it("Lia memakai saran Copilot bila valid", async () => {
     palsu.json.mockResolvedValue({ saran: ["Unggah video baru Honda HR-V 2015 karena belum ditanyakan selama 7 hari.", "Konfirmasi kunjungan besok melalui telepon pada pagi hari."] });
-    const hasil = await jalankanLia({}, db);
+    const hasil = await jalankanLia(sid, {}, db);
     expect(hasil.mode).toBe("copilot");
     expect(hasil.saran).toHaveLength(2);
   });

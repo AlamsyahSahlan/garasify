@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { aksiTindakLanjut, jamTenang, perluPengingatH1, slotKunjungan, slotValid } from "@/agents/sinta";
 import type { Appointment } from "@/lib/types";
-import { bagianWita, dariWita } from "@/lib/waktu";
+import { bagianLokal, dariLokal } from "@/lib/waktu";
 
-const sekarang = dariWita(2026, 12, 12, 10); // Sabtu 12 Des 2026 pukul 10.00 WITA
+const sekarang = dariLokal(2026, 12, 12, 10); // Sabtu 12 Des 2026 pukul 10.00 WITA
 const jamLalu = (n: number) => new Date(sekarang.getTime() - n * 3600_000).toISOString();
 const dasar = { status: "tertarik" as const, sumber: "telegram" as const, jumlah_pengingat: 0, agen_aktif: "dimas", terakhir_pesan_masuk: jamLalu(30), terakhir_dihubungi: jamLalu(29) };
 
@@ -35,36 +35,36 @@ describe("Sinta: aturan tindak lanjut", () => {
   });
 
   it("jam tenang 21.00-07.00 WITA", () => {
-    expect(jamTenang(dariWita(2026, 12, 12, 21))).toBe(true);
-    expect(jamTenang(dariWita(2026, 12, 12, 6, 59))).toBe(true);
-    expect(jamTenang(dariWita(2026, 12, 12, 7))).toBe(false);
-    expect(jamTenang(dariWita(2026, 12, 12, 20, 59))).toBe(false);
+    expect(jamTenang(dariLokal(2026, 12, 12, 21))).toBe(true);
+    expect(jamTenang(dariLokal(2026, 12, 12, 6, 59))).toBe(true);
+    expect(jamTenang(dariLokal(2026, 12, 12, 7))).toBe(false);
+    expect(jamTenang(dariLokal(2026, 12, 12, 20, 59))).toBe(false);
   });
 
   it("menawarkan 2 jadwal besok di dalam jam buka", () => {
     const slot = slotKunjungan(sekarang, { jam_buka_mulai: 8, jam_buka_selesai: 17 });
     expect(slot).toHaveLength(2);
     for (const s of slot) {
-      const b = bagianWita(s);
+      const b = bagianLokal(s);
       expect(b.tanggal).toBe(13);
       expect(b.jam).toBeGreaterThanOrEqual(8);
       expect(b.jam).toBeLessThan(17);
     }
     const sempit = slotKunjungan(sekarang, { jam_buka_mulai: 13, jam_buka_selesai: 16 });
-    for (const s of sempit) expect(bagianWita(s).jam).toBeGreaterThanOrEqual(13);
+    for (const s of sempit) expect(bagianLokal(s).jam).toBeGreaterThanOrEqual(13);
     expect(slotValid(Math.round(slot[0].getTime() / 60000), sekarang, { jam_buka_mulai: 8, jam_buka_selesai: 17 })).not.toBeNull();
-    expect(slotValid(Math.round(dariWita(2026, 12, 13, 22).getTime() / 60000), sekarang, { jam_buka_mulai: 8, jam_buka_selesai: 17 })).toBeNull();
-    expect(slotValid(Math.round(dariWita(2026, 12, 11, 10).getTime() / 60000), sekarang, { jam_buka_mulai: 8, jam_buka_selesai: 17 })).toBeNull();
+    expect(slotValid(Math.round(dariLokal(2026, 12, 13, 22).getTime() / 60000), sekarang, { jam_buka_mulai: 8, jam_buka_selesai: 17 })).toBeNull();
+    expect(slotValid(Math.round(dariLokal(2026, 12, 11, 10).getTime() / 60000), sekarang, { jam_buka_mulai: 8, jam_buka_selesai: 17 })).toBeNull();
   });
 
   it("pengingat H-1 hanya untuk jadwal besok yang belum diingatkan", () => {
     const janji = (id: number, waktu: Date, extra: Partial<Appointment> = {}): Appointment =>
-      ({ id, lead_id: id, car_id: 1, waktu_kunjungan: waktu.toISOString(), status: "terjadwal", pengingat_terkirim: 0, dibuat_pada: jamLalu(48), ...extra });
+      ({ id, showroom_id: 1, lead_id: id, car_id: 1, waktu_kunjungan: waktu.toISOString(), status: "terjadwal", pengingat_terkirim: 0, dibuat_pada: jamLalu(48), ...extra });
     const daftar = [
-      janji(1, dariWita(2026, 12, 13, 10)),
-      janji(2, dariWita(2026, 12, 13, 14), { pengingat_terkirim: 1 }),
-      janji(3, dariWita(2026, 12, 14, 10)),
-      janji(4, dariWita(2026, 12, 13, 11), { status: "batal" }),
+      janji(1, dariLokal(2026, 12, 13, 10)),
+      janji(2, dariLokal(2026, 12, 13, 14), { pengingat_terkirim: 1 }),
+      janji(3, dariLokal(2026, 12, 14, 10)),
+      janji(4, dariLokal(2026, 12, 13, 11), { status: "batal" }),
     ];
     expect(perluPengingatH1(daftar, sekarang).map((a) => a.id)).toEqual([1]);
   });

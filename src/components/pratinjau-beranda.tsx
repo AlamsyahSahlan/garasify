@@ -1,332 +1,326 @@
-"use client";
+import {
+  BarChart3,
+  Building2,
+  CalendarDays,
+  CarFront,
+  CheckCheck,
+  ChevronLeft,
+  LayoutDashboard,
+  Lock,
+  MessageSquare,
+  MessagesSquare,
+  MoreVertical,
+  Paperclip,
+  Plus,
+  Search,
+  Send,
+  Settings,
+  Users,
+} from "lucide-react";
+import { IkonMerek, Logo } from "@/components/logo";
 
-import { useState } from "react";
-import { Calculator, Check, Clapperboard, Copy, MessagesSquare, Play, Sparkles, TrendingUp } from "lucide-react";
-import { formatRupiah } from "@/lib/format";
-import { bulatkanRibuan, tabelSimulasi } from "@/lib/kredit";
+const MENU_MINI = [
+  { label: "Kantor Virtual", Ikon: Building2 },
+  { label: "Dasbor", Ikon: LayoutDashboard, aktif: true },
+  { label: "Pembeli", Ikon: MessagesSquare, jumlah: 2 },
+  { label: "Mobil", Ikon: CarFront },
+  { label: "Jadwal", Ikon: CalendarDays },
+  { label: "Laporan", Ikon: BarChart3 },
+  { label: "Pengaturan", Ikon: Settings },
+];
 
-type TabPratinjau = "showroom" | "simulasi" | "video";
+const RINGKASAN_MINI = [
+  { label: "Mobil aktif", nilai: "18", ket: "3 sedang dipesan", Ikon: CarFront },
+  { label: "Chat masuk", nilai: "64", ket: "7 hari terakhir", Ikon: MessageSquare },
+  { label: "Calon pembeli", nilai: "21", ket: "4 baru hari ini", Ikon: Users },
+  { label: "Kunjungan", nilai: "5", ket: "2 hari ini", Ikon: CalendarDays },
+];
 
-const MOBIL_CONTOH = [
-  { id: "xpander", nama: "Mitsubishi Xpander Cross 2022", harga: 278_000_000, transmisi: "Matic · 24.000 km · Putih Mutiara", foto: "/demo/photos/xpander.jpg" },
-  { id: "avanza", nama: "Toyota Avanza 1.5 G 2022", harga: 228_000_000, transmisi: "Matic · 28.000 km · Silver", foto: "/demo/photos/avanza.jpg" },
-  { id: "hrv", nama: "Honda HR-V E CVT 2021", harga: 265_000_000, transmisi: "Matic · 31.000 km · Abu Metalik", foto: "/demo/photos/hrv.jpg" },
-] as const;
+const AKTIVITAS_MINI = [
+  { huruf: "R", warna: "bg-[#F3EFFC] text-[#5B3EB8]", teks: "Video iklan Xpander 2022 siap", waktu: "2 mnt" },
+  { huruf: "D", warna: "bg-utama-muda text-utama", teks: "Membalas chat Budi soal Avanza", waktu: "5 mnt" },
+  { huruf: "S", warna: "bg-[#E8F6F4] text-[#0E6E64]", teks: "Kunjungan Rina besok 10.00", waktu: "12 mnt" },
+  { huruf: "F", warna: "bg-emas-muda text-[#995C16]", teks: "Simulasi cicilan 4 tahun terkirim", waktu: "20 mnt" },
+  { huruf: "L", warna: "bg-[#FBF0F4] text-[#9E2B57]", teks: "Laporan harian siap dibaca", waktu: "1 jam" },
+  { huruf: "D", warna: "bg-utama-muda text-utama", teks: "Mengirim video HR-V ke Andi", waktu: "1 jam" },
+];
 
-const PERTANYAAN_CONTOH = [
-  {
-    id: "ada",
-    tanya: "Unit ini masih tersedia?",
-    agen: "Dimas · Layanan Pembeli",
-    jawab: "Masih tersedia, Bapak/Ibu. Unit siap dicek di showroom hari ini pukul 08.00–17.00 WITA lengkap dengan buku servis.",
-  },
-  {
-    id: "dalam",
-    tanya: "Boleh kirim video kabinnya?",
-    agen: "Dimas · Layanan Pembeli",
-    jawab: "Baik, Bapak/Ibu. Berikut 2 klip asli bagian interior, dasbor, dan baris belakang unit ini.",
-  },
-  {
-    id: "jadwal",
-    tanya: "Jadwalkan lihat besok jam 10?",
-    agen: "Sinta · Tindak Lanjut",
-    jawab: "Jadwal kunjungan Bapak/Ibu besok pukul 10.00 WITA sudah tercatat. Pengingat lokasi akan kami kirimkan otomatis.",
-  },
-] as const;
+const HARI_MINI = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+const CHAT_MINI = [7, 9, 8, 11, 10, 13, 14];
+const PEMBELI_MINI = [2, 3, 3, 4, 3, 5, 5];
 
-const CAPTION_CONTOH = `DIJUAL · Mitsubishi Xpander Cross Matic 2022
-Warna Putih Mutiara · 24.000 km · Pajak panjang
+const GRAFIK_W = 300;
+const GRAFIK_H = 100;
+const GRAFIK_MAKS = 16;
 
-- Mesin responsif, kabin bersih terawat, surat lengkap
-- Tersedia tukar tambah & kredit bunga ringan 1–5 tahun
-- Harga: Rp 278.000.000 (simulasi uang muka mulai 20%)
+function titikGrafik(data: number[]) {
+  return data.map((v, i) => ({ x: (i / (data.length - 1)) * GRAFIK_W, y: GRAFIK_H - (v / GRAFIK_MAKS) * GRAFIK_H }));
+}
 
-Chat otomatis 24 jam lewat katalog web & bot Telegram.`;
+function jalur(titik: { x: number; y: number }[]) {
+  return titik.reduce((d, p, i) => {
+    if (i === 0) return `M ${p.x} ${p.y}`;
+    const s = titik[i - 1]!;
+    const mx = (s.x + p.x) / 2;
+    return `${d} C ${mx} ${s.y}, ${mx} ${p.y}, ${p.x} ${p.y}`;
+  }, "");
+}
 
-/** Panggung Sampul Showroom Mewah (tanpa tangkapan layar menu samping): foto studio mobil + kartu AI melayang + tab coba langsung. */
-export function PratinjauBeranda() {
-  const [tab, setTab] = useState<TabPratinjau>("showroom");
-  const [mobilIdx, setMobilIdx] = useState(0);
-  const [persenDp, setPersenDp] = useState(20);
-  const [tanyaId, setTanyaId] = useState<(typeof PERTANYAAN_CONTOH)[number]["id"]>("ada");
-  const [tersalin, setTersalin] = useState(false);
+const TITIK_CHAT = titikGrafik(CHAT_MINI);
+const GARIS_CHAT = jalur(TITIK_CHAT);
+const AREA_CHAT = `${GARIS_CHAT} L ${GRAFIK_W} ${GRAFIK_H} L 0 ${GRAFIK_H} Z`;
+const GARIS_PEMBELI = jalur(titikGrafik(PEMBELI_MINI));
+const UJUNG_CHAT = TITIK_CHAT[TITIK_CHAT.length - 1]!;
 
-  const unit = MOBIL_CONTOH[mobilIdx]!;
-  const uangMuka = bulatkanRibuan((unit.harga * persenDp) / 100);
-  const cicilan = tabelSimulasi(unit.harga, uangMuka, 5.5);
-  const cicilan5Thn = cicilan[4]!;
-  const obrolan = PERTANYAAN_CONTOH.find((p) => p.id === tanyaId) ?? PERTANYAAN_CONTOH[0];
-
-  const salinCaption = async () => {
-    try {
-      await navigator.clipboard.writeText(CAPTION_CONTOH);
-      setTersalin(true);
-      window.setTimeout(() => setTersalin(false), 1800);
-    } catch {
-      /* abaikan */
-    }
-  };
-
+function LayarDasbor() {
   return (
-    <div className="overflow-hidden rounded-3xl border border-[#262B28] bg-[#111312] text-white shadow-[0_32px_80px_-24px_rgba(12,15,14,0.45)]">
-      {/* Bilah tab gelap elegan */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#151917] px-3.5 py-3 sm:px-4">
-        <div role="tablist" aria-label="Pilih pratinjau fitur" className="flex flex-wrap gap-1.5">
-          {(
-            [
-              ["showroom", "Etalase AI", Sparkles],
-              ["simulasi", "Coba Kredit & Chat", Calculator],
-              ["video", "Video Iklan Rara", Clapperboard],
-            ] as const
-          ).map(([kode, label, Ikon]) => {
-            const aktif = tab === kode;
-            return (
-              <button
-                key={kode}
-                type="button"
-                role="tab"
-                aria-selected={aktif}
-                onClick={() => setTab(kode)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                  aktif
-                    ? "bg-[#E5A93C] text-[#111312] font-bold shadow-[0_6px_18px_-6px_rgba(229,169,60,0.6)]"
-                    : "text-[#A6ADA9] hover:bg-white/[0.07] hover:text-white"
-                }`}
-              >
-                <Ikon size={13} aria-hidden="true" />
-                {label}
-              </button>
-            );
-          })}
+    <div className="flex h-full flex-col bg-latar text-teks">
+      <div className="flex h-7 shrink-0 items-center gap-3 border-b border-garis bg-panel px-3">
+        <div className="flex gap-1.5">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="size-2 rounded-full bg-[#DCE3DF]" />
+          ))}
         </div>
-        <span className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] font-semibold text-[#34D399] sm:inline-flex">
-          <span className="size-1.5 animate-pulse rounded-full bg-[#34D399]" aria-hidden="true" />
-          5 Agen Aktif
-        </span>
+        <div className="mx-auto flex w-[46%] items-center justify-center gap-1.5 rounded-md bg-latar py-[3px] text-[9.5px] text-samar">
+          <Lock size={8} />
+          garasify.id/dasbor
+        </div>
+        <span className="w-[34px]" />
       </div>
 
-      {/* Tab 1: Sampul Visual Mobil Studio Mewah + Kartu Melayang AI */}
-      {tab === "showroom" && (
-        <div key="tab-showroom" className="animasi-muncul relative">
-          <div className="relative aspect-[16/11] w-full overflow-hidden bg-[#0C0E0D]">
-            <img
-              src={unit.foto}
-              alt={`${unit.nama} di panggung showroom Garasify`}
-              className="size-full object-cover object-center transition-all duration-500"
-            />
-            {/* Gradasi studio gelap halus agar kartu melayang terbaca tajam */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(12,14,13,0.45)_0%,rgba(12,14,13,0.06)_38%,rgba(12,14,13,0.86)_100%)]" />
+      <div className="flex min-h-0 flex-1">
+        <aside className="flex w-[136px] shrink-0 flex-col gap-3 border-r border-garis bg-panel px-2.5 py-3">
+          <div className="px-1">
+            <Logo ukuran={18} />
+          </div>
+          <ul className="space-y-0.5">
+            {MENU_MINI.map(({ label, Ikon, aktif, jumlah }) => (
+              <li
+                key={label}
+                className={`flex items-center gap-2 rounded-md px-2 py-[5px] text-[10px] ${
+                  aktif ? "bg-utama-muda font-semibold text-utama" : "text-redup"
+                }`}
+              >
+                <Ikon size={11} className={aktif ? "text-utama" : "text-samar"} />
+                <span className="flex-1">{label}</span>
+                {jumlah && (
+                  <span className="rounded-full bg-aksen px-1 text-[8px] font-bold leading-[13px] text-white">{jumlah}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-auto rounded-lg border border-garis bg-latar p-2">
+            <p className="truncate text-[9.5px] font-bold">Sinar Jaya Motor</p>
+            <p className="text-[8.5px] text-samar">5 agen aktif</p>
+          </div>
+        </aside>
 
-            {/* Kartu melayang kanan atas: Rara Video Ready */}
-            <div className="absolute right-3.5 top-3.5 flex items-center gap-2 rounded-full border border-white/15 bg-[#111312]/80 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md">
-              <Clapperboard size={13} className="text-[#E5A93C]" aria-hidden="true" />
-              <span>Rara · Video Reels 9:16 siap</span>
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[12.5px] font-bold tracking-tight">Selamat pagi, Anwar</p>
+              <p className="text-[9px] text-samar">Sinar Jaya Motor · Ringkasan hari ini</p>
             </div>
-
-            {/* Kartu melayang kiri atas: Pilih unit pratinjau */}
-            <div className="absolute left-3.5 top-3.5 hidden items-center gap-1 rounded-full border border-white/15 bg-[#111312]/75 p-1 backdrop-blur-md sm:flex">
-              {MOBIL_CONTOH.map((m, i) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setMobilIdx(i)}
-                  className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition-colors ${
-                    mobilIdx === i ? "bg-[#E5A93C] text-[#111312]" : "text-white/75 hover:text-white"
-                  }`}
-                >
-                  {m.nama.split(" ")[1]}
-                </button>
-              ))}
-            </div>
-
-            {/* Lapisan informasi bawah: Kartu Chat AI + Instrumen Nilai Stok */}
-            <div className="absolute inset-x-3.5 bottom-3.5 grid gap-2.5 sm:grid-cols-[1.25fr_0.9fr] sm:items-end">
-              <div className="rounded-2xl border border-white/15 bg-[#111312]/82 p-3.5 backdrop-blur-md">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#E5A93C]">
-                    <span className="size-1.5 rounded-full bg-[#34D399]" aria-hidden="true" />
-                    Dimas · Balas otomatis 24 jam
-                  </span>
-                  <span className="text-[10px] font-semibold text-white/60">Baru saja</span>
-                </div>
-                <p className="mt-1.5 text-xs font-semibold text-white">{unit.nama}</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-white/75">
-                  Tersedia di showroom · {formatRupiah(unit.harga)}. Cicilan 5 tahun mulai{" "}
-                  <strong className="text-[#F0B954]">{formatRupiah(cicilan5Thn.cicilan)}/bln</strong>.
-                </p>
-              </div>
-
-              <div className="hidden rounded-2xl border border-white/15 bg-white/95 p-3.5 text-[#121514] shadow-xl backdrop-blur-md sm:block">
-                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#7C827E]">
-                  <span>Nilai Stok Aktif</span>
-                  <TrendingUp size={12} className="text-[#14533E]" aria-hidden="true" />
-                </div>
-                <p className="mt-1 text-lg font-extrabold tracking-tight text-[#121514]">Rp 1,8 Miliar</p>
-                <div className="mt-2 flex gap-[2px]" aria-hidden="true">
-                  {Array.from({ length: 14 }, (_, i) => (
-                    <span key={i} className={`h-2.5 flex-1 rounded-[1.5px] ${i < 11 ? "bg-[#D99B38]" : "bg-[#E6E4DC]"}`} />
-                  ))}
-                </div>
-                <p className="mt-1.5 text-[10px] font-semibold text-[#4E5451]">Kantor 3D · Dasbor · Telegram</p>
-              </div>
+            <div className="flex items-center gap-1.5">
+              <span className="flex w-[110px] items-center gap-1.5 rounded-md border border-garis bg-panel px-2 py-[3px] text-[9px] text-samar">
+                <Search size={9} />
+                Cari...
+              </span>
+              <span className="flex items-center gap-1 rounded-md bg-utama px-2 py-[4px] text-[9px] font-semibold text-white">
+                <Plus size={9} />
+                Tambah mobil
+              </span>
             </div>
           </div>
-        </div>
-      )}
 
-      {/* Tab 2: Coba Simulasi Kredit & Chat Otomatis Langsung */}
-      {tab === "simulasi" && (
-        <div key="tab-simulasi" className="animasi-muncul grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
-          <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#181C1A] p-4">
-            <div>
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#E5A93C]">
-                <Calculator size={13} aria-hidden="true" />
-                Simulasi Langsung · Fajar
-              </p>
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
-                {MOBIL_CONTOH.map((m, i) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setMobilIdx(i)}
-                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                      mobilIdx === i
-                        ? "border-[#E5A93C] bg-[#E5A93C] text-[#111312]"
-                        : "border-white/10 bg-white/[0.04] text-white/75 hover:text-white"
-                    }`}
-                  >
-                    {m.nama.split(" ")[1]}
-                  </button>
-                ))}
-              </div>
-              <div className="mt-3">
-                <p className="text-sm font-extrabold text-white">{unit.nama}</p>
-                <p className="text-xs text-[#9BA29E]">{unit.transmisi} · {formatRupiah(unit.harga)}</p>
-              </div>
-              <div className="mt-3.5">
-                <div className="flex items-center justify-between text-xs">
-                  <label htmlFor="beranda-dp" className="font-semibold text-white/80">Uang muka ({persenDp}%)</label>
-                  <span className="font-extrabold text-[#F0B954]">{formatRupiah(uangMuka)}</span>
+          <div className="grid grid-cols-4 gap-2">
+            {RINGKASAN_MINI.map(({ label, nilai, ket, Ikon }) => (
+              <div key={label} className="rounded-lg border border-garis bg-panel p-2 shadow-[0_1px_2px_rgba(20,32,27,0.04)]">
+                <div className="flex items-center justify-between">
+                  <span className="text-[8.5px] font-medium text-redup">{label}</span>
+                  <Ikon size={10} className="text-samar" />
                 </div>
-                <input
-                  id="beranda-dp"
-                  type="range"
-                  min={10}
-                  max={50}
-                  step={5}
-                  value={persenDp}
-                  onChange={(e) => setPersenDp(Number(e.target.value))}
-                  className="mt-1.5 h-2 w-full cursor-pointer accent-[#E5A93C]"
+                <p className="mt-0.5 text-[16px] font-extrabold leading-tight tracking-tight">{nilai}</p>
+                <p className="text-[8px] text-samar">{ket}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid min-h-0 flex-1 grid-cols-[1.45fr_1fr] gap-2">
+            <div className="flex min-h-0 flex-col rounded-lg border border-garis bg-panel p-2.5 shadow-[0_1px_2px_rgba(20,32,27,0.04)]">
+              <div className="flex items-center justify-between">
+                <p className="text-[10px] font-bold">Grafik Tren 7 Hari</p>
+                <span className="rounded border border-garis px-1.5 py-px text-[8px] text-samar">7 hari</span>
+              </div>
+              <div className="mt-1.5 flex gap-4">
+                <div>
+                  <p className="flex items-center gap-1 text-[8px] text-samar"><span className="size-1.5 rounded-full bg-utama" />Chat masuk</p>
+                  <p className="text-[13px] font-extrabold leading-tight">72</p>
+                </div>
+                <div>
+                  <p className="flex items-center gap-1 text-[8px] text-samar"><span className="size-1.5 rounded-full bg-emas" />Calon pembeli</p>
+                  <p className="text-[13px] font-extrabold leading-tight">25</p>
+                </div>
+              </div>
+              <div className="relative mt-2.5 min-h-0 flex-1">
+                <svg viewBox={`0 0 ${GRAFIK_W} ${GRAFIK_H}`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+                  <defs>
+                    <linearGradient id="mini-area" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#0E8A63" stopOpacity="0.2" />
+                      <stop offset="100%" stopColor="#0E8A63" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  {[0.25, 0.5, 0.75].map((r) => (
+                    <line key={r} x1="0" x2={GRAFIK_W} y1={GRAFIK_H * r} y2={GRAFIK_H * r} stroke="#E3E8E5" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+                  ))}
+                  <line x1="0" x2={GRAFIK_W} y1={GRAFIK_H} y2={GRAFIK_H} stroke="#E3E8E5" vectorEffect="non-scaling-stroke" />
+                  <path d={AREA_CHAT} fill="url(#mini-area)" />
+                  <path d={GARIS_PEMBELI} fill="none" stroke="#E0A33A" strokeWidth="1.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                  <path d={GARIS_CHAT} fill="none" stroke="#0E8A63" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                </svg>
+                <span
+                  className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-utama bg-panel"
+                  style={{ left: "100%", top: `${(UJUNG_CHAT.y / GRAFIK_H) * 100}%` }}
                 />
               </div>
-            </div>
-
-            <div className="mt-4 grid grid-cols-3 gap-1.5">
-              {cicilan.filter((c) => [1, 3, 5].includes(c.tahun)).map((c) => (
-                <div key={c.tahun} className={`rounded-xl border p-2 text-center ${c.tahun === 3 ? "border-[#E5A93C]/60 bg-[#E5A93C]/12" : "border-white/10 bg-white/[0.03]"}`}>
-                  <p className="text-[10px] font-bold text-[#9BA29E]">{c.tahun} tahun</p>
-                  <p className="mt-0.5 text-xs font-extrabold text-white">{(c.cicilan / 1_000_000).toFixed(1).replace(".", ",")} jt</p>
-                  <p className="text-[9.5px] text-[#9BA29E]">/bulan</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#181C1A] p-4">
-            <div>
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#34D399]">
-                <MessagesSquare size={13} aria-hidden="true" />
-                Balas Chat 24 Jam · Dimas &amp; Sinta
-              </p>
-              <p className="mt-1 text-xs text-[#9BA29E]">Klik contoh pertanyaan pembeli:</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {PERTANYAAN_CONTOH.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setTanyaId(p.id)}
-                    className={`rounded-lg border px-2.5 py-1 text-left text-[11px] font-semibold transition-colors ${
-                      tanyaId === p.id
-                        ? "border-[#34D399]/60 bg-[#34D399]/15 text-[#34D399]"
-                        : "border-white/10 bg-white/[0.04] text-white/75 hover:text-white"
-                    }`}
-                  >
-                    {p.tanya}
-                  </button>
+              <div className="mt-1.5 flex justify-between text-[8px] text-samar">
+                {HARI_MINI.map((h) => (
+                  <span key={h}>{h}</span>
                 ))}
               </div>
             </div>
 
-            <div className="mt-4 space-y-2.5 text-xs">
-              <div className="ml-auto max-w-[88%] rounded-xl rounded-tr-sm border border-white/10 bg-white/10 px-3 py-2 text-white">
-                <p className="text-[10px] font-bold text-white/60">Calon Pembeli</p>
-                <p className="mt-0.5">{obrolan.tanya}</p>
-              </div>
-              <div className="max-w-[92%] rounded-xl rounded-tl-sm border border-[#E5A93C]/35 bg-[#E5A93C]/12 px-3 py-2 text-white">
-                <p className="inline-flex items-center gap-1 text-[10px] font-bold text-[#F0B954]">
-                  <Sparkles size={10} aria-hidden="true" />
-                  {obrolan.agen}
-                </p>
-                <p className="mt-0.5 leading-relaxed text-white/85">{obrolan.jawab}</p>
-              </div>
+            <div className="flex min-h-0 flex-col rounded-lg border border-garis bg-panel p-2.5 shadow-[0_1px_2px_rgba(20,32,27,0.04)]">
+              <p className="text-[10px] font-bold">Aktivitas Agen</p>
+              <ul className="mt-1.5 flex-1 divide-y divide-garis overflow-hidden">
+                {AKTIVITAS_MINI.map(({ huruf, warna, teks, waktu }) => (
+                  <li key={teks} className="flex items-center gap-1.5 py-[5px]">
+                    <span className={`inline-flex size-[18px] shrink-0 items-center justify-center rounded-full text-[8.5px] font-bold ${warna}`}>{huruf}</span>
+                    <span className="min-w-0 flex-1 truncate text-[9px] text-redup">{teks}</span>
+                    <span className="shrink-0 text-[8px] text-samar">{waktu}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>
-      )}
+      </div>
+    </div>
+  );
+}
 
-      {/* Tab 3: Pratinjau Video Iklan & Teks Siap Posting dari Rara (memakai foto asli mobil di bingkai Reels!) */}
-      {tab === "video" && (
-        <div key="tab-video" className="animasi-muncul grid gap-4 p-4 sm:grid-cols-[175px_1fr] sm:p-5">
-          <div className="relative mx-auto flex aspect-[9/16] w-44 flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#0C0E0D] p-3 text-white shadow-lg sm:w-full">
-            <img src={unit.foto} alt="" className="absolute inset-0 size-full object-cover opacity-55" />
-            <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(12,14,13,0.7)_0%,rgba(12,14,13,0.15)_45%,rgba(12,14,13,0.92)_100%)]" />
-            <div className="relative flex items-center justify-between text-[10px]">
-              <span className="rounded-full bg-black/55 px-2 py-0.5 font-semibold backdrop-blur">9:16 · Reels</span>
-              <span className="rounded-full bg-[#E5A93C] px-2 py-0.5 font-bold text-[#111312]">24 dtk</span>
-            </div>
-            <div className="relative flex flex-col items-center text-center">
-              <span className="inline-flex size-11 items-center justify-center rounded-full border border-white/25 bg-black/45 backdrop-blur">
-                <Play size={18} className="ml-0.5 fill-white text-white" aria-hidden="true" />
-              </span>
-              <p className="mt-2.5 text-xs font-extrabold leading-tight">{unit.nama}</p>
-              <p className="mt-0.5 text-[11px] font-bold text-[#F0B954]">{formatRupiah(unit.harga)}</p>
-            </div>
-            <div className="relative">
-              <div className="h-1 overflow-hidden rounded-full bg-white/25">
-                <div className="h-full w-2/3 rounded-full bg-[#E5A93C]" />
-              </div>
-              <p className="mt-1.5 text-[10px] text-white/80">Dirakit otomatis oleh Rara</p>
-            </div>
+function Laptop() {
+  return (
+    <div>
+      <div className="relative mx-auto w-[88%] rounded-t-[20px] rounded-b-[4px] border border-[#CFD8D3] bg-[linear-gradient(180deg,#F8FAF9_0%,#E9EEEB_100%)] px-[11px] pb-[11px] pt-[18px] shadow-[0_2px_4px_rgba(20,32,27,0.04)]">
+        <span className="absolute left-1/2 top-[7px] size-[5px] -translate-x-1/2 rounded-full bg-[#C3CCC7]" />
+        <div className="aspect-[16/10] overflow-hidden rounded-[6px] border border-[#DCE3DF] bg-panel">
+          <LayarDasbor />
+        </div>
+      </div>
+      <div className="relative h-4 rounded-b-[18px] rounded-t-[2px] border border-t-0 border-[#C9D2CD] bg-[linear-gradient(180deg,#F1F4F2_0%,#D8DFDB_60%,#C6CFCA_100%)] shadow-[0_30px_50px_-24px_rgba(20,32,27,0.4)]">
+        <span className="absolute left-1/2 top-0 h-1.5 w-[15%] -translate-x-1/2 rounded-b-lg bg-[#DCE3DF]" />
+      </div>
+    </div>
+  );
+}
+
+function Ponsel() {
+  return (
+    <div className="w-[260px] rounded-[44px] border border-[#CFD8D3] bg-[linear-gradient(160deg,#F8FAF9_0%,#E3E9E6_100%)] p-[7px] shadow-[0_40px_70px_-30px_rgba(20,32,27,0.45),0_14px_28px_-18px_rgba(20,32,27,0.22)]">
+      <div className="flex h-[530px] flex-col overflow-hidden rounded-[37px] border border-[#DCE3DF] bg-[#EDF3EF]">
+        <div className="flex items-center justify-between bg-panel px-6 pb-1 pt-3 text-[10.5px] font-semibold text-teks">
+          <span>09.41</span>
+          <span className="flex items-center gap-1.5">
+            <span className="flex items-end gap-[2px]">
+              {[4, 6, 8, 10].map((t) => (
+                <span key={t} className="w-[3px] rounded-[1px] bg-teks" style={{ height: t }} />
+              ))}
+            </span>
+            <span className="relative h-[10px] w-[20px] rounded-[3px] border border-teks/50 p-[1.5px]">
+              <span className="block h-full w-[75%] rounded-[1.5px] bg-teks" />
+            </span>
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2.5 border-b border-garis bg-panel px-3 pb-2.5 pt-1.5">
+          <ChevronLeft size={18} className="text-utama" />
+          <IkonMerek ukuran={32} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[12.5px] font-bold text-teks">Sinar Jaya Motor</p>
+            <p className="text-[10px] font-medium text-utama">bot · online</p>
           </div>
+          <MoreVertical size={16} className="text-samar" />
+        </div>
 
-          <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#181C1A] p-4">
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#E5A93C]">Teks Iklan Siap Pakai</p>
-                <button
-                  type="button"
-                  onClick={salinCaption}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/15"
-                >
-                  {tersalin ? <Check size={13} className="text-[#34D399]" aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
-                  {tersalin ? "Tersalin" : "Salin teks"}
-                </button>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-semibold">
-                {["OLX", "Facebook Marketplace", "Instagram Reels", "Telegram"].map((k) => (
-                  <span key={k} className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-white/75">{k}</span>
-                ))}
-              </div>
-              <pre className="mt-3 whitespace-pre-wrap rounded-xl border border-white/10 bg-[#111312] p-3 font-sans text-xs leading-relaxed text-white/85">
-                {CAPTION_CONTOH}
-              </pre>
-            </div>
-            <p className="mt-3 text-[11px] text-[#9BA29E]">
-              Unggah 4–5 klip atau foto dari HP. Rara otomatis membuat video tegak, mendatar, dan 4 teks iklan sekaligus.
+        <div className="flex flex-1 flex-col gap-2.5 px-3 py-3">
+          <span className="mx-auto rounded-full bg-panel/85 px-2.5 py-0.5 text-[9.5px] font-semibold text-samar">Hari ini</span>
+
+          <div className="max-w-[78%] self-end rounded-2xl rounded-br-md bg-[#D5F0E2] px-3 py-2">
+            <p className="text-[12px] leading-snug text-teks">Avanza 2019 masih ada?</p>
+            <p className="mt-0.5 flex items-center justify-end gap-1 text-[9px] text-utama-tua/80">
+              09.40
+              <CheckCheck size={11} />
             </p>
           </div>
+
+          <div className="max-w-[90%] self-start rounded-2xl rounded-bl-md border border-garis bg-panel px-3 py-2 shadow-[0_1px_1px_rgba(20,32,27,0.04)]">
+            <p className="text-[10px] font-bold text-utama">Dimas · Layanan Pembeli</p>
+            <p className="mt-0.5 text-[12px] leading-snug text-teks">Masih ada, Kak. Berikut detail unitnya:</p>
+            <div className="mt-2 rounded-xl border border-garis bg-latar p-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-utama-muda text-utama">
+                  <CarFront size={15} />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-teks">Toyota Avanza 2019</p>
+                  <p className="text-[9.5px] text-samar">Manual · 68.000 km</p>
+                </div>
+              </div>
+              <p className="mt-1.5 text-[13.5px] font-extrabold tracking-tight text-utama">Rp 158.000.000</p>
+            </div>
+            <p className="mt-2 text-[12px] leading-snug text-teks">Mau lihat langsung ke showroom?</p>
+            <p className="mt-0.5 text-right text-[9px] text-samar">09.41</p>
+          </div>
+
+          <div className="grid w-[90%] gap-1.5">
+            {["Jadwalkan kunjungan", "Hitung cicilan"].map((t) => (
+              <span key={t} className="rounded-xl border border-utama-garis bg-panel py-1.5 text-center text-[11px] font-semibold text-utama shadow-[0_1px_1px_rgba(20,32,27,0.04)]">
+                {t}
+              </span>
+            ))}
+          </div>
         </div>
-      )}
+
+        <div className="flex items-center gap-2 border-t border-garis bg-panel px-3 py-2.5">
+          <Paperclip size={15} className="text-samar" />
+          <span className="flex-1 rounded-full bg-latar px-3 py-1.5 text-[11px] text-samar">Tulis pesan...</span>
+          <span className="inline-flex size-7 items-center justify-center rounded-full bg-utama text-white">
+            <Send size={13} />
+          </span>
+        </div>
+        <div className="bg-panel pb-2 pt-1">
+          <div className="mx-auto h-1 w-24 rounded-full bg-garis-kuat" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Ilustrasi beranda: laptop berisi Dasbor Garasify dan ponsel berisi balasan otomatis Dimas di Telegram. */
+export function PratinjauBeranda() {
+  return (
+    <div
+      role="img"
+      aria-label="Pratinjau Dasbor Garasify di laptop dan balasan otomatis Dimas di Telegram pada ponsel"
+      className="relative mx-auto max-w-[1080px] select-none"
+    >
+      <div className="hidden lg:mr-[196px] lg:block">
+        <Laptop />
+      </div>
+      <div className="mx-auto w-fit lg:absolute lg:-bottom-6 lg:right-0 lg:origin-bottom-right lg:scale-[0.86] xl:scale-100">
+        <Ponsel />
+      </div>
     </div>
   );
 }

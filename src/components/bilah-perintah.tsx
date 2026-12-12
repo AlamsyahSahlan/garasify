@@ -112,7 +112,7 @@ export function BilahPerintah({ slugShowroom }: { slugShowroom: string }) {
       { id: "aksi-tambah-mobil", kelompok: "Aksi cepat", judul: "Tambah unit mobil baru", keterangan: "Isi data mobil dan unggah foto atau video untuk dirakit Rara", href: "/mobil/baru", ikon: "tambah" },
       { id: "aksi-kantor", kelompok: "Aksi cepat", judul: "Masuk Kantor Virtual 3D", keterangan: "Temui lima agen di ruangannya masing-masing", href: "/kantor", ikon: "kantor" },
       { id: "aksi-katalog", kelompok: "Aksi cepat", judul: "Buka katalog publik showroom", keterangan: "Lihat tampilan showroom yang dibagikan ke pembeli", href: `/katalog/${slugShowroom}`, tabBaru: true, ikon: "katalog" },
-      { id: "nav-dasbor", kelompok: "Halaman", judul: "Dasbor Eksekutif", keterangan: "Ringkasan nilai stok, tren chat, dan kalkulator cepat", href: "/dasbor", ikon: "dasbor" },
+      { id: "nav-dasbor", kelompok: "Halaman", judul: "Dasbor", keterangan: "Ringkasan stok, tren chat, dan hal yang perlu tindakan", href: "/dasbor", ikon: "dasbor" },
       { id: "nav-jadwal", kelompok: "Halaman", judul: "Jadwal kunjungan", keterangan: "Lihat dan tandai kedatangan calon pembeli", href: "/jadwal", ikon: "jadwal" },
       { id: "nav-laporan", kelompok: "Halaman", judul: "Laporan harian Lia", keterangan: "Lihat angka harian dan minta saran terbaru", href: "/laporan", ikon: "laporan" },
       { id: "nav-atur", kelompok: "Halaman", judul: "Pengaturan showroom & Telegram", keterangan: "Atur bunga kredit, jam buka, dan sambungan bot Telegram", href: "/pengaturan", ikon: "atur" },
@@ -188,12 +188,12 @@ export function BilahPerintah({ slugShowroom }: { slugShowroom: string }) {
         type="button"
         onClick={() => bukaTutup(true)}
         aria-label="Buka pencarian dan perintah cepat (Ctrl+K)"
-        className="inline-flex items-center gap-2 rounded-xl border border-garis bg-latar px-3 py-1.5 text-xs font-medium text-redup transition-colors hover:border-garis-kuat hover:bg-panel hover:text-teks"
+        className="inline-flex items-center gap-2 rounded-lg border border-garis bg-latar px-3 py-1.5 text-xs font-medium text-redup transition-colors hover:border-garis-kuat hover:bg-panel hover:text-teks sm:w-56 xl:w-72"
       >
         <Search size={14} aria-hidden="true" className="text-samar" />
-        <span className="hidden sm:inline">Cari mobil, pembeli, perintah...</span>
+        <span className="hidden min-w-0 truncate sm:block">Cari mobil, pembeli, perintah...</span>
         <span className="sm:hidden">Cari</span>
-        <kbd className="hidden rounded-md border border-garis bg-panel px-1.5 py-0.5 font-mono text-[10px] font-bold text-samar md:inline">
+        <kbd className="ml-auto hidden shrink-0 rounded-md border border-garis bg-panel px-1.5 py-0.5 font-mono text-[10px] font-bold text-samar md:inline">
           Ctrl K
         </kbd>
       </button>
@@ -203,7 +203,7 @@ export function BilahPerintah({ slugShowroom }: { slugShowroom: string }) {
           role="dialog"
           aria-modal="true"
           aria-label="Pencarian dan perintah cepat"
-          className="fixed inset-0 z-50 flex items-start justify-center bg-gelap/45 p-4 pt-[10vh] backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-latar/70 p-4 pt-[10vh] backdrop-blur-sm"
           onClick={() => setTerbuka(false)}
         >
           <div

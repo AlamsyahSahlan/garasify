@@ -7,7 +7,7 @@ export function KepalaKatalog({ s, bot, qr }: { s: Showroom; bot: string | null;
     <header className="sticky top-0 z-20 border-b border-garis bg-panel/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-4">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-emas">Katalog resmi showroom</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-utama">Katalog resmi showroom</p>
           <Link href={`/katalog/${s.slug}`} className="text-xl font-extrabold tracking-tight text-teks hover:text-utama">{s.nama}</Link>
           <p className="mt-0.5 text-sm text-redup">{s.alamat}, {s.kota} · Buka {s.jam_buka} · {s.nomor_telepon}</p>
         </div>

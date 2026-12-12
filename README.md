@@ -2,7 +2,7 @@
 
 **Showroom mobil bekas Anda, melaju otomatis.** Kantor virtual dengan lima agen AI untuk showroom mobil bekas.
 
-Nama "Garasify" adalah kata ciptaan: *garasi* + akhiran *-fy* (menjadikan, seperti pada Spotify atau Shopify). Artinya "membuat garasi atau showroom mobil menjadi pintar", sehingga dari namanya langsung terlihat bahwa aplikasi ini untuk mobil. Lima agen kecerdasan buatan membantu dari promosi, layanan pembeli, simulasi kredit, tindak lanjut, sampai laporan. Logo tanpa huruf, berupa vektor modern: **siluet mobil coupe putih** menghadap ke kanan dengan **velg dan lampu depan emas metalik** di atas lencana **hijau racing emerald**. Logo yang sama dipasang di fasad depan dan papan lorong Kantor Virtual 3D. Nama aplikasi diatur di satu tempat, `src/lib/merek.ts`. Logo ada di `src/components/logo.tsx` (komponen), `src/app/icon.svg` (ikon tab browser), dan `src/app/apple-icon.png`.
+Nama "Garasify" adalah kata ciptaan: *garasi* + akhiran *-fy* (menjadikan, seperti pada Spotify atau Shopify). Artinya "membuat garasi atau showroom mobil menjadi pintar", sehingga dari namanya langsung terlihat bahwa aplikasi ini untuk mobil. Lima agen kecerdasan buatan membantu dari promosi, layanan pembeli, simulasi kredit, tindak lanjut, sampai laporan. Logo tanpa huruf, berupa vektor modern: **siluet mobil coupe putih** menghadap ke kanan di atas lencana **hijau zamrud** yang sama dengan warna utama website (tema terang: latar putih keabu-abuan, kartu putih, aksen kuning keemasan). Logo yang sama dipasang di fasad depan dan papan lorong Kantor Virtual 3D. Nama aplikasi diatur di satu tempat, `src/lib/merek.ts`. Logo ada di `src/components/logo.tsx` (komponen), `src/app/icon.svg` (ikon tab browser), dan `src/app/apple-icon.png`.
 
 Garasify berisi lima agen yang membantu showroom melayani calon pembeli, dari iklan sampai pembeli datang ke showroom:
 
@@ -12,9 +12,42 @@ Garasify berisi lima agen yang membantu showroom melayani calon pembeli, dari ik
 | Dimas | Layanan Pembeli | Membalas chat Telegram dan katalog 24 jam, hanya dari data mobil, tanpa potongan harga. Bila pembeli meminta foto/video bagian tertentu (misalnya "kirim video dalamnya"), Dimas mengirim maksimal 3 foto/klip asli bagian itu |
 | Sinta | Tindak Lanjut | Mengingatkan pembeli yang diam 24 jam, menawarkan 2 jadwal kunjungan, pengingat H-1 dengan lokasi |
 | Fajar | Simulasi Kredit | Menghitung cicilan bunga flat tenor 1–5 tahun |
-| Lia | Laporan | Laporan harian pukul 20.00 WITA, dikirim ke Telegram pemilik bila tertaut |
+| Lia | Laporan | Laporan harian pukul 20.00 waktu setempat showroom (WIB, WITA, atau WIT), dikirim ke Telegram pemilik bila tertaut |
 
-Satu website Garasify dipakai untuk satu showroom. Pemilik mendaftar sekali, lalu masuk dengan email dan kata sandinya.
+Satu website Garasify bisa dipakai **banyak showroom**. Setiap showroom punya data sendiri (mobil, pembeli, chat, jadwal, laporan), katalog publik sendiri (`/katalog/nama-showroom`), bot Telegram sendiri, zona waktu sendiri, dan paket langganan sendiri. Pengguna showroom A tidak bisa melihat, mengubah, atau mencari data showroom B.
+
+### Akun pemilik dan karyawan
+
+| Peran | Boleh |
+| --- | --- |
+| Pemilik (yang mendaftarkan showroom) | Semua fitur, termasuk pengaturan showroom, Telegram, akun karyawan, dan Langganan |
+| Karyawan/penjual | Kantor Virtual, Dasbor, Mobil, Pembeli, Jadwal, Laporan, dan ganti kata sandinya sendiri. Menu khusus pemilik disembunyikan dan ditolak di server |
+
+Pemilik menambah, menonaktifkan, atau menghapus akun karyawan di **Pengaturan → Akun karyawan**. Akun pemilik tidak bisa dihapus atau dinonaktifkan.
+
+**Lupa kata sandi** (`/lupa-sandi`): kode 6 digit dikirim ke akun Telegram pemilik showroom (berlaku 10 menit, maksimal 5 kali salah). Bila Telegram belum tertaut, pengelola server bisa menjalankan `npm run reset-sandi -- email@contoh.com SandiBaru123`.
+
+### Paket langganan
+
+Semua paket mendapat lima agen lengkap. Bedanya hanya batas pemakaian:
+
+| Paket | Harga | Mobil | Video iklan Rara | Akun |
+| --- | --- | --- | --- | --- |
+| Gratis | Rp 0 | Maksimal 3 mobil aktif | Maksimal 5 video (total) | 1 pemilik |
+| Starter (paling direkomendasikan) | Rp 79.000/bulan | Maksimal 20 mobil aktif | Maksimal 30 video per bulan | 1 pemilik + 2 karyawan |
+| Pro | Rp 149.000/bulan | Tanpa batas | Maksimal 150 video per bulan | 1 pemilik + 10 karyawan |
+
+Batas ditegakkan di server: tambah mobil ditolak bila mobil aktif (belum terjual) sudah penuh; "Buat ulang video", mobil baru, dan perintah ke Rara tidak membuat video bila kuota habis (mobil baru tetap tersimpan); tambah karyawan ditolak bila batas tercapai. Video mobil contoh saat mendaftar dan video yang gagal dibuat tidak dihitung. Bila masa aktif Starter/Pro habis, batas kembali ke Gratis tanpa menghapus data.
+
+Pemilik membayar di menu **Langganan**: transfer bank atau QRIS (Quick Response Code Indonesian Standard), lalu unggah foto bukti bayar. Pengelola aplikasi mengonfirmasi di `/admin` (kunci `KEMUDI_ADMIN_KUNCI` di `.env.local`) atau lewat terminal:
+
+```powershell
+npm run admin -- daftar
+npm run admin -- setujui 1
+npm run admin -- tolak 1 "Nominal tidak sesuai"
+```
+
+Disetujui berarti paket langsung aktif 30 hari (diperpanjang dari tanggal berakhir bila paketnya sama). Rekening dan QRIS diatur di `.env.local`: `KEMUDI_BAYAR_BANK`, `KEMUDI_BAYAR_REKENING`, `KEMUDI_BAYAR_ATAS_NAMA`, `KEMUDI_BAYAR_QRIS`.
 
 ## Menjalankan
 
@@ -28,9 +61,9 @@ npm run demo
 
 Buka <http://localhost:3000>, lalu ikuti alurnya:
 
-1. **Daftar** (hanya sekali): isi nama, email, kata sandi, serta nama showroom, nomor telepon, alamat, dan kota. Centang **Tambahkan 8 mobil contoh** bila ingin katalog langsung terisi untuk percobaan.
+1. **Daftar**: isi nama, email, kata sandi, serta nama showroom, nomor telepon, alamat, kota, dan zona waktu (WIB, WITA, atau WIT). Centang **Tambahkan 3 mobil contoh** bila ingin katalog langsung terisi untuk percobaan (sesuai batas Paket Gratis).
 2. Setelah mendaftar, Anda langsung masuk ke **Kantor Virtual**. Kartu **Langkah awal** menunjukkan urutan berikutnya: sambungkan Telegram, tambah mobil, setujui video iklan, bagikan katalog.
-3. Berikutnya cukup **Masuk** dengan email dan kata sandi yang didaftarkan. Setelah ada akun, halaman Daftar ditutup.
+3. Berikutnya cukup **Masuk** dengan email dan kata sandi. Halaman Daftar tetap terbuka untuk showroom lain.
 
 `npm run demo` otomatis:
 
@@ -39,7 +72,7 @@ Buka <http://localhost:3000>, lalu ikuti alurnya:
 3. menjalankan web (Next.js) dan pekerja latar (antrean agen, bot Telegram, penjadwal) bersamaan;
 4. memeriksa Copilot, FFmpeg, Telegram, dan database, lalu menampilkan hasil serta cara memperbaikinya di terminal dan di halaman **Pengaturan**.
 
-**Data contoh lengkap** (showroom Jaya Mobil, Makassar: 8 mobil, 6 calon pembeli dengan riwayat chat, 2 jadwal kunjungan, laporan 7 hari): jalankan `npm run demo:reset`, lalu masuk dengan akun contoh `demo@garasify.id` / `demo123`.
+**Data contoh lengkap** (showroom Jaya Mobil, Makassar, Paket Pro aktif 30 hari: 8 mobil, 6 calon pembeli dengan riwayat chat, 2 jadwal kunjungan, laporan 7 hari): jalankan `npm run demo:reset`, lalu masuk dengan akun contoh `demo@garasify.id` / `demo123`.
 
 ### Skrip npm
 
@@ -48,9 +81,11 @@ Buka <http://localhost:3000>, lalu ikuti alurnya:
 | `npm run demo` | Siapkan database, lalu jalankan web + pekerja latar |
 | `npm run dev` | Hanya web (Next.js dev) |
 | `npm run worker` | Hanya pekerja latar |
-| `npm run mulai-baru` | Kosongkan website (akun, mobil, chat, video) agar bisa daftar dari awal. Token bot Telegram dan akun Telegram pemilik tetap tersimpan |
+| `npm run mulai-baru` | Kosongkan website (semua showroom, akun, mobil, chat, video) agar bisa daftar dari awal. Token bot Telegram showroom pertama disimpan dan otomatis dipakai showroom pertama yang mendaftar |
 | `npm run seed` | Isi data contoh (termasuk video Rara) bila database masih kosong |
-| `npm run demo:reset` | Isi ulang semua data contoh Jaya Mobil dengan akun `demo@garasify.id` / `demo123`. Token bot Telegram dan akun lain tetap tersimpan |
+| `npm run demo:reset` | Hapus semua showroom, lalu isi ulang data contoh Jaya Mobil dengan akun `demo@garasify.id` / `demo123`. Token bot Telegram showroom pertama tetap dipakai |
+| `npm run reset-sandi -- email sandiBaru` | Ganti kata sandi akun dari terminal (cadangan lupa kata sandi) |
+| `npm run admin -- daftar` / `setujui <id>` / `tolak <id> "alasan"` | Konfirmasi bukti bayar paket langganan |
 | `npm run test` | Tes Vitest (Copilot dan Telegram dipalsukan) |
 | `npm run lint` / `npm run typecheck` / `npm run build` | Pemeriksaan kode dan build produksi |
 
@@ -137,7 +172,7 @@ Di HP muncul tombol arah sentuh di layar. Tombol gerak tidak diambil alih saat m
 
 ## Naskah demo 5 menit
 
-1. **Daftar** (`/daftar`, 30 detik). Sebelumnya jalankan `npm run mulai-baru`. Isi akun pemilik dan data showroom, centang **Tambahkan 8 mobil contoh**, lalu tekan **Daftar dan masuk**.
+1. **Daftar** (`/daftar`, 30 detik). Sebelumnya jalankan `npm run mulai-baru`. Isi akun pemilik dan data showroom, pilih zona waktu, centang **Tambahkan 3 mobil contoh**, lalu tekan **Daftar dan masuk**.
 2. **Kantor Virtual 3D** (`/kantor`, 1 menit). Tunjukkan 5 ruangan agen yang bergerak sendiri dan aula 3 mobil pajangan. Jalan dengan `WASD` atau klik lantai ke pintu Dimas agar ia melambai menyapa, tekan `E` untuk membuka panelnya, lalu `Esc`. Duduk di sofa showroom dengan `E`, lalu tekan **Seluruh kantor** untuk melihat potongan denah gedung.
 3. **Tambah mobil + klip** (`/mobil/baru`, 1 menit). Isi data mobil, unggah 4–5 klip atau foto dengan label (atau centang **pakai 5 klip contoh**). Tekan **Simpan dan buat video iklan**. Halaman mobil menampilkan progres Rara, misalnya "Memotong klip 2 dari 5 (45%)".
 4. **Video tegak dan mendatar** (1 menit). Putar kedua video, salin teks OLX, lalu tekan **Setujui semua**.
@@ -149,9 +184,10 @@ Di HP muncul tombol arah sentuh di layar. Tombol gerak tidak diambil alih saat m
 
 ## Struktur singkat
 
-- `src/app` – halaman (App Router), Route Handlers (`/api/mobil`, `/api/katalog/chat`, `/api/media`), Server Actions (`src/app/aksi.ts`).
+- `src/app` – halaman (App Router), Route Handlers (`/api/mobil`, `/api/mobil/[id]/media`, `/api/katalog/chat`, `/api/media`, `/api/langganan`), Server Actions (`src/app/aksi.ts`).
+- `src/server/kuota.ts` dan `src/lib/paket.ts` – aturan dan batas paket; `src/server/auth.ts` – akun, peran, reset kata sandi; `src/server/akses-media.ts` – siapa boleh membuka file media.
 - `src/agents` – lima agen: instruksi sistem, fungsi utama, aturan keamanan, mode cadangan, log `agent_activity`.
-- `src/worker` dan `scripts/worker.ts` – pekerja latar: bot Telegram (long polling, grammY), antrean `jobs`, penjadwal tiap menit.
+- `src/worker` dan `scripts/worker.ts` – pekerja latar: satu bot Telegram per showroom (long polling, grammY), antrean `jobs`, penjadwal tiap menit per zona waktu showroom.
 - `src/server` – database SQLite (`node:sqlite`), adapter Copilot, FFmpeg, seed.
 - Web dan pekerja latar hanya berkomunikasi lewat database.
 
@@ -161,4 +197,4 @@ Semua media contoh adalah rekaman/foto asli berlisensi gratis. Rincian (judul, p
 
 ## Catatan produksi
 
-Telegram dipakai untuk uji coba. Untuk produksi, sebaiknya tambahkan **WhatsApp Business** resmi (WhatsApp Business Platform), karena sebagian besar pembeli mobil bekas di Indonesia menghubungi showroom lewat WhatsApp. Aplikasi ini dirancang untuk satu showroom dan berjalan lokal; sebelum dibuka ke internet, tambahkan HTTPS, kata sandi pemilik yang kuat, dan cadangan database.
+Telegram dipakai untuk uji coba. Untuk produksi, sebaiknya tambahkan **WhatsApp Business** resmi (WhatsApp Business Platform), karena sebagian besar pembeli mobil bekas di Indonesia menghubungi showroom lewat WhatsApp. Aplikasi ini berjalan lokal; sebelum dibuka ke internet, tambahkan HTTPS, kunci admin dan kata sandi yang kuat, gerbang pembayaran resmi, dan cadangan database.

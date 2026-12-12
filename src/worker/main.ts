@@ -1,15 +1,16 @@
 import { namaMobilPendek, formatRupiah } from "@/lib/format";
 import type { Agen, Job, Message, Tombol } from "@/lib/types";
-import { bagianWita, tanggalWita } from "@/lib/waktu";
+import { bagianLokal, tanggalLokal } from "@/lib/waktu";
 import { NAMA_APLIKASI } from "@/lib/merek";
 import { balasPesan, jalankanAksi } from "@/agents/percakapan";
 import { jalankanRara } from "@/agents/rara";
 import { jalankanLia, jalankanSinta } from "@/agents/tugas";
 import { bacaUangMuka, tabelTeks } from "@/agents/fajar";
-import { getDb, getSetting, sekarangIso, setSetting, type Db } from "@/server/db";
-import { adaShowroom, antrekanJob, ambilShowroom, catatAktivitas, cariMobilDariTeks, daftarMobil } from "@/server/repo";
+import { getDb, getSetelan, sekarangIso, setSetelan, setSetting, type Db } from "@/server/db";
+import { antrekanVideo } from "@/server/kuota";
+import { ambilLead, ambilMobil, ambilShowroom, antrekanJob, catatAktivitas, cariMobilDariTeks, daftarMobil, daftarShowroom } from "@/server/repo";
 import { cetakPeriksa, periksaSemua } from "@/server/periksa";
-import { PengelolaTelegram } from "@/worker/telegram";
+import { ArmadaTelegram } from "@/worker/telegram";
 
 const JALUR_MEDIA = ["rara"];
 const tidur = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -33,42 +34,61 @@ function selesai(db: Db, job: Job, error?: unknown) {
   }
 }
 
-async function perintah(agen: Agen, teks: string, db: Db) {
-  const t = teks.toLowerCase();
-  const mobil = daftarMobil(db);
-  const car = cariMobilDariTeks(teks, mobil);
-  catatAktivitas({ agen, aksi: "perintah_pemilik", ringkasan: `Perintah pemilik: ${teks.slice(0, 200)}` }, db);
-  if (agen === "rara") {
-    if (car) { antrekanJob("rara", { car_id: car.id }, db); catatAktivitas({ agen, aksi: "perintah_diterima", ringkasan: `Membuat ulang video ${namaMobilPendek(car)}` }, db); }
-    else catatAktivitas({ agen, aksi: "perintah_diterima", ringkasan: "Sebutkan nama model mobil, misalnya: buat ulang video Avanza.", status: "gagal" }, db);
-    return;
-  }
-  if (agen === "sinta") { jalankanSinta({ paksa: /sekarang|jalankan|kirim/.test(t) }, db); return; }
-  if (agen === "lia") { await jalankanLia({}, db); return; }
-  if (agen === "fajar") {
-    if (!car) { catatAktivitas({ agen, aksi: "perintah_diterima", ringkasan: "Sebutkan model mobil dan uang muka, misalnya: simulasi Avanza dp 30%.", status: "gagal" }, db); return; }
-    const showroom = ambilShowroom(db);
-    const dp = bacaUangMuka(teks, car.harga) ?? Math.round(car.harga * 0.2);
-    catatAktivitas({ agen, aksi: "simulasi_internal", ringkasan: `Simulasi ${namaMobilPendek(car)} uang muka ${formatRupiah(dp)}:\n${tabelTeks(car, dp, showroom.bunga_flat_per_tahun)}` }, db);
-    return;
-  }
-  // Dimas: perintah disimpan sebagai catatan tambahan dari pemilik.
-  setSetting("dimas_catatan", teks.slice(0, 500), db);
-  catatAktivitas({ agen, aksi: "perintah_diterima", ringkasan: `Catatan baru untuk Dimas disimpan: ${teks.slice(0, 160)}` }, db);
+/** Showroom pemilik pekerjaan. Pekerjaan lama tanpa showroom_id ditelusuri dari mobil atau pembelinya. */
+export function showroomJob(job: Job, db: Db): number {
+  if (job.showroom_id) return job.showroom_id;
+  const p = JSON.parse(job.payload_json || "{}") as Record<string, unknown>;
+  const dariMobil = p.car_id ? ambilMobil(Number(p.car_id), db)?.showroom_id : undefined;
+  const dariLead = p.lead_id ? ambilLead(Number(p.lead_id), db)?.showroom_id : undefined;
+  const sid = dariMobil ?? dariLead ?? daftarShowroom(db)[0]?.id;
+  if (!sid) throw new Error("Showroom untuk pekerjaan ini tidak ditemukan.");
+  return sid;
 }
 
-async function prosesJob(job: Job, db: Db, telegram: PengelolaTelegram) {
+export async function perintah(sid: number, agen: Agen, teks: string, db: Db) {
+  const t = teks.toLowerCase();
+  const mobil = daftarMobil(sid, db);
+  const car = cariMobilDariTeks(teks, mobil);
+  catatAktivitas(sid, { agen, aksi: "perintah_pemilik", ringkasan: `Perintah pemilik: ${teks.slice(0, 200)}` }, db);
+  if (agen === "rara") {
+    if (!car) {
+      catatAktivitas(sid, { agen, aksi: "perintah_diterima", ringkasan: "Sebutkan nama model mobil, misalnya: buat ulang video Avanza.", status: "gagal" }, db);
+      return;
+    }
+    const hasil = antrekanVideo(sid, car.id, {}, db);
+    catatAktivitas(sid, hasil.ok
+      ? { agen, aksi: "perintah_diterima", ringkasan: `Membuat ulang video ${namaMobilPendek(car)}` }
+      : { agen, aksi: "kuota_habis", ringkasan: hasil.pesan, status: "gagal" }, db);
+    return;
+  }
+  if (agen === "sinta") { jalankanSinta(sid, { paksa: /sekarang|jalankan|kirim/.test(t) }, db); return; }
+  if (agen === "lia") { await jalankanLia(sid, {}, db); return; }
+  if (agen === "fajar") {
+    if (!car) { catatAktivitas(sid, { agen, aksi: "perintah_diterima", ringkasan: "Sebutkan model mobil dan uang muka, misalnya: simulasi Avanza dp 30%.", status: "gagal" }, db); return; }
+    const showroom = ambilShowroom(sid, db);
+    const dp = bacaUangMuka(teks, car.harga) ?? Math.round(car.harga * 0.2);
+    catatAktivitas(sid, { agen, aksi: "simulasi_internal", ringkasan: `Simulasi ${namaMobilPendek(car)} uang muka ${formatRupiah(dp)}:\n${tabelTeks(car, dp, showroom.bunga_flat_per_tahun)}` }, db);
+    return;
+  }
+  // Dimas: perintah disimpan sebagai catatan tambahan dari pemilik showroom ini.
+  setSetelan(sid, "dimas_catatan", teks.slice(0, 500), db);
+  catatAktivitas(sid, { agen, aksi: "perintah_diterima", ringkasan: `Catatan baru untuk Dimas disimpan: ${teks.slice(0, 160)}` }, db);
+}
+
+async function prosesJob(job: Job, db: Db, armada: ArmadaTelegram) {
   const p = JSON.parse(job.payload_json || "{}") as Record<string, unknown>;
+  const sid = showroomJob(job, db);
   switch (job.jenis) {
     case "rara": await jalankanRara(job.id, Number(p.car_id), { setujui: !!p.setujui, tanpaCopilot: !!p.tanpaCopilot }, db); break;
     case "balas_pesan": await balasPesan(Number(p.lead_id), db); break;
     case "aksi": await jalankanAksi(Number(p.lead_id), String(p.data), db); break;
-    case "sinta": jalankanSinta({ paksa: !!p.paksa }, db); break;
-    case "lia": await jalankanLia({}, db); break;
-    case "perintah": await perintah(p.agen as Agen, String(p.teks ?? ""), db); break;
+    case "sinta": jalankanSinta(sid, { paksa: !!p.paksa }, db); break;
+    case "lia": await jalankanLia(sid, {}, db); break;
+    case "perintah": await perintah(sid, p.agen as Agen, String(p.teks ?? ""), db); break;
     case "kirim_pemilik": {
-      const pemilik = getSetting("telegram_owner_chat_id", db);
-      if (!pemilik || !telegram.siap) {
+      const pemilik = getSetelan(sid, "telegram_owner_chat_id", db);
+      const telegram = armada.ambil(sid);
+      if (!pemilik || !telegram?.siap) {
         db.prepare("UPDATE jobs SET keterangan = ? WHERE id = ?").run(pemilik ? "Bot belum tersambung" : "Akun pemilik belum tertaut", job.id);
         break;
       }
@@ -79,19 +99,19 @@ async function prosesJob(job: Job, db: Db, telegram: PengelolaTelegram) {
       } else {
         await telegram.kirimTeks(pemilik, String(p.teks ?? ""), tombol);
       }
-      if (p.laporan_id) db.prepare("UPDATE daily_reports SET terkirim_telegram = 1 WHERE id = ?").run(Number(p.laporan_id));
+      if (p.laporan_id) db.prepare("UPDATE daily_reports SET terkirim_telegram = 1 WHERE id = ? AND showroom_id = ?").run(Number(p.laporan_id), sid);
       break;
     }
     default: throw new Error(`Jenis pekerjaan tidak dikenal: ${job.jenis}`);
   }
 }
 
-async function jalurPekerjaan(db: Db, jalurMedia: boolean, telegram: PengelolaTelegram, berhenti: () => boolean) {
+async function jalurPekerjaan(db: Db, jalurMedia: boolean, armada: ArmadaTelegram, berhenti: () => boolean) {
   while (!berhenti()) {
     const job = ambilJobBerikut(db, jalurMedia);
     if (!job) { await tidur(700); continue; }
     try {
-      await prosesJob(job, db, telegram);
+      await prosesJob(job, db, armada);
       selesai(db, job);
     } catch (error) {
       selesai(db, job, error);
@@ -99,18 +119,19 @@ async function jalurPekerjaan(db: Db, jalurMedia: boolean, telegram: PengelolaTe
   }
 }
 
-/** Mengirim pesan antrean ke Telegram; tanpa bot, pesan ditandai "demo". */
-async function kotakKeluar(db: Db, telegram: PengelolaTelegram, berhenti: () => boolean) {
+/** Mengirim pesan antrean lewat bot showroom masing-masing; tanpa bot, pesan ditandai "demo". */
+async function kotakKeluar(db: Db, armada: ArmadaTelegram, berhenti: () => boolean) {
   while (!berhenti()) {
-    const pesan = db.prepare(`SELECT m.*, l.telegram_chat_id AS chat_id FROM messages m JOIN leads l ON l.id = m.lead_id
-      WHERE m.status_kirim = 'antre' ORDER BY m.id LIMIT 1`).get() as (Message & { chat_id: string | null }) | undefined;
+    const pesan = db.prepare(`SELECT m.*, l.telegram_chat_id AS chat_id, l.showroom_id AS sid FROM messages m JOIN leads l ON l.id = m.lead_id
+      WHERE m.status_kirim = 'antre' ORDER BY m.id LIMIT 1`).get() as (Message & { chat_id: string | null; sid: number }) | undefined;
     if (!pesan) { await tidur(800); continue; }
-    const token = getSetting("telegram_bot_token", db);
+    const token = getSetelan(pesan.sid, "telegram_bot_token", db);
     if (!pesan.chat_id || !token) {
       db.prepare("UPDATE messages SET status_kirim = 'demo' WHERE id = ?").run(pesan.id);
       continue;
     }
-    if (!telegram.siap) {
+    const telegram = armada.ambil(pesan.sid);
+    if (!telegram?.siap) {
       if (Date.now() - Date.parse(pesan.waktu) > 60_000) db.prepare("UPDATE messages SET status_kirim = 'gagal' WHERE id = ?").run(pesan.id);
       else await tidur(1000);
       continue;
@@ -125,22 +146,24 @@ async function kotakKeluar(db: Db, telegram: PengelolaTelegram, berhenti: () => 
   }
 }
 
-function adaJobAntre(db: Db, jenis: string) {
-  return !!db.prepare("SELECT 1 FROM jobs WHERE jenis = ? AND status IN ('antre', 'berjalan') LIMIT 1").get(jenis);
+function adaJobAntre(db: Db, sid: number, jenis: string) {
+  return !!db.prepare("SELECT 1 FROM jobs WHERE showroom_id = ? AND jenis = ? AND status IN ('antre', 'berjalan') LIMIT 1").get(sid, jenis);
 }
 
-/** Penjadwal tiap menit: Sinta otomatis dan laporan Lia pukul 20.00 WITA. */
+/** Penjadwal tiap menit untuk setiap showroom: Sinta otomatis dan laporan Lia pukul 20.00 waktu setempat showroom. */
 export function tikPenjadwal(db: Db, sekarang = new Date()) {
-  if (!adaShowroom(db)) return; // belum ada pemilik yang mendaftar
-  if (!adaJobAntre(db, "sinta")) {
-    const leads = db.prepare("SELECT COUNT(*) AS n FROM leads WHERE status = 'tertarik'").get() as { n: number };
-    const janji = db.prepare("SELECT COUNT(*) AS n FROM appointments WHERE status = 'terjadwal' AND pengingat_terkirim = 0").get() as { n: number };
-    if (leads.n + janji.n > 0) antrekanJob("sinta", { paksa: false }, db);
-  }
-  const b = bagianWita(sekarang);
-  if (b.jam >= 20 && !adaJobAntre(db, "lia")) {
-    const ada = db.prepare("SELECT 1 FROM daily_reports WHERE tanggal = ?").get(tanggalWita(sekarang));
-    if (!ada) antrekanJob("lia", {}, db);
+  for (const showroom of daftarShowroom(db)) {
+    const sid = showroom.id;
+    if (!adaJobAntre(db, sid, "sinta")) {
+      const leads = db.prepare("SELECT COUNT(*) AS n FROM leads WHERE showroom_id = ? AND status = 'tertarik'").get(sid) as { n: number };
+      const janji = db.prepare("SELECT COUNT(*) AS n FROM appointments WHERE showroom_id = ? AND status = 'terjadwal' AND pengingat_terkirim = 0").get(sid) as { n: number };
+      if (leads.n + janji.n > 0) antrekanJob(sid, "sinta", { paksa: false }, db);
+    }
+    const zona = showroom.zona_waktu;
+    if (bagianLokal(sekarang, zona).jam >= 20 && !adaJobAntre(db, sid, "lia")) {
+      const ada = db.prepare("SELECT 1 FROM daily_reports WHERE showroom_id = ? AND tanggal = ?").get(sid, tanggalLokal(sekarang, zona));
+      if (!ada) antrekanJob(sid, "lia", {}, db);
+    }
   }
 }
 
@@ -150,14 +173,14 @@ export async function mulaiWorker() {
   const berhenti = () => hentikan.nilai;
   db.prepare("UPDATE jobs SET status = CASE WHEN percobaan >= 3 THEN 'gagal' ELSE 'antre' END WHERE status = 'berjalan'").run();
   db.prepare("UPDATE agent_activity SET status = 'gagal', ringkasan = ringkasan || ' (terhenti)' WHERE status = 'berjalan'").run();
-  log(`Pekerja latar ${NAMA_APLIKASI} berjalan: antrean, Telegram, penjadwal.`);
+  log(`Pekerja latar ${NAMA_APLIKASI} berjalan: antrean, Telegram semua showroom, penjadwal.`);
   setSetting("worker_detak", sekarangIso(), db);
 
-  const telegram = new PengelolaTelegram(db, log);
+  const armada = new ArmadaTelegram(db, log);
   void periksaSemua().then((hasil) => cetakPeriksa(hasil, (s) => console.log(s))).catch((e) => log(`Pemeriksaan gagal: ${e}`));
 
   const detak = setInterval(() => { try { setSetting("worker_detak", sekarangIso(), db); } catch { /* abaikan */ } }, 3000);
-  const sinkronTelegram = async () => { try { await telegram.sinkron(); } catch (e) { log(`Telegram: ${e instanceof Error ? e.message : e}`); } };
+  const sinkronTelegram = async () => { try { await armada.sinkron(); } catch (e) { log(`Telegram: ${e instanceof Error ? e.message : e}`); } };
   await sinkronTelegram();
   const tg = setInterval(sinkronTelegram, 5000);
   const jadwal = setInterval(() => { try { tikPenjadwal(db); } catch (e) { log(`Penjadwal: ${e}`); } }, 60_000);
@@ -166,7 +189,7 @@ export async function mulaiWorker() {
     if (hentikan.nilai) return;
     hentikan.nilai = true;
     clearInterval(detak); clearInterval(tg); clearInterval(jadwal);
-    await telegram.berhenti();
+    await armada.berhenti();
     log("Pekerja latar berhenti.");
     process.exit(0);
   };
@@ -174,9 +197,8 @@ export async function mulaiWorker() {
   process.on("SIGTERM", tutup);
 
   await Promise.all([
-    jalurPekerjaan(db, false, telegram, berhenti),
-    jalurPekerjaan(db, true, telegram, berhenti),
-    kotakKeluar(db, telegram, berhenti),
+    jalurPekerjaan(db, false, armada, berhenti),
+    jalurPekerjaan(db, true, armada, berhenti),
+    kotakKeluar(db, armada, berhenti),
   ]);
 }
-

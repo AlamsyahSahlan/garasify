@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Download, ExternalLink } from "lucide-react";
-import { aksiBuatUlangVideo, aksiSetujuiAset, aksiStatusMobil } from "@/app/aksi";
+import { aksiSetujuiAset, aksiStatusMobil } from "@/app/aksi";
+import { FormBuatUlangVideo, FormHapusMobil, FormTambahMedia, FormUbahMobil, TombolHapusMedia } from "@/components/form-mobil";
 import { Penyegar } from "@/components/penyegar";
 import { TombolKirim } from "@/components/tombol-kirim";
 import { TombolSalin } from "@/components/tombol-salin";
@@ -12,8 +13,10 @@ import { formatAngka, formatRupiah, LABEL_TRANSMISI, namaMobil } from "@/lib/for
 import { urlMedia } from "@/lib/media";
 import { LABEL_KLIP_TAMPIL, type AdAsset } from "@/lib/types";
 import { formatBulanTahun, formatTanggalJam } from "@/lib/waktu";
+import { cekKuotaVideo } from "@/server/kuota";
 import { jobRaraAktif, jobRaraTerakhir } from "@/server/kueri";
-import { ambilMobil, ambilShowroom, asetIklan, mediaMobil } from "@/server/repo";
+import { ambilShowroom, asetIklan, mediaMobil, mobilShowroom } from "@/server/repo";
+import { wajibMasuk } from "@/server/sesi";
 
 const JUDUL_TEKS: Record<string, string> = { teks_olx: "OLX", teks_facebook: "Facebook Marketplace", teks_instagram: "Instagram", teks_telegram: "Telegram" };
 const NADA_STATUS = { disetujui: "utama", draf: "aksen", ditolak: "netral" } as const;
@@ -40,11 +43,14 @@ function TombolPersetujuan({ aset, paket = false }: { aset: AdAsset; paket?: boo
 export default async function HalamanDetailMobil({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   const { id } = await params;
-  const car = ambilMobil(Number(id));
+  const { showroom_id: sid } = await wajibMasuk();
+  const car = mobilShowroom(sid, Number(id));
   if (!car) notFound();
   const media = mediaMobil(car.id);
   const aset = asetIklan(car.id);
-  const showroom = ambilShowroom();
+  const showroom = ambilShowroom(sid);
+  const zona = showroom.zona_waktu;
+  const kuotaVideo = cekKuotaVideo(sid);
   const job = jobRaraAktif(car.id);
   const terakhir = jobRaraTerakhir(car.id);
   const terbaru = aset[0]?.dibuat_pada;
@@ -60,7 +66,7 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
       <JudulHalaman judul={namaMobil(car)} keterangan={`${car.warna} · ${LABEL_TRANSMISI[car.transmisi]} · ${formatRupiah(car.harga)}`}
         aksi={<>
           <Link href={`/katalog/${showroom.slug}/mobil/${car.id}`} target="_blank" className="tombol"><ExternalLink size={15} aria-hidden="true" />Lihat di katalog</Link>
-          <form action={aksiBuatUlangVideo}><input type="hidden" name="car_id" value={car.id} /><TombolKirim className="tombol" disabled={!!job}>Buat ulang video</TombolKirim></form>
+          <FormBuatUlangVideo carId={car.id} nonaktif={!!job} />
         </>} />
 
       {job && (
@@ -70,6 +76,9 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
           <p className="mt-1 text-xs text-redup">{job.progres}% · video tegak dan mendatar dibuat berurutan</p>
         </section>
       )}
+      {!job && !kuotaVideo.ok && (
+        <p role="alert" className="mb-5 rounded-k border border-emas-garis bg-emas-muda px-3 py-2 text-sm text-[#7A4B0F]">{kuotaVideo.pesan}</p>
+      )}
       {!job && terakhir?.status === "gagal" && (
         <p role="alert" className="mb-5 rounded-k border border-aksen-garis bg-aksen-muda px-3 py-2 text-sm text-aksen">Pembuatan video terakhir gagal: {terakhir.error}</p>
       )}
@@ -78,15 +87,15 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
         <div className="space-y-5">
           <section className="kartu" aria-labelledby="j-iklan">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-garis px-4 py-3">
-              <h2 id="j-iklan" className="judul-bagian">Iklan dari Rara {terbaru && <span className="normal-case tracking-normal">· {formatTanggalJam(terbaru)}</span>}</h2>
+              <h2 id="j-iklan" className="judul-bagian">Iklan dari Rara {terbaru && <span className="normal-case tracking-normal">· {formatTanggalJam(terbaru, zona)}</span>}</h2>
               {adaDraf && vTegak && <TombolPersetujuan aset={vTegak} paket />}
             </div>
-            {!vTegak && !vDatar ? <Kosong>{job ? "Video sedang dibuat." : "Belum ada video. Tekan \"Buat ulang video\"."}</Kosong> : (
+            {!vTegak && !vDatar ? <Kosong>{job ? "Video sedang dibuat." : kuotaVideo.ok ? "Belum ada video. Tekan \"Buat ulang video\"." : "Belum ada video karena kuota video paket sudah habis."}</Kosong> : (
               <div className="grid gap-4 p-4 md:grid-cols-[minmax(0,240px)_1fr]">
                 {[vTegak, vDatar].map((v) => v && (
                   <figure key={v.id} className="min-w-0">
                     <video controls preload="metadata" playsInline poster={urlMedia(v.path_atau_isi.replace(/\.mp4$/, ".jpg"))}
-                      className={`w-full rounded-k border border-garis bg-black ${v.jenis === "video_tegak" ? "aspect-[9/16]" : "aspect-video"}`}>
+                      className={`w-full rounded-k border border-garis bg-netral ${v.jenis === "video_tegak" ? "aspect-[9/16]" : "aspect-video"}`}>
                       <source src={urlMedia(v.path_atau_isi)} type="video/mp4" />
                     </video>
                     <figcaption className="mt-2 flex flex-wrap items-center gap-2 text-xs">
@@ -141,6 +150,11 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
               </select>
               <TombolKirim className="tombol">Ubah status</TombolKirim>
             </form>
+            <details className="group border-t border-garis">
+              <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-utama hover:underline">Ubah data mobil</summary>
+              <FormUbahMobil car={car} />
+            </details>
+            <div className="border-t border-garis p-4"><FormHapusMobil carId={car.id} nama={namaMobil(car)} /></div>
           </section>
           <section className="kartu" aria-labelledby="j-media">
             <h2 id="j-media" className="judul-bagian border-b border-garis px-4 py-3">Klip dan foto asli ({media.length})</h2>
@@ -149,13 +163,17 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
                 {media.map((m) => (
                   <li key={m.id} className="text-xs">
                     {m.jenis === "video"
-                      ? <video src={urlMedia(m.path)} preload="metadata" muted controls playsInline className="aspect-video w-full rounded-k border border-garis bg-black object-cover" />
+                      ? <video src={urlMedia(m.path)} preload="metadata" muted controls playsInline className="aspect-video w-full rounded-k border border-garis bg-netral object-cover" />
                       : <img src={urlMedia(m.path)} alt={`Foto ${m.label}`} className="aspect-video w-full rounded-k border border-garis object-cover" />}
-                    <p className="mt-1 font-semibold">{LABEL_KLIP_TAMPIL[m.label] ?? m.label}{m.durasi_detik ? ` · ${Math.round(m.durasi_detik)} detik` : ""}</p>
+                    <div className="mt-1 flex items-center gap-1">
+                      <p className="flex-1 font-semibold">{LABEL_KLIP_TAMPIL[m.label] ?? m.label}{m.durasi_detik ? ` · ${Math.round(m.durasi_detik)} detik` : ""}</p>
+                      <TombolHapusMedia mediaId={m.id} />
+                    </div>
                   </li>
                 ))}
               </ul>
             ) : <Kosong>Belum ada media.</Kosong>}
+            <FormTambahMedia carId={car.id} />
           </section>
         </div>
       </div>

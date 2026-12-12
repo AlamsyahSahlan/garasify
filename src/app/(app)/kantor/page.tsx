@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { X } from "lucide-react";
-import { aksiBuatLaporan, aksiBuatUlangVideo, aksiJalankanSinta, aksiPerintah } from "@/app/aksi";
+import { aksiBuatLaporan, aksiJalankanSinta, aksiPerintah } from "@/app/aksi";
+import { FormBuatUlangVideo } from "@/components/form-mobil";
 import { Penyegar } from "@/components/penyegar";
 import { TombolKirim } from "@/components/tombol-kirim";
 import { Inisial, JudulHalaman, Kosong, Lencana, Titik } from "@/components/ui";
@@ -12,7 +13,7 @@ import { formatRupiah, namaMobilPendek, persen } from "@/lib/format";
 import type { Agen, AgentActivity } from "@/lib/types";
 import { relatif } from "@/lib/waktu";
 import { aktivitasTerbaru, asetMenunggu, daftarLead, statusMeja, statusTelegram, type StatusMeja } from "@/server/kueri";
-import { getDb, getSetting } from "@/server/db";
+import { getDb, getSetelan } from "@/server/db";
 import { ambilShowroom, daftarMobil } from "@/server/repo";
 import { wajibMasuk } from "@/server/sesi";
 
@@ -26,7 +27,7 @@ const CONTOH_PERINTAH: Record<Agen, string> = {
   lia: "Contoh: buat laporan hari ini",
 };
 
-function Meja({ m, nomor, dipilih }: { m: StatusMeja; nomor: number; dipilih: boolean }) {
+function Meja({ m, nomor, dipilih, zona }: { m: StatusMeja; nomor: number; dipilih: boolean; zona: string }) {
   const info = infoAgen(m.kode)!;
   return (
     <Link href={`/kantor?agen=${m.kode}`} scroll={false} aria-label={`Buka meja ${info.nama}`}
@@ -46,7 +47,7 @@ function Meja({ m, nomor, dipilih }: { m: StatusMeja; nomor: number; dipilih: bo
         <span className="truncate">{m.aktif ? m.status : "Menunggu"}</span>
       </p>
       <p className="mt-1 line-clamp-2 min-h-8 text-xs text-redup">
-        {m.terakhir ? `${m.terakhir.ringkasan} · ${relatif(m.terakhir.waktu)}` : "Belum ada pekerjaan."}
+        {m.terakhir ? `${m.terakhir.ringkasan} · ${relatif(m.terakhir.waktu, new Date().getTime(), zona)}` : "Belum ada pekerjaan."}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-garis pt-2.5 text-xs">
         <span className="font-semibold">{m.tugasHariIni} tugas hari ini</span>
@@ -59,7 +60,7 @@ function Meja({ m, nomor, dipilih }: { m: StatusMeja; nomor: number; dipilih: bo
   );
 }
 
-function BarisAktivitas({ a }: { a: AgentActivity }) {
+function BarisAktivitas({ a, zona }: { a: AgentActivity; zona: string }) {
   const info = infoAgen(a.agen);
   const warna = a.status === "gagal" ? "aksen" : a.status === "berjalan" ? "hijau" : a.status === "menunggu_persetujuan" ? "kuning" : "abu";
   return (
@@ -70,7 +71,7 @@ function BarisAktivitas({ a }: { a: AgentActivity }) {
         <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-samar">
           <Titik warna={warna} />
           {a.status === "menunggu_persetujuan" ? "Menunggu persetujuan" : a.status === "berjalan" ? "Berjalan" : a.status === "gagal" ? "Gagal" : "Selesai"}
-          {" · "}{relatif(a.waktu)}{a.mode === "cadangan" ? " · mode cadangan" : a.mode === "copilot" ? " · Copilot" : ""}
+          {" · "}{relatif(a.waktu, new Date().getTime(), zona)}{a.mode === "cadangan" ? " · mode cadangan" : a.mode === "copilot" ? " · Copilot" : ""}
         </p>
       </div>
     </li>
@@ -80,16 +81,16 @@ function BarisAktivitas({ a }: { a: AgentActivity }) {
 type Langkah = { judul: string; isi: string; selesai: boolean; href: string; tombol: string; tabBaru?: boolean };
 
 /** Panduan untuk pemilik baru: hilang sendiri setelah Telegram tersambung, ada mobil, dan ada video yang disetujui. */
-function LangkahAwal({ slug }: { slug: string }) {
+function LangkahAwal({ slug, sid, pemilik }: { slug: string; sid: number; pemilik: boolean }) {
   const db = getDb();
-  const tg = statusTelegram();
-  const telegramSiap = tg.tersambung && !!getSetting("telegram_owner_chat_id", db);
-  const adaMobil = !!db.prepare("SELECT 1 FROM cars LIMIT 1").get();
-  const adaVideo = !!db.prepare("SELECT 1 FROM ad_assets WHERE jenis = 'video_tegak' AND status = 'disetujui' LIMIT 1").get();
-  const menunggu = asetMenunggu()[0];
+  const tg = statusTelegram(sid);
+  const telegramSiap = tg.tersambung && !!getSetelan(sid, "telegram_owner_chat_id", db);
+  const adaMobil = !!db.prepare("SELECT 1 FROM cars WHERE showroom_id = ? LIMIT 1").get(sid);
+  const adaVideo = !!db.prepare("SELECT 1 FROM ad_assets WHERE showroom_id = ? AND jenis = 'video_tegak' AND status = 'disetujui' LIMIT 1").get(sid);
+  const menunggu = asetMenunggu(sid)[0];
   if (telegramSiap && adaMobil && adaVideo) return null;
   const langkah: Langkah[] = [
-    { judul: "Sambungkan Telegram", isi: "Supaya pembeli bisa chat dengan bot, dan Anda menerima pemberitahuan di HP.", selesai: telegramSiap, href: "/pengaturan#j-telegram", tombol: "Buka Pengaturan" },
+    { judul: "Sambungkan Telegram", isi: pemilik ? "Supaya pembeli bisa chat dengan bot, dan Anda menerima pemberitahuan di HP." : "Minta pemilik showroom menyambungkan bot Telegram di Pengaturan.", selesai: telegramSiap, href: "/pengaturan#j-telegram", tombol: "Buka Pengaturan" },
     { judul: "Tambah mobil", isi: "Isi data mobil, lalu unggah foto dan video mobil dari HP.", selesai: adaMobil, href: "/mobil/baru", tombol: "Tambah mobil" },
     { judul: "Setujui video iklan", isi: "Rara membuat video pendek dan teks iklan. Periksa, lalu tekan Setujui.", selesai: adaVideo, href: menunggu ? `/mobil/${menunggu.car_id}` : "/mobil", tombol: "Lihat video" },
     { judul: "Bagikan katalog", isi: "Kirim tautan katalog atau bot Telegram ke calon pembeli. Agen menjawab chat 24 jam.", selesai: false, href: `/katalog/${slug}`, tombol: "Buka katalog", tabBaru: true },
@@ -118,11 +119,11 @@ function LangkahAwal({ slug }: { slug: string }) {
   );
 }
 
-function PanelAgen({ kode }: { kode: Agen }) {
+function PanelAgen({ kode, sid }: { kode: Agen; sid: number }) {
   const info = infoAgen(kode)!;
-  const riwayat = aktivitasTerbaru(15, kode);
-  const mobil = daftarMobil();
-  const showroom = ambilShowroom();
+  const riwayat = aktivitasTerbaru(sid, 15, kode);
+  const mobil = daftarMobil(sid);
+  const showroom = ambilShowroom(sid);
   return (
     <aside id="panel-agen" className="kartu flex scroll-mt-20 flex-col" aria-label={`Panel ${info.nama}`}>
       <div className="flex items-start gap-3 border-b border-garis p-4">
@@ -135,14 +136,10 @@ function PanelAgen({ kode }: { kode: Agen }) {
       </div>
       <div className="space-y-3 border-b border-garis p-4">
         {kode === "rara" && (
-          <form action={aksiBuatUlangVideo} className="flex flex-wrap gap-2">
-            <label className="sr-only" htmlFor="car_id">Mobil</label>
-            <select id="car_id" name="car_id" className="masukan min-w-0 flex-1">
-              {mobil.map((c) => <option key={c.id} value={c.id}>{namaMobilPendek(c)}</option>)}
-            </select>
-            <TombolKirim className="tombol tombol-utama">Buat ulang video</TombolKirim>
+          <div className="space-y-2">
+            {mobil.length > 0 && <FormBuatUlangVideo mobil={mobil.map((c) => ({ id: c.id, nama: namaMobilPendek(c) }))} />}
             <Link href="/mobil/baru" className="tombol">Tambah mobil + klip</Link>
-          </form>
+          </div>
         )}
         {kode === "sinta" && (
           <form action={aksiJalankanSinta} className="flex flex-wrap items-center gap-2">
@@ -167,7 +164,7 @@ function PanelAgen({ kode }: { kode: Agen }) {
       </div>
       <div className="flex-1">
         <h3 className="judul-bagian px-4 pt-3">Riwayat pekerjaan</h3>
-        {riwayat.length ? <ul className="divide-y divide-garis">{riwayat.map((a) => <BarisAktivitas key={a.id} a={a} />)}</ul> : <Kosong>Belum ada pekerjaan.</Kosong>}
+        {riwayat.length ? <ul className="divide-y divide-garis">{riwayat.map((a) => <BarisAktivitas key={a.id} a={a} zona={showroom.zona_waktu} />)}</ul> : <Kosong>Belum ada pekerjaan.</Kosong>}
       </div>
     </aside>
   );
@@ -178,11 +175,13 @@ export default async function HalamanKantor({ searchParams }: { searchParams: Pr
   const pengguna = await wajibMasuk();
   const { agen } = await searchParams;
   const dipilih = AGEN.find((a) => a.kode === agen)?.kode;
-  const meja = statusMeja();
-  const menunggu = asetMenunggu();
-  const perluPemilik = daftarLead().filter((l) => l.perlu_pemilik);
-  const linimasa = aktivitasTerbaru(25);
-  const showroom = ambilShowroom();
+  const sid = pengguna.showroom_id;
+  const meja = statusMeja(sid);
+  const menunggu = asetMenunggu(sid);
+  const perluPemilik = daftarLead(sid, { status: "perlu_pemilik" });
+  const linimasa = aktivitasTerbaru(sid, 25);
+  const showroom = ambilShowroom(sid);
+  const zona = showroom.zona_waktu;
   const agen3d: DataAgen3D[] = meja.map((m) => {
     const info = infoAgen(m.kode)!;
     const tanda = m.menunggu > 0 || (m.kode === "dimas" && perluPemilik.length > 0);
@@ -196,7 +195,7 @@ export default async function HalamanKantor({ searchParams }: { searchParams: Pr
       ringkasan: m.terakhir?.ringkasan,
     };
   });
-  const mobil3d: DataMobil3D[] = daftarMobil().filter((c) => c.status === "tersedia").slice(0, 3)
+  const mobil3d: DataMobil3D[] = daftarMobil(sid).filter((c) => c.status === "tersedia").slice(0, 3)
     .map((c) => ({ id: c.id, nama: namaMobilPendek(c), harga: formatRupiah(c.harga) }));
   const tugas3d: DataTugas3D[] = linimasa.slice(0, 4).map((a) => ({
     id: a.id,
@@ -210,12 +209,12 @@ export default async function HalamanKantor({ searchParams }: { searchParams: Pr
       <JudulHalaman judul="Kantor Virtual" keterangan={`Lima ruangan agen dan aula showroom ${showroom.nama}. Jalan dengan WASD atau klik lantai, dekati pintu ruangan untuk menyapa agen, atau tekan E untuk bicara dan duduk.`} />
       <div className={`grid gap-5 ${dipilih ? "xl:grid-cols-[1fr_400px]" : ""}`}>
         <div className="min-w-0 space-y-5">
-          <LangkahAwal slug={showroom.slug} />
+          <LangkahAwal slug={showroom.slug} sid={sid} pemilik={pengguna.peran === "pemilik"} />
           <KantorVirtual agen={agen3d} mobil={mobil3d} tugas={tugas3d} namaPemain={pengguna.nama} namaShowroom={showroom.nama} dipilih={dipilih ?? null} daftar={(
             <section aria-label="Denah kantor" className="rounded-k border border-dashed border-garis bg-netral/60 p-3 sm:p-4">
               <p className="judul-bagian mb-3">Denah kantor · {showroom.nama}</p>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {meja.map((m, i) => <Meja key={m.kode} m={m} nomor={i + 1} dipilih={m.kode === dipilih} />)}
+                {meja.map((m, i) => <Meja key={m.kode} m={m} nomor={i + 1} dipilih={m.kode === dipilih} zona={zona} />)}
                 <div className="hidden rounded-k border border-dashed border-garis p-4 text-xs text-samar lg:block">
                   <p className="font-semibold text-redup">Ruang pemilik</p>
                   <p className="mt-1">{pengguna.nama} menerima laporan Lia dan pertanyaan yang perlu dijawab langsung.</p>
@@ -247,11 +246,11 @@ export default async function HalamanKantor({ searchParams }: { searchParams: Pr
             </section>
             <section className="kartu" aria-labelledby="judul-linimasa">
               <h2 id="judul-linimasa" className="judul-bagian border-b border-garis px-4 py-3">Linimasa aktivitas</h2>
-              {linimasa.length ? <ul className="max-h-[520px] divide-y divide-garis overflow-y-auto">{linimasa.map((a) => <BarisAktivitas key={a.id} a={a} />)}</ul> : <Kosong>Belum ada aktivitas.</Kosong>}
+              {linimasa.length ? <ul className="max-h-[520px] divide-y divide-garis overflow-y-auto">{linimasa.map((a) => <BarisAktivitas key={a.id} a={a} zona={zona} />)}</ul> : <Kosong>Belum ada aktivitas.</Kosong>}
             </section>
           </div>
         </div>
-        {dipilih && <PanelAgen kode={dipilih} />}
+        {dipilih && <PanelAgen kode={dipilih} sid={sid} />}
       </div>
     </>
   );

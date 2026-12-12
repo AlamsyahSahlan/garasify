@@ -3,7 +3,7 @@ import { writeFile } from "node:fs/promises";
 import { Bot, GrammyError, InlineKeyboard, InputFile, Keyboard } from "grammy";
 import type { Message, Tombol } from "@/lib/types";
 import { keHtmlTelegram, saringUpdate, type UpdateRingkas } from "@/lib/telegram-aturan";
-import { getSetting, setSetting, type Db } from "@/server/db";
+import { getSetelan, setSetelan, type Db } from "@/server/db";
 import { pathDisk } from "@/server/media";
 import { prosesMasukan } from "@/server/telegram-masuk";
 
@@ -48,21 +48,26 @@ function keyboard(tombol: Tombol[] | null) {
   return kb.resized();
 }
 
+/** Satu bot Telegram milik satu showroom. */
 export class PengelolaTelegram {
   bot: Bot | null = null;
   token: string | null = null;
   siap = false;
 
-  constructor(private db: Db, private log: (pesan: string) => void) {}
+  constructor(readonly sid: number, private db: Db, private log: (pesan: string) => void) {}
 
-  /** Membaca token dari database; memulai ulang long polling bila token berubah (tanpa restart proses). */
+  private setelan(key: string, value: string | null) {
+    setSetelan(this.sid, key, value, this.db);
+  }
+
+  /** Membaca token showroom dari database; memulai ulang long polling bila token berubah (tanpa restart proses). */
   async sinkron() {
-    const token = getSetting("telegram_bot_token", this.db);
+    const token = getSetelan(this.sid, "telegram_bot_token", this.db);
     if (token === this.token) return;
     await this.berhenti();
     this.token = token;
     if (!token) {
-      setSetting("telegram_status", JSON.stringify({ ok: false, pesan: "Telegram belum tersambung. Tempel token bot di halaman Pengaturan." }), this.db);
+      this.setelan("telegram_status", JSON.stringify({ ok: false, pesan: "Telegram belum tersambung. Tempel token bot di halaman Pengaturan." }));
       return;
     }
     const bot = new Bot(token);
@@ -70,13 +75,13 @@ export class PengelolaTelegram {
       await bot.init();
     } catch (error) {
       const pesan = error instanceof GrammyError && error.error_code === 401 ? "Token bot ditolak Telegram. Buat token baru di @BotFather." : "Tidak dapat menghubungi Telegram. Periksa koneksi internet.";
-      setSetting("telegram_status", JSON.stringify({ ok: false, pesan }), this.db);
-      this.log(`Telegram: ${pesan}`);
+      this.setelan("telegram_status", JSON.stringify({ ok: false, pesan }));
+      this.log(`Telegram showroom #${this.sid}: ${pesan}`);
       if (!(error instanceof GrammyError)) this.token = null; // coba lagi pada sinkron berikutnya
       return;
     }
-    setSetting("telegram_bot_username", bot.botInfo.username ?? null, this.db);
-    setSetting("telegram_bot_nama", bot.botInfo.first_name, this.db);
+    this.setelan("telegram_bot_username", bot.botInfo.username ?? null);
+    this.setelan("telegram_bot_nama", bot.botInfo.first_name);
     // Tombol "Menu" di samping kolom ketik Telegram: pembeli bisa kembali ke menu awal kapan saja.
     await bot.api.setMyCommands([{ command: "start", description: "Menu awal: lihat daftar mobil" }])
       .catch((error: unknown) => this.log(`Telegram: menu gagal dipasang: ${error instanceof Error ? error.message.slice(0, 120) : "galat"}`));
@@ -84,20 +89,20 @@ export class PengelolaTelegram {
       const masukan = saringUpdate(ctx.update as unknown as UpdateRingkas);
       if (!masukan) return;
       if (masukan.jenis === "tombol") await ctx.answerCallbackQuery().catch(() => undefined);
-      await prosesMasukan(masukan, this.db, (chatId, teks, tombol) => this.kirimTeks(chatId, teks, tombol ?? null).then(() => undefined),
+      await prosesMasukan(this.sid, masukan, this.db, (chatId, teks, tombol) => this.kirimTeks(chatId, teks, tombol ?? null).then(() => undefined),
         { unduh: (fileId, tujuan) => this.unduhBerkas(fileId, tujuan) });
     });
     bot.catch((err) => this.log(`Telegram: galat saat memproses pesan: ${err.message.slice(0, 200)}`));
     this.bot = bot;
     this.siap = true;
-    setSetting("telegram_status", JSON.stringify({ ok: true, pesan: `Tersambung sebagai @${bot.botInfo.username}` }), this.db);
-    this.log(`Telegram tersambung sebagai @${bot.botInfo.username} (long polling).`);
+    this.setelan("telegram_status", JSON.stringify({ ok: true, pesan: `Tersambung sebagai @${bot.botInfo.username}` }));
+    this.log(`Telegram showroom #${this.sid} tersambung sebagai @${bot.botInfo.username} (long polling).`);
     bot.start({ allowed_updates: ["message", "callback_query"], drop_pending_updates: false }).catch((error: unknown) => {
       const pesan = error instanceof GrammyError && error.error_code === 409
         ? "Bot sedang dipakai proses lain (konflik long polling). Hentikan proses lain lalu tunggu sebentar."
         : `Long polling berhenti: ${error instanceof Error ? error.message.slice(0, 160) : "galat"}`;
-      setSetting("telegram_status", JSON.stringify({ ok: false, pesan }), this.db);
-      this.log(`Telegram: ${pesan}`);
+      this.setelan("telegram_status", JSON.stringify({ ok: false, pesan }));
+      this.log(`Telegram showroom #${this.sid}: ${pesan}`);
       this.siap = false;
       this.bot = null;
       this.token = null;
@@ -143,7 +148,7 @@ export class PengelolaTelegram {
         const caption = keHtmlTelegram(pesan.isi);
         const muatCaption = caption.length <= 1000;
         const opsi = { caption: muatCaption ? caption : undefined, parse_mode: "HTML" as const, reply_markup: muatCaption ? keyboard(tombol) : undefined };
-        const simpanan = getSetting(`tg_file:${media}`, this.db);
+        const simpanan = getSetelan(this.sid, `tg_file:${media}`, this.db);
         const kirim = async (sumber: string | InputFile) => {
           if (foto) {
             const hasil = await bot.api.sendPhoto(chatId, sumber, opsi);
@@ -159,7 +164,7 @@ export class PengelolaTelegram {
           if (!simpanan) throw error;
           hasil = await denganRetry(() => kirim(new InputFile(file)));
         }
-        if (hasil.fileId) setSetting(`tg_file:${media}`, hasil.fileId, this.db);
+        if (hasil.fileId) this.setelan(`tg_file:${media}`, hasil.fileId);
         if (!muatCaption) {
           const teks = await this.kirimTeks(chatId, pesan.isi, tombol);
           return String(teks.message_id);
@@ -173,5 +178,59 @@ export class PengelolaTelegram {
       if (Number.isFinite(lat) && Number.isFinite(lng)) await denganRetry(() => bot.api.sendLocation(chatId, lat, lng)).catch(() => undefined);
     }
     return String(hasil.message_id);
+  }
+}
+
+/**
+ * Semua bot Telegram yang berjalan bersamaan: satu bot per showroom yang menyambungkan tokennya.
+ * Token yang sama tidak boleh dipakai dua showroom (Telegram menolak dua long polling untuk satu bot).
+ */
+export class ArmadaTelegram {
+  private bot = new Map<number, PengelolaTelegram>();
+
+  constructor(private db: Db, private log: (pesan: string) => void) {}
+
+  ambil(sid: number): PengelolaTelegram | undefined {
+    return this.bot.get(sid);
+  }
+
+  async sinkron() {
+    const baris = this.db.prepare(`SELECT showroom_id, value FROM showroom_settings
+      WHERE key = 'telegram_bot_token' AND value IS NOT NULL AND showroom_id IN (SELECT id FROM showroom) ORDER BY showroom_id`).all() as { showroom_id: number; value: string }[];
+    const dipakai = new Map<string, number>();
+    const aktif = new Set<number>();
+    for (const b of baris) {
+      const pemakai = dipakai.get(b.value);
+      if (pemakai !== undefined) {
+        setSetelan(b.showroom_id, "telegram_status", JSON.stringify({ ok: false, pesan: "Token bot ini sudah dipakai showroom lain. Buat bot baru di @BotFather." }), this.db);
+        continue;
+      }
+      dipakai.set(b.value, b.showroom_id);
+      aktif.add(b.showroom_id);
+      let pengelola = this.bot.get(b.showroom_id);
+      if (!pengelola) {
+        pengelola = new PengelolaTelegram(b.showroom_id, this.db, this.log);
+        this.bot.set(b.showroom_id, pengelola);
+      }
+      try {
+        await pengelola.sinkron();
+      } catch (error) {
+        this.log(`Telegram showroom #${b.showroom_id}: ${error instanceof Error ? error.message : error}`);
+      }
+    }
+    for (const [sid, pengelola] of this.bot) {
+      if (aktif.has(sid)) continue;
+      await pengelola.berhenti();
+      this.bot.delete(sid);
+    }
+  }
+
+  async berhenti() {
+    await Promise.all([...this.bot.values()].map((b) => b.berhenti()));
+    this.bot.clear();
+  }
+
+  get jumlahSiap() {
+    return [...this.bot.values()].filter((b) => b.siap).length;
   }
 }

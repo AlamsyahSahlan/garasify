@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -6,15 +6,11 @@ import { LABEL_PENGIRIM } from "@/lib/agen";
 import { urlMedia } from "@/lib/media";
 import type { Lead, Message, Tombol } from "@/lib/types";
 import { BATAS_PESAN, JENDELA_BATAS_MS, POLA_AKSI, teksTombol, teruskanKePemilik } from "@/agents/percakapan";
+import { COOKIE_PENGUNJUNG as COOKIE, hashPengunjung as hash } from "@/server/akses-media";
 import { getDb, sekarangIso } from "@/server/db";
-import { ambilLead, ambilMobil, antrekanJob, catatAktivitas, pesanLead, perbaruiLead, simpanPesanMasuk } from "@/server/repo";
+import { ambilLead, antrekanJob, catatAktivitas, mobilShowroom, pesanLead, perbaruiLead, showroomDariSlug, simpanPesanMasuk } from "@/server/repo";
 
-const COOKIE = "kemudi_pengunjung";
 const pembuatanLead = new Map<string, number[]>();
-
-function hash(s: string) {
-  return createHash("sha256").update(s).digest("hex");
-}
 
 async function kunciPengunjung(buat: boolean): Promise<string | null> {
   const toko = await cookies();
@@ -26,9 +22,10 @@ async function kunciPengunjung(buat: boolean): Promise<string | null> {
   return nilai ? hash(nilai) : null;
 }
 
-function leadPengunjung(kunci: string | null): Lead | undefined {
+/** Satu pengunjung punya percakapan terpisah di setiap showroom. */
+function leadPengunjung(kunci: string | null, sid: number): Lead | undefined {
   if (!kunci) return undefined;
-  return getDb().prepare("SELECT * FROM leads WHERE kunci_pengunjung = ? ORDER BY id DESC LIMIT 1").get(kunci) as Lead | undefined;
+  return getDb().prepare("SELECT * FROM leads WHERE kunci_pengunjung = ? AND showroom_id = ? ORDER BY id DESC LIMIT 1").get(kunci, sid) as Lead | undefined;
 }
 
 function bentukPesan(m: Message) {
@@ -56,15 +53,18 @@ function terlaluBanyak(leadId: number) {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const setelah = Math.max(0, Number(url.searchParams.get("setelah")) || 0);
-  const lead = leadPengunjung(await kunciPengunjung(false));
+  const showroom = showroomDariSlug(url.searchParams.get("slug") ?? "");
+  if (!showroom) return NextResponse.json({ lead: null, pesan: [], mengetik: false });
+  const lead = leadPengunjung(await kunciPengunjung(false), showroom.id);
   if (!lead) return NextResponse.json({ lead: null, pesan: [], mengetik: false });
   return NextResponse.json({ lead: { nama: lead.nama }, pesan: pesanLead(lead.id, getDb(), setelah).map(bentukPesan), mengetik: mengetik(lead.id) });
 }
 
+const slug = z.string().trim().min(1).max(80);
 const bodySchema = z.discriminatedUnion("aksi", [
-  z.object({ aksi: z.literal("mulai"), nama: z.string().trim().min(2).max(60), car_id: z.number().int().positive().nullable().optional() }),
-  z.object({ aksi: z.literal("pesan"), teks: z.string().trim().min(1).max(1000), car_id: z.number().int().positive().nullable().optional() }),
-  z.object({ aksi: z.literal("tombol"), data: z.string().regex(POLA_AKSI) }),
+  z.object({ aksi: z.literal("mulai"), slug, nama: z.string().trim().min(2).max(60), car_id: z.number().int().positive().nullable().optional() }),
+  z.object({ aksi: z.literal("pesan"), slug, teks: z.string().trim().min(1).max(1000), car_id: z.number().int().positive().nullable().optional() }),
+  z.object({ aksi: z.literal("tombol"), slug, data: z.string().regex(POLA_AKSI) }),
 ]);
 
 export async function POST(request: Request) {
@@ -75,8 +75,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, pesan: "Permintaan tidak valid." }, { status: 400 });
   }
   const db = getDb();
+  const showroom = showroomDariSlug(body.slug, db);
+  if (!showroom) return NextResponse.json({ ok: false, pesan: "Showroom tidak ditemukan." }, { status: 404 });
+  const sid = showroom.id;
   const kunci = await kunciPengunjung(true);
-  let lead = leadPengunjung(kunci);
+  let lead = leadPengunjung(kunci, sid);
 
   if (body.aksi === "mulai") {
     if (!lead) {
@@ -85,11 +88,11 @@ export async function POST(request: Request) {
       const riwayat = (pembuatanLead.get(ip) ?? []).filter((t) => kini - t < JENDELA_BATAS_MS);
       if (riwayat.length >= 20) return NextResponse.json({ ok: false, pesan: "Mohon maaf, terlalu banyak percakapan baru. Silakan coba beberapa menit lagi." }, { status: 429 });
       pembuatanLead.set(ip, [...riwayat, kini]);
-      const car = body.car_id ? ambilMobil(body.car_id) : undefined;
-      const hasil = db.prepare(`INSERT INTO leads(nama, car_id_diminati, sumber, status, agen_aktif, kunci_pengunjung, dibuat_pada)
-        VALUES (?, ?, 'katalog', 'baru', 'dimas', ?, ?)`).run(body.nama, car?.id ?? null, kunci, sekarangIso());
+      const car = body.car_id ? mobilShowroom(sid, body.car_id, db) : undefined;
+      const hasil = db.prepare(`INSERT INTO leads(showroom_id, nama, car_id_diminati, sumber, status, agen_aktif, kunci_pengunjung, dibuat_pada)
+        VALUES (?, ?, ?, 'katalog', 'baru', 'dimas', ?, ?)`).run(sid, body.nama, car?.id ?? null, kunci, sekarangIso());
       lead = ambilLead(Number(hasil.lastInsertRowid))!;
-      catatAktivitas({ agen: "dimas", aksi: "lead_baru", ringkasan: `Calon pembeli baru dari katalog: ${body.nama}`, ref_id: lead.id });
+      catatAktivitas(sid, { agen: "dimas", aksi: "lead_baru", ringkasan: `Calon pembeli baru dari katalog: ${body.nama}`, ref_id: lead.id });
       teruskanKePemilik(lead, car ? `Memulai chat di katalog, halaman ${car.merek} ${car.model} ${car.tahun}.` : "Memulai chat di katalog.");
     } else if (lead.nama !== body.nama) {
       perbaruiLead(lead.id, { nama: body.nama });
@@ -102,19 +105,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, pesan: "Mohon maaf, Bapak/Ibu, pesan yang masuk terlalu banyak dalam waktu singkat. Silakan mencoba kembali beberapa menit lagi." }, { status: 429 });
   }
   if (body.aksi === "pesan") {
-    if (body.car_id && body.car_id !== lead.car_id_diminati && ambilMobil(body.car_id)) perbaruiLead(lead.id, { car_id_diminati: body.car_id });
+    if (body.car_id && body.car_id !== lead.car_id_diminati && mobilShowroom(sid, body.car_id, db)) perbaruiLead(lead.id, { car_id_diminati: body.car_id });
     simpanPesanMasuk(lead.id, body.teks);
     if (lead.agen_aktif === "pemilik") {
-      antrekanJob("kirim_pemilik", { teks: `Pesan baru dari ${lead.nama} (katalog): ${body.teks.slice(0, 500)}` });
+      antrekanJob(sid, "kirim_pemilik", { teks: `Pesan baru dari ${lead.nama} (katalog): ${body.teks.slice(0, 500)}` });
     } else {
       teruskanKePemilik(lead, body.teks);
-      antrekanJob("balas_pesan", { lead_id: lead.id });
+      antrekanJob(sid, "balas_pesan", { lead_id: lead.id });
     }
   } else {
     const teks = teksTombol(lead.id, body.data);
     simpanPesanMasuk(lead.id, teks);
     teruskanKePemilik(lead, teks);
-    antrekanJob("aksi", { lead_id: lead.id, data: body.data });
+    antrekanJob(sid, "aksi", { lead_id: lead.id, data: body.data });
   }
   return NextResponse.json({ ok: true });
 }

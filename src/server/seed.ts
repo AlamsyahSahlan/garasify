@@ -2,14 +2,14 @@ import { existsSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { Lead } from "@/lib/types";
-import { bagianWita, dariWita, tambahHari, tanggalWita } from "@/lib/waktu";
+import { bagianLokal, dariLokal, tambahHari, tanggalLokal, teksJamBuka } from "@/lib/waktu";
 import { saranCadangan } from "@/agents/lia";
 import { jalankanRara } from "@/agents/rara";
 import { dataLaporanDb } from "@/agents/tugas";
-import { hashSandi } from "@/server/auth";
-import { getSetting, migrasi, sekarangIso, setSetting, type Db } from "@/server/db";
+import { hashSandi, slugUnik } from "@/server/auth";
+import { getSetelan, migrasi, sekarangIso, SETELAN_SHOWROOM, setSetelan, setSetting, transaksi, type Db } from "@/server/db";
 import { MEDIA_DIR, PUBLIC_DIR } from "@/server/media";
-import { antrekanJob } from "@/server/repo";
+import { antrekanVideo } from "@/server/kuota";
 import { kodePemilikBaru } from "@/lib/telegram-aturan";
 import { AKUN_CONTOH } from "@/lib/merek";
 import { tabelSimulasi, tabelTeks } from "@/agents/fajar";
@@ -151,8 +151,16 @@ function iso(ms: number) {
   return new Date(ms).toISOString();
 }
 
+/** Zona waktu data contoh: Jaya Mobil berada di Makassar (WITA). */
+const ZONA_CONTOH = "Asia/Makassar";
+
+/** Mobil contoh yang ditawarkan saat pendaftaran: 3 mobil sesuai batas Paket Gratis. */
+export const MOBIL_CONTOH_DAFTAR = ["voxy", "avanza", "xpander"];
+
+/** Menghapus SELURUH data semua showroom (mobil, pembeli, chat, laporan, pembayaran, setelan showroom). Akun tidak ikut dihapus. */
 export function hapusData(db: Db) {
-  for (const t of ["showroom", "cars", "car_media", "ad_assets", "leads", "messages", "appointments", "credit_simulations", "daily_reports", "agent_activity", "jobs"]) {
+  for (const t of ["showroom", "cars", "car_media", "ad_assets", "leads", "messages", "appointments", "credit_simulations", "daily_reports",
+    "agent_activity", "jobs", "showroom_settings", "pemakaian_video", "pembayaran", "reset_sandi"]) {
     db.exec(`DELETE FROM ${t}`);
   }
 }
@@ -162,57 +170,67 @@ export function sudahDiisi(db: Db) {
   return row.n > 0;
 }
 
-/** Mobil contoh beserta foto/klipnya. Mengembalikan id mobil per kunci (misalnya "voxy"). */
-export function isiMobilContoh(db: Db, now = Date.now()): Map<string, number> {
+/**
+ * Mobil contoh beserta foto/klipnya untuk satu showroom. Mengembalikan id mobil per kunci (misalnya "voxy").
+ * `hanya` membatasi mobil yang ditambahkan (dipakai saat pendaftaran agar sesuai batas Paket Gratis).
+ */
+export function isiMobilContoh(sid: number, db: Db, now = Date.now(), hanya?: string[]): Map<string, number> {
   const idMobil = new Map<string, number>();
-  const simpanMobil = db.prepare(`INSERT INTO cars(merek, model, varian, tahun, transmisi, bahan_bakar, warna, jarak_tempuh_km, harga,
-    pajak_berlaku_sampai, kondisi, kelengkapan, status, terjual_pada, dibuat_pada) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  const simpanMedia = db.prepare("INSERT INTO car_media(car_id, jenis, label, path, durasi_detik, urutan) VALUES (?, ?, ?, ?, ?, ?)");
-  for (const m of [...MOBIL_SEED].reverse()) {
+  const simpanMobil = db.prepare(`INSERT INTO cars(showroom_id, merek, model, varian, tahun, transmisi, bahan_bakar, warna, jarak_tempuh_km, harga,
+    pajak_berlaku_sampai, kondisi, kelengkapan, status, terjual_pada, dibuat_pada) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const simpanMedia = db.prepare("INSERT INTO car_media(showroom_id, car_id, jenis, label, path, durasi_detik, urutan) VALUES (?, ?, ?, ?, ?, ?, ?)");
+  const pilihan = hanya ? MOBIL_SEED.filter((m) => hanya.includes(m.kunci)).map((m) => ({ ...m, status: "tersedia" as const })) : MOBIL_SEED;
+  for (const m of [...pilihan].reverse()) {
     const dibuat = iso(now - m.hariLalu * HARI);
-    const hasil = simpanMobil.run(m.merek, m.model, m.varian, m.tahun, m.transmisi, m.bahan_bakar, m.warna, m.km, m.harga, m.pajak,
+    const hasil = simpanMobil.run(sid, m.merek, m.model, m.varian, m.tahun, m.transmisi, m.bahan_bakar, m.warna, m.km, m.harga, m.pajak,
       m.kondisi, m.kelengkapan, m.status, m.status === "terjual" ? iso(now - 1 * HARI) : null, dibuat);
     const id = Number(hasil.lastInsertRowid);
     idMobil.set(m.kunci, id);
-    if (m.foto && existsSync(join(PUBLIC_DIR, m.foto))) simpanMedia.run(id, "foto", "depan", m.foto, null, 0);
+    if (m.foto && existsSync(join(PUBLIC_DIR, m.foto))) simpanMedia.run(sid, id, "foto", "depan", m.foto, null, 0);
     (m.video ?? []).forEach((v, i) => {
-      if (existsSync(join(PUBLIC_DIR, v.file))) simpanMedia.run(id, "video", v.label, v.file, null, i);
+      if (existsSync(join(PUBLIC_DIR, v.file))) simpanMedia.run(sid, id, "video", v.label, v.file, null, i);
     });
   }
   return idMobil;
 }
 
-/** Rara membuat video untuk mobil contoh di pekerja latar (langsung disetujui, tanpa Copilot agar cepat). */
-export function antrekanVideoContoh(db: Db, kecuali: number[] = []): number {
-  const mobil = (db.prepare(`SELECT c.id FROM cars c WHERE c.status != 'terjual'
-    AND EXISTS (SELECT 1 FROM car_media m WHERE m.car_id = c.id) ORDER BY c.dibuat_pada DESC`).all() as { id: number }[])
+/** Rara membuat video untuk mobil contoh di pekerja latar (langsung disetujui, tanpa Copilot agar cepat). Tidak dihitung kuota. */
+export function antrekanVideoContoh(sid: number, db: Db, kecuali: number[] = []): number {
+  const mobil = (db.prepare(`SELECT c.id FROM cars c WHERE c.showroom_id = ? AND c.status != 'terjual'
+    AND EXISTS (SELECT 1 FROM car_media m WHERE m.car_id = c.id) ORDER BY c.dibuat_pada DESC`).all(sid) as { id: number }[])
     .filter((c) => !kecuali.includes(c.id));
-  for (const { id } of mobil) antrekanJob("rara", { car_id: id, setujui: true, tanpaCopilot: true }, db);
+  for (const { id } of mobil) antrekanVideo(sid, id, { contoh: true, setujui: true, tanpaCopilot: true }, db);
   return mobil.length;
 }
 
-/** Mengisi data contoh. Video Rara untuk mobil demo dirender saat seed (mode cadangan, tanpa Copilot). */
-export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: (s: string) => void } = {}) {
+/**
+ * Mengisi data contoh: showroom Jaya Mobil (Paket Pro aktif 30 hari agar 8 mobil contoh muat) dengan akun contoh di src/lib/merek.ts.
+ * Video Rara untuk mobil demo dirender saat seed (mode cadangan, tanpa Copilot). Mengembalikan id showroom.
+ */
+export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: (s: string) => void; setelan?: Record<string, string> } = {}): Promise<number> {
   const log = opsi.log ?? (() => undefined);
   migrasi(db);
   const now = Date.now();
-  db.prepare(`INSERT INTO showroom(nama, slug, alamat, kota, nomor_telepon, jam_buka, jam_buka_mulai, jam_buka_selesai, warna_utama, logo_path,
-    bunga_flat_per_tahun, batas_pengingat, lat, lng) VALUES ('Jaya Mobil', 'jaya-mobil', 'Jalan Perintis Kemerdekaan', 'Makassar', '0411-000-000',
-    '08.00–17.00 WITA', 8, 17, '#1F5F4A', NULL, 5.5, 3, -5.1352, 119.4883)`).run();
-  if (!db.prepare("SELECT 1 FROM users WHERE email = ?").get(AKUN_CONTOH.email)) {
-    db.prepare("INSERT INTO users(email, nama, password_hash) VALUES (?, ?, ?)").run(AKUN_CONTOH.email, AKUN_CONTOH.nama, hashSandi(AKUN_CONTOH.sandi));
-  }
-  if (!getSetting("telegram_owner_link_code", db)) setSetting("telegram_owner_link_code", kodePemilikBaru(), db);
+  const sid = Number(db.prepare(`INSERT INTO showroom(nama, slug, alamat, kota, nomor_telepon, jam_buka, jam_buka_mulai, jam_buka_selesai, warna_utama, logo_path,
+    bunga_flat_per_tahun, batas_pengingat, lat, lng, zona_waktu, paket, paket_mulai, paket_berakhir, dibuat_pada)
+    VALUES ('Jaya Mobil', ?, 'Jalan Perintis Kemerdekaan', 'Makassar', '0411-000-000', ?, 8, 17, '#0E8A63', NULL, 5.5, 3, -5.1352, 119.4883, ?, 'pro', ?, ?, ?)`)
+    .run(slugUnik("Jaya Mobil", db), teksJamBuka(8, 17, ZONA_CONTOH), ZONA_CONTOH, iso(now), iso(now + 30 * HARI), iso(now - 30 * HARI)).lastInsertRowid);
+  const akun = db.prepare("SELECT id FROM users WHERE email = ?").get(AKUN_CONTOH.email) as { id: number } | undefined;
+  if (akun) db.prepare("UPDATE users SET showroom_id = ?, peran = 'pemilik', status = 'aktif' WHERE id = ?").run(sid, akun.id);
+  else db.prepare("INSERT INTO users(email, nama, password_hash, showroom_id, peran, status, dibuat_pada) VALUES (?, ?, ?, ?, 'pemilik', 'aktif', ?)")
+    .run(AKUN_CONTOH.email, AKUN_CONTOH.nama, hashSandi(AKUN_CONTOH.sandi), sid, iso(now));
+  for (const [k, v] of Object.entries(opsi.setelan ?? {})) setSetelan(sid, k, v, db);
+  if (!getSetelan(sid, "telegram_owner_link_code", db)) setSetelan(sid, "telegram_owner_link_code", kodePemilikBaru(), db);
   const tokenEnv = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  if (tokenEnv && !getSetting("telegram_bot_token", db)) setSetting("telegram_bot_token", tokenEnv, db);
+  if (tokenEnv && !getSetelan(sid, "telegram_bot_token", db)) setSetelan(sid, "telegram_bot_token", tokenEnv, db);
 
-  const idMobil = isiMobilContoh(db, now);
+  const idMobil = isiMobilContoh(sid, db, now);
 
-  const simpanLead = db.prepare(`INSERT INTO leads(nama, telegram_chat_id, telegram_username, nomor_telepon, car_id_diminati, sumber, status, agen_aktif,
-    perlu_pemilik, jumlah_pengingat, terakhir_pesan_masuk, terakhir_dihubungi, catatan, dibuat_pada) VALUES (?, NULL, ?, ?, ?, ?, ?, 'dimas', ?, ?, ?, ?, ?, ?)`);
-  const simpanPesan = db.prepare(`INSERT INTO messages(lead_id, arah, isi, lampiran_path, pengirim, status_kirim, waktu) VALUES (?, ?, ?, ?, ?, ?, ?)`);
-  const simpanJanji = db.prepare("INSERT INTO appointments(lead_id, car_id, waktu_kunjungan, status, pengingat_terkirim, dibuat_pada) VALUES (?, ?, ?, ?, 0, ?)");
-  const hariIni = tanggalWita(now);
+  const simpanLead = db.prepare(`INSERT INTO leads(showroom_id, nama, telegram_chat_id, telegram_username, nomor_telepon, car_id_diminati, sumber, status, agen_aktif,
+    perlu_pemilik, jumlah_pengingat, terakhir_pesan_masuk, terakhir_dihubungi, catatan, dibuat_pada) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, 'dimas', ?, ?, ?, ?, ?, ?)`);
+  const simpanPesan = db.prepare(`INSERT INTO messages(showroom_id, lead_id, arah, isi, lampiran_path, pengirim, status_kirim, waktu) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+  const simpanJanji = db.prepare("INSERT INTO appointments(showroom_id, lead_id, car_id, waktu_kunjungan, status, pengingat_terkirim, dibuat_pada) VALUES (?, ?, ?, ?, ?, 0, ?)");
+  const hariIni = tanggalLokal(now, ZONA_CONTOH);
   const [th, bl, tg] = hariIni.split("-").map(Number);
   const besok = tambahHari(hariIni, 1).split("-").map(Number);
   const bunga = 5.5;
@@ -222,13 +240,13 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
     const car = MOBIL_SEED.find((m) => m.kunci === l.mobil)!;
     // Percakapan dimulai pada jam yang sesuai salam pada hari tersebut (paling lambat 2 jam lalu).
     const hariMulai = tambahHari(hariIni, -l.hariLalu).split("-").map(Number);
-    let mulai = dariWita(hariMulai[0], hariMulai[1], hariMulai[2], l.jam).getTime();
+    let mulai = dariLokal(hariMulai[0], hariMulai[1], hariMulai[2], l.jam, 0, ZONA_CONTOH).getTime();
     if (mulai > now - 2 * JAM) mulai = now - 2 * JAM;
     let terakhirMasuk: string | null = null;
     let terakhirKeluar: string | null = null;
     const pesan = l.chat.map((c) => ({ ...c, waktu: iso(Math.min(mulai + c.menit * 60_000, now - 60_000)) }));
     for (const c of pesan) if (c.dari === "pembeli") terakhirMasuk = c.waktu; else terakhirKeluar = c.waktu;
-    const lead = simpanLead.run(l.nama, l.username ?? null, l.telepon ?? null, carId, l.sumber, l.status, l.perluPemilik ? 1 : 0,
+    const lead = simpanLead.run(sid, l.nama, l.username ?? null, l.telepon ?? null, carId, l.sumber, l.status, l.perluPemilik ? 1 : 0,
       l.pengingat ?? 0, terakhirMasuk, terakhirKeluar, l.catatan ?? null, pesan[0].waktu);
     const leadId = Number(lead.lastInsertRowid);
     for (const c of pesan) {
@@ -238,34 +256,34 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
         const baris = tabelSimulasi(car.harga, dp, bunga);
         isi = isi.replace("SIMULASI", tabelTeks(car, dp, bunga));
         for (const b of baris) {
-          db.prepare("INSERT INTO credit_simulations(lead_id, car_id, uang_muka, tenor_bulan, bunga, cicilan_per_bulan, dibuat_pada) VALUES (?, ?, ?, ?, ?, ?, ?)")
-            .run(leadId, carId, dp, b.bulan, bunga, b.cicilan, c.waktu);
+          db.prepare("INSERT INTO credit_simulations(showroom_id, lead_id, car_id, uang_muka, tenor_bulan, bunga, cicilan_per_bulan, dibuat_pada) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+            .run(sid, leadId, carId, dp, b.bulan, bunga, b.cicilan, c.waktu);
         }
       }
       if (isi === "JADWAL_BESOK") {
-        const waktu = dariWita(besok[0], besok[1], besok[2], 10);
+        const waktu = dariLokal(besok[0], besok[1], besok[2], 10, 0, ZONA_CONTOH);
         isi = "Terima kasih, Bapak. Jadwal kunjungan sudah kami catat.\n\nMobil: Toyota Avanza 2022\nWaktu: besok, pukul 10.00 WITA\nAlamat: Jalan Perintis Kemerdekaan, Makassar\n\nSampai bertemu di showroom.";
-        simpanJanji.run(leadId, carId, waktu.toISOString(), "terjadwal", c.waktu);
+        simpanJanji.run(sid, leadId, carId, waktu.toISOString(), "terjadwal", c.waktu);
       }
-      simpanPesan.run(leadId, c.dari === "pembeli" ? "masuk" : "keluar", isi, c.lampiran ?? null, c.dari, "terkirim", c.waktu);
+      simpanPesan.run(sid, leadId, c.dari === "pembeli" ? "masuk" : "keluar", isi, c.lampiran ?? null, c.dari, "terkirim", c.waktu);
     }
     if (l.status === "datang") {
-      const jamDatang = Math.min(16, Math.max(8, bagianWita(now).jam - 1));
-      simpanJanji.run(leadId, carId, dariWita(th, bl, tg, jamDatang).toISOString(), "datang", pesan[pesan.length - 1].waktu);
+      const jamDatang = Math.min(16, Math.max(8, bagianLokal(now, ZONA_CONTOH).jam - 1));
+      simpanJanji.run(sid, leadId, carId, dariLokal(th, bl, tg, jamDatang, 0, ZONA_CONTOH).toISOString(), "datang", pesan[pesan.length - 1].waktu);
     }
   }
 
-  const simpanAktivitas = db.prepare("INSERT INTO agent_activity(agen, aksi, ringkasan, status, mode, waktu) VALUES (?, ?, ?, 'selesai', ?, ?)");
-  for (const a of AKTIVITAS_SEED) simpanAktivitas.run(a.agen, a.aksi, a.ringkasan, null, iso(now - a.jamLalu * JAM));
+  const simpanAktivitas = db.prepare("INSERT INTO agent_activity(showroom_id, agen, aksi, ringkasan, status, mode, waktu) VALUES (?, ?, ?, ?, 'selesai', ?, ?)");
+  for (const a of AKTIVITAS_SEED) simpanAktivitas.run(sid, a.agen, a.aksi, a.ringkasan, null, iso(now - a.jamLalu * JAM));
 
   // Laporan 7 hari terakhir (angka dari data contoh, dihitung kode).
   for (let i = 7; i >= 1; i--) {
     const tanggal = tambahHari(hariIni, -i);
-    const data = dataLaporanDb(tanggal, db);
+    const data = dataLaporanDb(sid, tanggal, db);
     const tambahan = [3, 5, 2, 6, 4, 7, 5][7 - i];
     const dataTampil = { ...data, chat_masuk: data.chat_masuk + tambahan };
-    db.prepare("INSERT INTO daily_reports(tanggal, data_json, saran_teks, terkirim_telegram, mode, dibuat_pada) VALUES (?, ?, ?, 0, NULL, ?)")
-      .run(tanggal, JSON.stringify(dataTampil), saranCadangan(dataTampil).join("\n"), iso(awal(tanggal) + 20 * JAM));
+    db.prepare("INSERT INTO daily_reports(showroom_id, tanggal, data_json, saran_teks, terkirim_telegram, mode, dibuat_pada) VALUES (?, ?, ?, ?, 0, NULL, ?)")
+      .run(sid, tanggal, JSON.stringify(dataTampil), saranCadangan(dataTampil).join("\n"), iso(dariLokal(...tanggal.split("-").map(Number) as [number, number, number], 20, 0, ZONA_CONTOH).getTime()));
   }
 
   if (!opsi.tanpaVideo) {
@@ -273,13 +291,13 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
     const adaKlip = db.prepare("SELECT COUNT(*) AS n FROM car_media WHERE car_id = ?").get(voxy) as { n: number };
     if (adaKlip.n > 0) {
       log("Rara membuat video iklan contoh (tegak dan mendatar). Ini memerlukan sekitar 1–2 menit...");
-      const job = db.prepare("INSERT INTO jobs(jenis, payload_json, status, percobaan, dibuat_pada) VALUES ('rara', ?, 'berjalan', 1, ?)")
-        .run(JSON.stringify({ car_id: voxy }), sekarangIso());
+      const job = db.prepare("INSERT INTO jobs(showroom_id, jenis, payload_json, status, percobaan, dibuat_pada) VALUES (?, 'rara', ?, 'berjalan', 1, ?)")
+        .run(sid, JSON.stringify({ car_id: voxy }), sekarangIso());
       const jobId = Number(job.lastInsertRowid);
       try {
         await jalankanRara(jobId, voxy, { tanpaCopilot: true, setujui: true }, db);
         db.prepare("UPDATE ad_assets SET status = 'disetujui' WHERE car_id = ?").run(voxy);
-        db.prepare("UPDATE agent_activity SET status = 'selesai', mode = NULL, ringkasan = 'Video iklan Toyota Voxy 2019 dibuat dan disetujui pemilik' WHERE agen = 'rara' AND ref_id = ?").run(voxy);
+        db.prepare("UPDATE agent_activity SET status = 'selesai', mode = NULL, ringkasan = 'Video iklan Toyota Voxy 2019 dibuat dan disetujui pemilik' WHERE agen = 'rara' AND ref_id = ? AND showroom_id = ?").run(voxy, sid);
         db.prepare("UPDATE jobs SET status = 'selesai', progres = 100, selesai_pada = ? WHERE id = ?").run(sekarangIso(), jobId);
         log("Video iklan contoh selesai.");
       } catch (error) {
@@ -288,36 +306,57 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
       }
     }
     // Mobil contoh lain hanya punya foto: Rara membuat videonya di pekerja latar setelah demo berjalan.
-    const jumlah = antrekanVideoContoh(db, [voxy]);
+    const jumlah = antrekanVideoContoh(sid, db, [voxy]);
     if (jumlah) log(`Rara akan membuat video untuk ${jumlah} mobil contoh lain dari fotonya setelah demo berjalan.`);
   }
+  return sid;
 }
 
-function awal(tanggal: string) {
-  const [t, b, h] = tanggal.split("-").map(Number);
-  return dariWita(t, b, h).getTime();
+/** Setelan Telegram showroom pertama (token bot dan akun pemilik) agar tetap tersimpan setelah data diatur ulang. */
+function setelanTelegramPertama(db: Db): Record<string, string> {
+  const pertama = db.prepare("SELECT id FROM showroom ORDER BY id LIMIT 1").get() as { id: number } | undefined;
+  if (!pertama) {
+    // Sudah dikosongkan sebelumnya: setelan lama tersimpan global.
+    const tanda = SETELAN_SHOWROOM.map(() => "?").join(",");
+    return Object.fromEntries((db.prepare(`SELECT key, value FROM settings WHERE key IN (${tanda}) AND key LIKE 'telegram_%'`).all(...SETELAN_SHOWROOM) as
+      { key: string; value: string }[]).map((r) => [r.key, r.value]));
+  }
+  return Object.fromEntries((db.prepare("SELECT key, value FROM showroom_settings WHERE showroom_id = ? AND key LIKE 'telegram_%' AND value IS NOT NULL").all(pertama.id) as
+    { key: string; value: string }[]).map((r) => [r.key, r.value]));
 }
 
-/** Menghapus data showroom, mobil, pembeli, dan media buatan; token bot Telegram dan tautan akun pemilik tetap disimpan. */
-async function bersihkanData(db: Db) {
-  hapusData(db);
-  db.prepare("DELETE FROM settings WHERE key NOT LIKE 'telegram_%' AND key != 'versi_skema'").run();
-  db.prepare("DELETE FROM settings WHERE key IN ('telegram_owner_balas_lead', 'telegram_owner_kirim_media')").run();
+const SETELAN_SEMENTARA = ["telegram_owner_balas_lead", "telegram_owner_kirim_media", "telegram_status"];
+
+/** Menghapus data semua showroom dan media buatan. Mengembalikan setelan Telegram showroom pertama. */
+async function bersihkanData(db: Db): Promise<Record<string, string>> {
+  const telegram = Object.fromEntries(Object.entries(setelanTelegramPertama(db)).filter(([k]) => !SETELAN_SEMENTARA.includes(k)));
+  transaksi(db, () => {
+    hapusData(db);
+    db.prepare("DELETE FROM settings WHERE key NOT IN ('versi_skema')").run();
+  });
   await rm(join(MEDIA_DIR, "iklan"), { recursive: true, force: true });
   await rm(join(MEDIA_DIR, "unggahan"), { recursive: true, force: true });
   await rm(join(MEDIA_DIR, "kerja"), { recursive: true, force: true });
+  await rm(join(MEDIA_DIR, "bukti"), { recursive: true, force: true });
+  return telegram;
 }
 
-/** demo:reset — mengisi ulang data contoh (showroom Jaya Mobil, akun contoh di src/lib/merek.ts) tanpa menghapus token bot dan akun lain. */
+/** demo:reset — mengisi ulang data contoh Jaya Mobil. Token bot Telegram dan tautan akun pemilik showroom pertama tetap dipakai. */
 export async function resetDemo(db: Db, opsi: { log?: (s: string) => void } = {}) {
-  await bersihkanData(db);
-  await isiDataContoh(db, opsi);
+  const telegram = await bersihkanData(db);
+  db.exec("DELETE FROM sessions");
+  db.prepare("DELETE FROM users WHERE email != ?").run(AKUN_CONTOH.email);
+  return isiDataContoh(db, { ...opsi, setelan: telegram });
 }
 
-/** mulai-baru — website kosong tanpa akun: pemilik mendaftar dari awal di halaman Daftar. */
+/**
+ * mulai-baru — website kosong tanpa akun: pemilik mendaftar dari awal di halaman Daftar.
+ * Token bot Telegram showroom pertama disimpan sementara dan otomatis dipakai showroom pertama yang mendaftar.
+ */
 export async function mulaiBaru(db: Db) {
-  await bersihkanData(db);
+  const telegram = await bersihkanData(db);
   db.exec("DELETE FROM sessions");
   db.exec("DELETE FROM users");
-  if (!getSetting("telegram_owner_link_code", db)) setSetting("telegram_owner_link_code", kodePemilikBaru(), db);
+  for (const [k, v] of Object.entries(telegram)) setSetting(k, v, db);
+  if (!telegram.telegram_owner_link_code) setSetting("telegram_owner_link_code", kodePemilikBaru(), db);
 }

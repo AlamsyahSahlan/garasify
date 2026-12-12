@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { aksiMasuk } from "@/app/aksi";
 import { TombolKirim } from "@/components/tombol-kirim";
@@ -13,7 +14,10 @@ export function FormMasuk() {
         <input id="email" name="email" type="email" required autoComplete="username" className="masukan" placeholder="anwar@gmail.com" />
       </div>
       <div>
-        <label className="label" htmlFor="sandi">Kata sandi</label>
+        <div className="flex items-baseline justify-between gap-2">
+          <label className="label" htmlFor="sandi">Kata sandi</label>
+          <Link href="/lupa-sandi" className="text-xs font-semibold text-utama hover:underline">Lupa kata sandi?</Link>
+        </div>
         <input id="sandi" name="sandi" type="password" required autoComplete="current-password" className="masukan" />
       </div>
       {hasil && !hasil.ok && <p role="alert" className="text-sm text-aksen">{hasil.pesan}</p>}

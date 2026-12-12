@@ -1,27 +1,28 @@
 @import "tailwindcss";
 
 @theme {
-  --color-latar: #F4F3EF;
-  --color-teks: #121514;
-  --color-redup: #4E5451;
-  --color-samar: #7C827E;
-  /* Palet showroom mewah: obsidian gelap, emas sampanye, dan aksen hijau racing emerald. */
-  --color-utama: #14533E;
-  --color-utama-tua: #0E3D2D;
-  --color-utama-muda: #E9F3EE;
-  --color-utama-garis: #C1DDD0;
-  --color-emas: #D99B38;
-  --color-emas-terang: #E5A93C;
-  --color-emas-muda: #FBF4E4;
-  --color-emas-garis: #EED8AA;
+  /* Palet terang: latar mint sangat lembut, hijau emerald segar sebagai warna utama, emas hangat sebagai aksen kecil. */
+  --color-latar: #F6F8F7;
+  --color-teks: #14201B;
+  --color-redup: #4D5A54;
+  --color-samar: #7A8680;
+  --color-utama: #0E8A63;
+  --color-utama-tua: #0B7051;
+  --color-utama-muda: #E7F6EF;
+  --color-utama-garis: #BDE3D3;
+  --color-emas: #E0A33A;
+  --color-emas-terang: #ECB44F;
+  --color-emas-muda: #FDF5E5;
+  --color-emas-garis: #F2DDB1;
   --color-aksen: #B83A3F;
   --color-aksen-muda: #FCF0F0;
   --color-aksen-garis: #F1CDD0;
-  --color-garis: #E5E3DA;
-  --color-garis-kuat: #CBC7BC;
+  --color-garis: #E3E8E5;
+  --color-garis-kuat: #CAD3CE;
   --color-panel: #FFFFFF;
-  --color-netral: #ECEAE3;
-  --color-gelap: #111312;
+  --color-netral: #EEF2F0;
+  /* Hanya untuk teks; jangan dipakai sebagai latar besar. */
+  --color-gelap: #14201B;
   --radius-k: 16px;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
@@ -42,8 +43,13 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-emas);
+  outline: 2px solid var(--color-utama);
   outline-offset: 2px;
+}
+
+::selection {
+  background: var(--color-utama-muda);
+  color: var(--color-teks);
 }
 
 /* Sembunyikan tombol pemberitahuan dev Next.js agar layar presentasi bersih. */
@@ -77,21 +83,22 @@ nextjs-portal {
     background: var(--color-panel);
     border: 1px solid var(--color-garis);
     border-radius: var(--radius-k);
-    box-shadow: 0 1px 2px rgb(17 19 18 / 0.03), 0 8px 24px -12px rgb(17 19 18 / 0.07);
+    box-shadow: 0 1px 2px rgb(20 32 27 / 0.04), 0 6px 20px -14px rgb(20 32 27 / 0.1);
   }
+  /* Nama lama dipertahankan; kini varian terang bernuansa emerald. */
   .kartu-gelap {
-    background: linear-gradient(155deg, #171B19 0%, #101211 100%);
-    border: 1px solid #262C29;
+    background: linear-gradient(160deg, #FFFFFF 0%, var(--color-utama-muda) 100%);
+    border: 1px solid var(--color-utama-garis);
     border-radius: var(--radius-k);
-    color: #F7F6F2;
-    box-shadow: 0 18px 42px -18px rgb(10 12 11 / 0.55);
+    color: var(--color-teks);
+    box-shadow: 0 1px 2px rgb(20 32 27 / 0.04), 0 10px 28px -18px rgb(14 138 99 / 0.28);
   }
   .tombol {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    border-radius: 12px;
+    border-radius: 10px;
     border: 1px solid var(--color-garis);
     background: var(--color-panel);
     padding: 0.52rem 0.95rem;
@@ -100,11 +107,11 @@ nextjs-portal {
     line-height: 1.25rem;
     color: var(--color-teks);
     white-space: nowrap;
-    box-shadow: 0 1px 2px rgb(17 19 18 / 0.04);
-    transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+    box-shadow: 0 1px 2px rgb(20 32 27 / 0.05);
+    transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s, color 0.15s, transform 0.1s;
   }
   .tombol:hover {
-    background: var(--color-netral);
+    background: var(--color-latar);
     border-color: var(--color-garis-kuat);
   }
   .tombol:active {
@@ -115,21 +122,21 @@ nextjs-portal {
     cursor: not-allowed;
   }
   .tombol-utama {
-    background: var(--color-gelap);
-    border-color: var(--color-gelap);
+    background: var(--color-utama);
+    border-color: var(--color-utama);
     color: #FFFFFF;
-    box-shadow: 0 2px 6px rgb(17 19 18 / 0.2), 0 8px 20px -10px rgb(17 19 18 / 0.35);
+    box-shadow: 0 1px 2px rgb(11 112 81 / 0.24), inset 0 1px 0 rgb(255 255 255 / 0.14);
   }
   .tombol-utama:hover {
-    background: #232826;
-    border-color: #232826;
+    background: var(--color-utama-tua);
+    border-color: var(--color-utama-tua);
   }
   .tombol-emas {
     background: var(--color-emas-terang);
     border-color: var(--color-emas-terang);
-    color: var(--color-gelap);
+    color: var(--color-teks);
     font-weight: 700;
-    box-shadow: 0 6px 18px -8px rgb(217 155 56 / 0.65);
+    box-shadow: 0 1px 2px rgb(224 163 58 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.25);
   }
   .tombol-emas:hover {
     background: var(--color-emas);
@@ -147,7 +154,7 @@ nextjs-portal {
   }
   .masukan {
     width: 100%;
-    border-radius: 11px;
+    border-radius: 10px;
     border: 1px solid var(--color-garis);
     background: #FFFFFF;
     padding: 0.55rem 0.8rem;
@@ -160,8 +167,8 @@ nextjs-portal {
   }
   .masukan:focus {
     outline: none;
-    border-color: var(--color-gelap);
-    box-shadow: 0 0 0 3px rgb(217 155 56 / 0.22);
+    border-color: var(--color-utama);
+    box-shadow: 0 0 0 3px rgb(14 138 99 / 0.16);
   }
   .label {
     display: block;

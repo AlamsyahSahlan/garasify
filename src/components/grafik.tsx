@@ -1,4 +1,4 @@
-import { formatTanggal } from "@/lib/waktu";
+import { formatTanggalKalender } from "@/lib/waktu";
 
 export type TitikGrafik = { tanggal: string; chat: number; lead: number };
 
@@ -30,14 +30,14 @@ export function GrafikBatang({ data }: { data: TitikGrafik[] }) {
           const b = Math.min(22, kolom / 3.2);
           return (
             <g key={d.tanggal}>
-              <rect x={x - b - 1.5} y={tinggi - bawah - skala(d.chat)} width={b} height={skala(d.chat)} rx="4" fill="#14533E">
+              <rect x={x - b - 1.5} y={tinggi - bawah - skala(d.chat)} width={b} height={skala(d.chat)} rx="4" fill="#0E8A63">
                 <title>{`${d.chat} chat masuk`}</title>
               </rect>
               <rect x={x + 1.5} y={tinggi - bawah - skala(d.lead)} width={b} height={skala(d.lead)} rx="4" fill="#D6822A">
                 <title>{`${d.lead} calon pembeli baru`}</title>
               </rect>
-              <text x={x - b / 2 - 1.5} y={tinggi - bawah - skala(d.chat) - 5} textAnchor="middle" fontSize="11" fontWeight="600" fill="#141716">{d.chat}</text>
-              <text x={x} y={tinggi - bawah + 17} textAnchor="middle" fontSize="11" fill="#4E5552">{formatTanggal(`${d.tanggal}T12:00:00+08:00`, { pendek: true }).replace(/ \d{4}$/, "")}</text>
+              <text x={x - b / 2 - 1.5} y={tinggi - bawah - skala(d.chat) - 5} textAnchor="middle" fontSize="11" fontWeight="600" fill="#14201B">{d.chat}</text>
+              <text x={x} y={tinggi - bawah + 17} textAnchor="middle" fontSize="11" fill="#4E5552">{formatTanggalKalender(d.tanggal, { pendek: true }).replace(/ \d{4}$/, "")}</text>
             </g>
           );
         })}

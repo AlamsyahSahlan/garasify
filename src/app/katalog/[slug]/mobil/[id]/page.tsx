@@ -8,28 +8,29 @@ import { LABEL_STATUS_MOBIL } from "@/lib/agen";
 import { formatAngka, formatRupiah, LABEL_TRANSMISI, namaMobil } from "@/lib/format";
 import { urlMedia } from "@/lib/media";
 import { tautanBot } from "@/lib/telegram-aturan";
-import type { Showroom } from "@/lib/types";
 import { formatBulanTahun } from "@/lib/waktu";
-import { getDb, getSetting } from "@/server/db";
+import { getDb } from "@/server/db";
+import { botShowroom } from "@/server/kueri";
 import { svgQr } from "@/server/qr";
-import { ambilMobil, asetTerbaru, mediaMobil } from "@/server/repo";
+import { asetTerbaru, mediaMobil, mobilShowroom, showroomDariSlug } from "@/server/repo";
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const car = ambilMobil(Number(id));
+export async function generateMetadata({ params }: { params: Promise<{ slug: string; id: string }> }) {
+  const { slug, id } = await params;
+  const s = showroomDariSlug(slug);
+  const car = s ? mobilShowroom(s.id, Number(id)) : undefined;
   return { title: car ? `${namaMobil(car)} · ${formatRupiah(car.harga)}` : "Mobil" };
 }
 
 export default async function HalamanMobilKatalog({ params }: { params: Promise<{ slug: string; id: string }> }) {
   await connection();
   const { slug, id } = await params;
-  const s = getDb().prepare("SELECT * FROM showroom WHERE slug = ?").get(slug) as Showroom | undefined;
-  const car = ambilMobil(Number(id));
-  if (!s || !car) notFound();
+  const s = showroomDariSlug(slug);
+  const car = s ? mobilShowroom(s.id, Number(id)) : undefined;
+  if (!s || !car || car.status === "terjual") notFound();
   const video = asetTerbaru(car.id, "video_mendatar", getDb(), true);
   const videoTegak = asetTerbaru(car.id, "video_tegak", getDb(), true);
   const foto = mediaMobil(car.id).filter((m) => m.jenis === "foto");
-  const bot = getSetting("telegram_bot_token") ? getSetting("telegram_bot_username") : null;
+  const bot = botShowroom(s.id);
   const tautan = bot ? tautanBot(bot, car.id) : null;
   const qr = tautan ? await svgQr(tautan) : null;
   const deskripsi = asetTerbaru(car.id, "teks_olx", getDb(), true)?.path_atau_isi;
@@ -41,7 +42,7 @@ export default async function HalamanMobilKatalog({ params }: { params: Promise<
           <Link href={`/katalog/${s.slug}`} className="text-sm font-semibold text-utama">Kembali ke katalog</Link>
           <h1 className="mt-2 text-2xl font-extrabold tracking-tight">{namaMobil(car)}</h1>
           <p className="mt-1 flex items-center gap-2 text-2xl font-extrabold text-utama">{formatRupiah(car.harga)} {car.status !== "tersedia" && <Lencana>{LABEL_STATUS_MOBIL[car.status]}</Lencana>}</p>
-          <div className="mt-4 overflow-hidden rounded-k border border-garis bg-black">
+          <div className="mt-4 overflow-hidden rounded-k border border-garis bg-netral">
             {video ? (
               <video controls preload="metadata" playsInline poster={urlMedia(video.path_atau_isi.replace(/\.mp4$/, ".jpg"))} className="aspect-video w-full">
                 <source src={urlMedia(video.path_atau_isi)} type="video/mp4" />
@@ -64,7 +65,7 @@ export default async function HalamanMobilKatalog({ params }: { params: Promise<
           {deskripsi && <p className="mt-4 whitespace-pre-line text-sm text-redup">{deskripsi}</p>}
         </article>
         <div className="space-y-4 lg:sticky lg:top-4 lg:h-fit">
-          <WidgetChat carId={car.id} namaShowroom={s.nama} saran={["Apakah mobil ini masih tersedia?", "Berapa cicilannya jika kredit?", "Saya ingin melihat langsung"]} />
+          <WidgetChat slug={s.slug} carId={car.id} namaShowroom={s.nama} saran={["Apakah mobil ini masih tersedia?", "Berapa cicilannya jika kredit?", "Saya ingin melihat langsung"]} />
           {tautan && (
             <div className="kartu flex items-center gap-3 p-3">
               {qr && <div className="size-24 shrink-0 rounded-k border border-garis bg-white p-0.5" role="img" aria-label="Kode QR tanya lewat Telegram" dangerouslySetInnerHTML={{ __html: qr }} />}

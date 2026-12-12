@@ -1,24 +1,42 @@
 import type { AdAsset, Agen, AgentActivity, Car, CarMedia, Job, Lead, Message, Pengirim, Showroom, Tombol } from "@/lib/types";
 import { getDb, sekarangIso, type Db } from "@/server/db";
 
-export function ambilShowroom(db: Db = getDb()): Showroom {
-  const row = db.prepare("SELECT * FROM showroom ORDER BY id LIMIT 1").get() as Showroom | undefined;
-  if (!row) throw new Error("Showroom belum terdaftar. Buka website lalu tekan Daftar.");
+function salin<T extends object>(row: T | undefined): T | undefined {
   // Baris node:sqlite berprototipe null; salin agar aman dikirim ke Client Component.
+  return row ? { ...row } : undefined;
+}
+
+export function ambilShowroom(sid: number, db: Db = getDb()): Showroom {
+  const row = db.prepare("SELECT * FROM showroom WHERE id = ?").get(sid) as Showroom | undefined;
+  if (!row) throw new Error("Showroom tidak ditemukan. Silakan masuk kembali.");
   return { ...row };
 }
 
-/** Sebelum pemilik mendaftar, website belum punya showroom. */
+export function showroomDariSlug(slug: string, db: Db = getDb()): Showroom | undefined {
+  return salin(db.prepare("SELECT * FROM showroom WHERE slug = ?").get(slug) as Showroom | undefined);
+}
+
+export function daftarShowroom(db: Db = getDb()): Showroom[] {
+  return (db.prepare("SELECT * FROM showroom ORDER BY id").all() as Showroom[]).map((s) => ({ ...s }));
+}
+
+/** Apakah sudah ada showroom yang mendaftar di website ini. */
 export function adaShowroom(db: Db = getDb()): boolean {
   return !!db.prepare("SELECT 1 FROM showroom LIMIT 1").get();
 }
 
+/** Mobil berdasarkan id tanpa memeriksa showroom. Hanya untuk kode agen yang id-nya berasal dari data showroom itu sendiri. */
 export function ambilMobil(id: number, db: Db = getDb()): Car | undefined {
   return db.prepare("SELECT * FROM cars WHERE id = ?").get(id) as Car | undefined;
 }
 
-export function daftarMobil(db: Db = getDb()): Car[] {
-  return db.prepare("SELECT * FROM cars ORDER BY dibuat_pada DESC, id DESC").all() as Car[];
+/** Mobil milik showroom tertentu. Dipakai semua halaman dan aksi pengguna agar data showroom lain tidak bisa dibuka. */
+export function mobilShowroom(sid: number, id: number, db: Db = getDb()): Car | undefined {
+  return salin(db.prepare("SELECT * FROM cars WHERE id = ? AND showroom_id = ?").get(id, sid) as Car | undefined);
+}
+
+export function daftarMobil(sid: number, db: Db = getDb()): Car[] {
+  return db.prepare("SELECT * FROM cars WHERE showroom_id = ? ORDER BY dibuat_pada DESC, id DESC").all(sid) as Car[];
 }
 
 export function mediaMobil(carId: number, db: Db = getDb()): CarMedia[] {
@@ -42,15 +60,20 @@ export function fotoUtama(carId: number, db: Db = getDb()): string | null {
   return foto?.path ?? null;
 }
 
+/** Lead berdasarkan id tanpa memeriksa showroom (untuk agen). */
 export function ambilLead(id: number, db: Db = getDb()): Lead | undefined {
   return db.prepare("SELECT * FROM leads WHERE id = ?").get(id) as Lead | undefined;
+}
+
+export function leadShowroom(sid: number, id: number, db: Db = getDb()): Lead | undefined {
+  return salin(db.prepare("SELECT * FROM leads WHERE id = ? AND showroom_id = ?").get(id, sid) as Lead | undefined);
 }
 
 export function pesanLead(leadId: number, db: Db = getDb(), setelahId = 0): Message[] {
   return db.prepare("SELECT * FROM messages WHERE lead_id = ? AND id > ? ORDER BY id").all(leadId, setelahId) as Message[];
 }
 
-export function perbaruiLead(id: number, data: Partial<Omit<Lead, "id">>, db: Db = getDb()) {
+export function perbaruiLead(id: number, data: Partial<Omit<Lead, "id" | "showroom_id">>, db: Db = getDb()) {
   const kunci = Object.keys(data);
   if (!kunci.length) return;
   const nilai = kunci.map((k) => (data as Record<string, unknown>)[k] as string | number | null);
@@ -63,8 +86,8 @@ export type PesanKeluar = { isi: string; pengirim: Pengirim; tombol?: Tombol[]; 
 export function simpanPesanKeluar(lead: Lead, pesan: PesanKeluar, db: Db = getDb()): number {
   const status = lead.telegram_chat_id ? "antre" : lead.sumber === "katalog" ? "terkirim" : "demo";
   const waktu = sekarangIso();
-  const hasil = db.prepare(`INSERT INTO messages(lead_id, arah, isi, lampiran_path, pengirim, status_kirim, tombol_json, waktu)
-    VALUES (?, 'keluar', ?, ?, ?, ?, ?, ?)`).run(lead.id, pesan.isi, pesan.lampiran ?? null, pesan.pengirim, status,
+  const hasil = db.prepare(`INSERT INTO messages(showroom_id, lead_id, arah, isi, lampiran_path, pengirim, status_kirim, tombol_json, waktu)
+    VALUES (?, ?, 'keluar', ?, ?, ?, ?, ?, ?)`).run(lead.showroom_id, lead.id, pesan.isi, pesan.lampiran ?? null, pesan.pengirim, status,
     pesan.tombol?.length ? JSON.stringify(pesan.tombol) : null, waktu);
   db.prepare("UPDATE leads SET terakhir_dihubungi = ? WHERE id = ?").run(waktu, lead.id);
   return Number(hasil.lastInsertRowid);
@@ -72,18 +95,20 @@ export function simpanPesanKeluar(lead: Lead, pesan: PesanKeluar, db: Db = getDb
 
 export function simpanPesanMasuk(leadId: number, isi: string, db: Db = getDb(), telegramMessageId?: string): number {
   const waktu = sekarangIso();
-  const hasil = db.prepare(`INSERT INTO messages(lead_id, arah, isi, pengirim, status_kirim, telegram_message_id, waktu)
-    VALUES (?, 'masuk', ?, 'pembeli', 'terkirim', ?, ?)`).run(leadId, isi.slice(0, 2000), telegramMessageId ?? null, waktu);
+  const hasil = db.prepare(`INSERT INTO messages(showroom_id, lead_id, arah, isi, pengirim, status_kirim, telegram_message_id, waktu)
+    VALUES ((SELECT showroom_id FROM leads WHERE id = ?), ?, 'masuk', ?, 'pembeli', 'terkirim', ?, ?)`)
+    .run(leadId, leadId, isi.slice(0, 2000), telegramMessageId ?? null, waktu);
   db.prepare("UPDATE leads SET terakhir_pesan_masuk = ? WHERE id = ?").run(waktu, leadId);
   return Number(hasil.lastInsertRowid);
 }
 
 export function catatAktivitas(
+  sid: number,
   data: { agen: Agen; aksi: string; ringkasan: string; status?: AgentActivity["status"]; mode?: AgentActivity["mode"]; ref_id?: number | null },
   db: Db = getDb(),
 ): number {
-  const hasil = db.prepare("INSERT INTO agent_activity(agen, aksi, ringkasan, status, mode, waktu, ref_id) VALUES (?, ?, ?, ?, ?, ?, ?)")
-    .run(data.agen, data.aksi, data.ringkasan.slice(0, 400), data.status ?? "selesai", data.mode ?? null, sekarangIso(), data.ref_id ?? null);
+  const hasil = db.prepare("INSERT INTO agent_activity(showroom_id, agen, aksi, ringkasan, status, mode, waktu, ref_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .run(sid, data.agen, data.aksi, data.ringkasan.slice(0, 400), data.status ?? "selesai", data.mode ?? null, sekarangIso(), data.ref_id ?? null);
   return Number(hasil.lastInsertRowid);
 }
 
@@ -94,8 +119,8 @@ export function perbaruiAktivitas(id: number, data: Partial<Pick<AgentActivity, 
     .run(...kunci.map((k) => (data[k] as string | null) ?? null), id);
 }
 
-export function antrekanJob(jenis: string, payload: Record<string, unknown> = {}, db: Db = getDb()): number {
-  const hasil = db.prepare("INSERT INTO jobs(jenis, payload_json, dibuat_pada) VALUES (?, ?, ?)").run(jenis, JSON.stringify(payload), sekarangIso());
+export function antrekanJob(sid: number, jenis: string, payload: Record<string, unknown> = {}, db: Db = getDb()): number {
+  const hasil = db.prepare("INSERT INTO jobs(showroom_id, jenis, payload_json, dibuat_pada) VALUES (?, ?, ?, ?)").run(sid, jenis, JSON.stringify(payload), sekarangIso());
   return Number(hasil.lastInsertRowid);
 }
 
@@ -109,12 +134,13 @@ export function progresJob(id: number, progres: number, keterangan: string, db: 
 
 /** Menyetujui paket iklan terbaru (video dan teks) yang masih draf untuk satu mobil. */
 export function setujuiIklanTerbaru(carId: number, db: Db = getDb()): boolean {
+  const car = ambilMobil(carId, db);
   const draf = db.prepare("SELECT dibuat_pada FROM ad_assets WHERE car_id = ? AND jenis = 'video_tegak' AND status = 'draf' ORDER BY id DESC LIMIT 1")
     .get(carId) as { dibuat_pada: string } | undefined;
-  if (!draf) return false;
+  if (!car || !draf) return false;
   db.prepare("UPDATE ad_assets SET status = 'disetujui' WHERE car_id = ? AND dibuat_pada = ? AND status = 'draf'").run(carId, draf.dibuat_pada);
-  db.prepare("UPDATE agent_activity SET status = 'selesai' WHERE agen = 'rara' AND status = 'menunggu_persetujuan' AND ref_id = ?").run(carId);
-  catatAktivitas({ agen: "rara", aksi: "disetujui", ringkasan: `Pemilik menyetujui iklan untuk mobil #${carId} lewat Telegram`, ref_id: carId }, db);
+  db.prepare("UPDATE agent_activity SET status = 'selesai' WHERE agen = 'rara' AND status = 'menunggu_persetujuan' AND ref_id = ? AND showroom_id = ?").run(carId, car.showroom_id);
+  catatAktivitas(car.showroom_id, { agen: "rara", aksi: "disetujui", ringkasan: `Pemilik menyetujui iklan untuk mobil #${carId} lewat Telegram`, ref_id: carId }, db);
   return true;
 }
 

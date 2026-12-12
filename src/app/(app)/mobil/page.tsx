@@ -5,7 +5,9 @@ import { JudulHalaman, Kosong, Lencana } from "@/components/ui";
 import { LABEL_STATUS_MOBIL } from "@/lib/agen";
 import { formatAngka, formatRupiah, LABEL_TRANSMISI } from "@/lib/format";
 import { urlMedia } from "@/lib/media";
+import { infoPaket } from "@/server/kuota";
 import { daftarMobilLengkap } from "@/server/kueri";
+import { wajibMasuk } from "@/server/sesi";
 
 export const metadata = { title: "Mobil" };
 
@@ -18,10 +20,23 @@ const LABEL_VIDEO: Record<string, { teks: string; nada: "utama" | "aksen" | "net
 export default async function HalamanMobil({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
   await connection();
   const { status, q } = await searchParams;
-  const mobil = daftarMobilLengkap({ status, q });
+  const pengguna = await wajibMasuk();
+  const mobil = daftarMobilLengkap(pengguna.showroom_id, { status, q });
+  const paket = infoPaket(pengguna.showroom_id);
+  const maks = paket.aturan.maksMobil;
+  const penuh = maks !== null && paket.mobilAktif >= maks;
   return (
     <>
-      <JudulHalaman judul="Mobil" keterangan={`${mobil.length} mobil`} aksi={<Link href="/mobil/baru" className="tombol tombol-utama"><Plus size={16} aria-hidden="true" />Tambah mobil</Link>} />
+      <JudulHalaman judul="Mobil"
+        keterangan={`${mobil.length} mobil · ${paket.mobilAktif}${maks === null ? "" : ` dari ${maks}`} mobil aktif (Paket ${paket.aturan.nama})`}
+        aksi={penuh ? <span className="tombol pointer-events-none opacity-60"><Plus size={16} aria-hidden="true" />Batas paket tercapai</span>
+          : <Link href="/mobil/baru" className="tombol tombol-utama"><Plus size={16} aria-hidden="true" />Tambah mobil</Link>} />
+      {penuh && (
+        <p className="mb-4 rounded-k border border-emas-garis bg-emas-muda px-3 py-2 text-sm text-[#7A4B0F]">
+          Paket {paket.aturan.nama} maksimal {maks} mobil aktif. Tandai mobil yang sudah terjual, hapus mobil lama, atau{" "}
+          {pengguna.peran === "pemilik" ? <Link href="/langganan" className="font-semibold underline">naikkan paket</Link> : "minta pemilik menaikkan paket"}.
+        </p>
+      )}
       <form className="mb-4 flex flex-wrap gap-2" role="search">
         <label className="sr-only" htmlFor="q">Cari mobil</label>
         <input id="q" name="q" defaultValue={q} placeholder="Cari merek, model, atau tahun" className="masukan max-w-xs" />

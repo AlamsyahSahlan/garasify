@@ -21,13 +21,13 @@ export function IsiPesan({ isi, lampiran }: { isi: string; lampiran?: string | n
       {lampiran && !foto && !lampiran.startsWith("lokasi:") && (
         iklanTegak
           ? (
-            <video controls preload="metadata" playsInline poster={urlMedia(lampiran.replace(/\.mp4$/, ".jpg"))} className="aspect-[9/16] w-44 rounded-k border border-garis bg-black">
+            <video controls preload="metadata" playsInline poster={urlMedia(lampiran.replace(/\.mp4$/, ".jpg"))} className="aspect-[9/16] w-44 rounded-k border border-garis bg-netral">
               <source src={urlMedia(lampiran)} type="video/mp4" />
             </video>
           )
           : (
             // Klip asli dari pemilik: ukuran mengikuti video, tanpa gambar sampul.
-            <video controls preload="metadata" playsInline className="max-h-80 w-full max-w-sm rounded-k border border-garis bg-black">
+            <video controls preload="metadata" playsInline className="max-h-80 w-full max-w-sm rounded-k border border-garis bg-netral">
               <source src={urlMedia(lampiran)} />
             </video>
           )

@@ -3,14 +3,14 @@ import { kenaliNiat, periksaJawabanCopilot, PESAN_PERLU_PEMILIK, putuskanCadanga
 import { adaEmoji, lolosGayaFormal } from "@/agents/gaya";
 import { cariMobilDariTeks } from "@/server/repo";
 import type { Car, Showroom } from "@/lib/types";
-import { dariWita } from "@/lib/waktu";
+import { dariLokal } from "@/lib/waktu";
 
 const showroom = { nama: "Jaya Motor", alamat: "Jalan Perintis Kemerdekaan", kota: "Makassar", jam_buka: "08.00–17.00 WITA" } as Showroom;
 const car = {
   id: 3, merek: "Mitsubishi", model: "Xpander", varian: "Ultimate", tahun: 2019, transmisi: "otomatis", bahan_bakar: "Bensin", warna: "Putih",
   jarak_tempuh_km: 45000, harga: 195_000_000, pajak_berlaku_sampai: "2027-08-01", status: "tersedia",
 } as Car;
-const malam = dariWita(2026, 12, 12, 19);
+const malam = dariLokal(2026, 12, 12, 19);
 
 function semuaTeks(k: ReturnType<typeof putuskanCadangan>) {
   return "pesan" in k ? k.pesan : "";
