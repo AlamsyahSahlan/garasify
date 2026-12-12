@@ -9,7 +9,7 @@ vi.mock("@/server/copilot", () => ({
 vi.mock("@/server/kolase", async (asli) => ({ ...(await asli<typeof import("@/server/kolase")>()), kolaseMobil: vi.fn(async () => "media/daftar/uji.jpg") }));
 
 import { bacaPemilik, bacaStart, keHtmlTelegram, saringUpdate, type UpdateRingkas } from "@/lib/telegram-aturan";
-import { jalankanAksi, kodeLead } from "@/agents/percakapan";
+import { balasPesan, jalankanAksi, kodeLead } from "@/agents/percakapan";
 import { bukaDb, getSetelan, setDb, setSetelan, type Db } from "@/server/db";
 import { daftarAkun } from "@/server/auth";
 import { isiDataContoh } from "@/server/seed";
@@ -109,7 +109,7 @@ describe("Telegram: pemrosesan pesan (bot dipalsukan)", () => {
     expect(keluar[0].isi).toContain("\nKelengkapan: ");
     expect(keluar[0].lampiran_path).toBe("media/iklan/x.mp4");
     expect(JSON.parse(keluar[0].tombol_json!).map((t: { teks: string }) => t.teks)).toEqual([
-      "Simulasi kredit", "Jadwalkan kunjungan", "Foto/video dalam & mesin", "Alamat showroom", "Lihat mobil lain",
+      "Simulasi kredit", "Jadwalkan kunjungan", "Foto/video dalam & mesin", "Alamat & telepon showroom", "Lihat mobil lain",
     ]);
   });
 
@@ -266,10 +266,16 @@ describe("Telegram: pemrosesan pesan (bot dipalsukan)", () => {
       expect(masukFoto.isi).toBe("[Mengirim foto] Ini mobil lama saya");
       expect(masukFoto.lampiran_path).toMatch(new RegExp(`^media/unggahan/pembeli/${sid}/tg-${lead.id}-\\d+-[0-9a-f]+\\.jpg$`));
       const balasFoto = db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'keluar' ORDER BY id DESC LIMIT 1").get(lead.id) as Message;
-      expect(balasFoto.isi).toMatch(/sudah kami terima dan akan segera diperiksa oleh pemilik showroom/);
+      expect(balasFoto.isi).toBe("Terima kasih, Bapak/Ibu. Foto dari Bapak/Ibu sudah kami terima dan kami teruskan kepada pemilik showroom.");
       const jobFoto = JSON.parse((db.prepare("SELECT payload_json FROM jobs WHERE jenis = 'kirim_pemilik' ORDER BY id DESC LIMIT 1").get() as { payload_json: string }).payload_json);
       expect(jobFoto.lampiran).toBe(masukFoto.lampiran_path);
       expect(jobFoto.tombol).toEqual([{ teks: "Balas pembeli ini", data: `pb:${kodeLead(lead)}` }]);
+      // Caption bermakna tetap dijawab Dimas: "mobil lama saya" = tukar tambah.
+      const jobBalas = db.prepare("SELECT payload_json FROM jobs WHERE jenis = 'balas_pesan' ORDER BY id DESC LIMIT 1").get() as { payload_json: string };
+      expect(JSON.parse(jobBalas.payload_json)).toEqual({ lead_id: lead.id, paksa: true });
+      await balasPesan(lead.id, db, { paksa: true });
+      const balasCaption = db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'keluar' ORDER BY id DESC LIMIT 1").get(lead.id) as Message;
+      expect(balasCaption.isi).toMatch(/^Baik, Bapak\/Ibu\. Tukar tambah dapat dibicarakan langsung dengan pemilik showroom/);
 
       // 2. Video > 20 MB tidak diunduh tetapi tetap dicatat & dibalas
       const videoBesar = saringUpdate(pesan("", { text: undefined, video: { file_id: "vbig", file_size: 25 * 1024 * 1024, mime_type: "video/mp4" } }))!;
@@ -280,6 +286,11 @@ describe("Telegram: pemrosesan pesan (bot dipalsukan)", () => {
 
       // 3. Pesan suara, dokumen, dan stiker
       await prosesMasukan(sid, saringUpdate(pesan("", { text: undefined, voice: { file_id: "vn1", duration: 9, file_size: 1024 } }))!, db, kirim, { unduh });
+      const balasSuara = db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'keluar' ORDER BY id DESC LIMIT 1").get(lead.id) as Message;
+      expect(balasSuara.isi).toMatch(/Pesan suara dari Bapak\/Ibu sudah kami terima dan akan didengarkan oleh pemilik showroom/);
+      expect(balasSuara.isi).toMatch(/boleh mengetik pertanyaan singkat, misalnya "/);
+      const jobSuara = JSON.parse((db.prepare("SELECT payload_json FROM jobs WHERE jenis = 'kirim_pemilik' ORDER BY id DESC LIMIT 1").get() as { payload_json: string }).payload_json);
+      expect(jobSuara.lampiran).toMatch(/\.ogg$/); // pesan suara ikut diteruskan agar pemilik bisa mendengarkan
       await prosesMasukan(sid, saringUpdate(pesan("", { text: undefined, document: { file_id: "doc1", mime_type: "application/pdf", file_name: "ktp.pdf" } }))!, db, kirim, { unduh });
       await prosesMasukan(sid, saringUpdate(pesan("", { text: undefined, sticker: { file_id: "stk1" } }))!, db, kirim, { unduh });
       const semuaMasuk = (db.prepare("SELECT isi FROM messages WHERE lead_id = ? AND arah = 'masuk' ORDER BY id").all(lead.id) as { isi: string }[]).map((r) => r.isi);
@@ -290,8 +301,9 @@ describe("Telegram: pemrosesan pesan (bot dipalsukan)", () => {
         "[Mengirim dokumen: ktp.pdf]",
         "[Mengirim stiker]",
       ]);
-      expect(db.prepare("SELECT COUNT(*) AS n FROM messages WHERE lead_id = ? AND arah = 'keluar'").get(lead.id)).toEqual({ n: 5 });
-      expect(db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE jenis = 'kirim_pemilik'").get()).toEqual({ n: 5 });
+      // 5 tanda terima + 1 jawaban caption; 5 pemberitahuan kiriman + 1 pemberitahuan tukar tambah.
+      expect(db.prepare("SELECT COUNT(*) AS n FROM messages WHERE lead_id = ? AND arah = 'keluar'").get(lead.id)).toEqual({ n: 6 });
+      expect(db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE jenis = 'kirim_pemilik'").get()).toEqual({ n: 6 });
     } finally {
       for (const f of unduhan) {
         await rm(f, { force: true });

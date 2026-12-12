@@ -19,7 +19,7 @@ import { jobRaraAktif, jobRaraTerakhir, statusTelegram } from "@/server/kueri";
 import { ambilShowroom, asetIklan, mediaMobil, mobilShowroom } from "@/server/repo";
 import { wajibMasuk } from "@/server/sesi";
 
-const JUDUL_TEKS: Record<string, string> = { teks_olx: "OLX", teks_facebook: "Facebook Marketplace", teks_instagram: "Instagram", teks_telegram: "Telegram" };
+const JUDUL_TEKS: Record<string, string> = { teks_olx: "OLX", teks_facebook: "Facebook Marketplace", teks_instagram: "Instagram & TikTok", teks_telegram: "Telegram" };
 const NADA_STATUS = { disetujui: "utama", draf: "kuning", ditolak: "netral" } as const;
 const LABEL_STATUS_ASET = { disetujui: "Disetujui", draf: "Menunggu persetujuan Anda", ditolak: "Ditolak" };
 const LABEL_VIDEO = { video_tegak: "Video tegak · untuk Reels, TikTok, dan Story", video_mendatar: "Video mendatar · untuk YouTube dan Facebook" } as const;
@@ -104,7 +104,7 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
                 <p className="font-semibold">Rara sudah membuat video dan teks iklan. Periksa dulu, lalu tekan &quot;Setujui iklan&quot;.</p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px]">
                   <li>Setelah disetujui, Dimas langsung mengirimkannya ke pembeli yang bertanya tentang mobil ini di Telegram.</li>
-                  <li>Iklan <b>tidak</b> dipasang otomatis ke OLX, Instagram, atau Facebook. Unduh video dan salin teksnya untuk dipasang sendiri.</li>
+                  <li>Iklan <b>tidak</b> dipasang otomatis ke OLX, Instagram, TikTok, atau Facebook. Unduh video dan salin teksnya untuk dipasang sendiri.</li>
                   <li>Kurang cocok? Tekan &quot;Tolak&quot;, lalu &quot;Buat ulang video&quot; ({sisaKuota}).</li>
                 </ul>
               </div>

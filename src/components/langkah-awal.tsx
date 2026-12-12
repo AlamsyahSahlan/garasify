@@ -22,7 +22,7 @@ export function LangkahAwal({ sid, pemilik }: { sid: number; pemilik: boolean })
   const langkah: Langkah[] = [
     {
       judul: "Tambah mobil pertama",
-      isi: "Isi data mobil dan unggah foto atau video dari HP. Rara langsung membuatkan video iklan serta teks promosi untuk Instagram, Facebook, OLX, dan Telegram.",
+      isi: "Isi data mobil dan unggah foto atau video dari HP. Rara langsung membuatkan video iklan serta teks promosi untuk Instagram, TikTok, Facebook, OLX, dan Telegram.",
       selesai: adaMobil,
       aksi: <Link href="/mobil/baru" className="tombol tombol-utama">Tambah mobil</Link>,
     },

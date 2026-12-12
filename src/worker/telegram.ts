@@ -137,6 +137,16 @@ export class PengelolaTelegram {
     await writeFile(tujuan, Buffer.from(await res.arrayBuffer()));
   }
 
+  /** Status "sedang mengetik" diulang tiap 4 detik selama agen menyiapkan jawaban (misalnya menunggu Copilot), agar pembeli tahu chatnya sedang dibalas. */
+  ketikSelama(chatId: string): () => void {
+    if (!this.bot) return () => undefined;
+    const bot = this.bot;
+    const ketik = () => { void bot.api.sendChatAction(chatId, "typing").catch(() => undefined); };
+    ketik();
+    const timer = setInterval(ketik, 4000);
+    return () => clearInterval(timer);
+  }
+
   async kirimTeks(chatId: string, isi: string, tombol: Tombol[] | null) {
     if (!this.bot) throw new Error("Bot belum tersambung.");
     const bot = this.bot;
@@ -150,8 +160,21 @@ export class PengelolaTelegram {
     const tombol = pesan.tombol_json ? (JSON.parse(pesan.tombol_json) as Tombol[]) : null;
     const media = pesan.lampiran_path && !pesan.lampiran_path.startsWith("lokasi:") ? pesan.lampiran_path : null;
     const foto = !!media && /\.(jpe?g|png|webp)$/i.test(media);
-    await bot.api.sendChatAction(chatId, media ? (foto ? "upload_photo" : "upload_video") : "typing").catch(() => undefined);
-    if (media) {
+    const suara = !!media && /\.(ogg|oga|opus|mp3|m4a|wav)$/i.test(media);
+    await bot.api.sendChatAction(chatId, media ? (foto ? "upload_photo" : suara ? "upload_voice" : "upload_video") : "typing").catch(() => undefined);
+    if (media && suara) {
+      // Pesan suara pembeli yang diteruskan ke pemilik.
+      const file = pathDisk(media);
+      if (statSync(file).size < BATAS_VIDEO) {
+        const caption = keHtmlTelegram(pesan.isi).slice(0, 1000);
+        const opsi = { caption, parse_mode: "HTML" as const, reply_markup: keyboard(tombol) };
+        const hasil = await denganRetry<{ message_id: number }>(() => (/\.(ogg|oga|opus)$/i.test(media)
+          ? bot.api.sendVoice(chatId, new InputFile(file), opsi)
+          : bot.api.sendAudio(chatId, new InputFile(file), opsi)));
+        return String(hasil.message_id);
+      }
+    }
+    if (media && !suara) {
       const file = pathDisk(media);
       const ukuran = statSync(file).size;
       if (ukuran < (foto ? BATAS_FOTO : BATAS_VIDEO)) {

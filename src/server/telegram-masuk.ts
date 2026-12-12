@@ -6,7 +6,7 @@ import type { Car, Lead, Showroom, Tombol } from "@/lib/types";
 import { salamWaktu } from "@/lib/waktu";
 import { NAMA_APLIKASI } from "@/lib/merek";
 import { bacaPemilik, bacaStart, kodePemilikBaru, type MasukanTelegram, type TipeMediaTelegram } from "@/lib/telegram-aturan";
-import { type Bagian, detailMobil, NAMA_BAGIAN, TOMBOL_MOBIL_LAIN, tombolMobil } from "@/agents/dimas";
+import { type Bagian, detailMobil, kenaliNiat, NAMA_BAGIAN, TOMBOL_MOBIL_LAIN, TOMBOL_UMUM, tombolMobil } from "@/agents/dimas";
 import { sapaNama } from "@/agents/gaya";
 import { cekBatasPesan, cocokkanTombol, leadDariKode, mobilTerbaru, PESAN_BATAS, pesanDaftarMobil, pesanStokKosong, POLA_AKSI, teksTombol, tombolBalas, teruskanKePemilik } from "@/agents/percakapan";
 import { getSetelan, sekarangIso, setSetelan, type Db } from "@/server/db";
@@ -122,20 +122,31 @@ async function tanganiMediaPembeli(sid: number, lead: Lead, m: Extract<MasukanTe
 
   const car = lead.car_id_diminati ? ambilMobil(lead.car_id_diminati, db) : undefined;
   const labelKapital = label[0].toUpperCase() + label.slice(1);
+  // Caption yang berisi pertanyaan/nama mobil tetap dijawab Dimas seperti pesan biasa (setelah tanda terima).
+  const captionBermakna = !!m.caption && (/[a-z]{3,}.*\s+.*[a-z]{2,}/i.test(m.caption) || kenaliNiat(m.caption).some((n) => n !== "lainnya"));
+  const contohMobil = mobilTerbaru(sid, db, 1)[0];
+  const contohTanya = contohMobil ? `"${contohMobil.model} masih ada?"` : "\"Ada mobil matic di bawah 200 juta?\"";
   if (lead.agen_aktif !== "pemilik") {
-    simpanPesanKeluar(lead, {
-      pengirim: "dimas",
-      isi: `Terima kasih, Bapak/Ibu. ${labelKapital} dari Bapak/Ibu sudah kami terima dan akan segera diperiksa oleh pemilik showroom kami. Jika ada pertanyaan mengenai mobil, Bapak/Ibu juga dapat menuliskannya di sini.`,
-      tombol: car ? tombolMobil(car) : [TOMBOL_MOBIL_LAIN],
-    }, db);
+    const isi = captionBermakna
+      ? `Terima kasih, Bapak/Ibu. ${labelKapital} dari Bapak/Ibu sudah kami terima dan kami teruskan kepada pemilik showroom.`
+      : m.tipe === "suara"
+        ? `Terima kasih, Bapak/Ibu. Pesan suara dari Bapak/Ibu sudah kami terima dan akan didengarkan oleh pemilik showroom. ` +
+          `Agar dapat kami jawab otomatis lebih cepat, Bapak/Ibu juga boleh mengetik pertanyaan singkat, misalnya ${contohTanya}`
+        : m.tipe === "stiker"
+          ? `Terima kasih, Bapak/Ibu. Kiriman Bapak/Ibu sudah kami terima dan kami teruskan kepada pemilik showroom. ` +
+            `Silakan ketik pertanyaan singkat, misalnya ${contohTanya}, atau pilih tombol di bawah.`
+          : `Terima kasih, Bapak/Ibu. ${labelKapital} dari Bapak/Ibu sudah kami terima dan sedang kami teruskan kepada pemilik showroom. ` +
+            "Bila kiriman ini terkait tukar tambah atau mobil yang sedang dicari, mohon tuliskan keterangan singkatnya agar kami dapat membantu lebih cepat.";
+    simpanPesanKeluar(lead, { pengirim: "dimas", isi, tombol: car ? tombolMobil(car) : TOMBOL_UMUM }, db);
   }
-  const lampiranPemilik = lampiran && (m.tipe === "foto" || m.tipe === "video") ? lampiran : undefined;
+  const lampiranPemilik = lampiran && (m.tipe === "foto" || m.tipe === "video" || m.tipe === "suara") ? lampiran : undefined;
   antrekanJob(sid, "kirim_pemilik", {
     teks: `Pembeli mengirim ${label} (perlu diperiksa pemilik).\nNama: ${lead.nama}\nKiriman: ${isiMasuk.slice(0, 500)}`,
     ...(lampiranPemilik ? { lampiran: lampiranPemilik } : {}),
     tombol: [tombolBalas(lead)],
   }, db);
   catatAktivitas(sid, { agen: "dimas", aksi: "media_pembeli", ringkasan: `${lead.nama} mengirim ${label}; diteruskan ke pemilik`, ref_id: lead.id }, db);
+  if (captionBermakna && lead.agen_aktif !== "pemilik") antrekanJob(sid, "balas_pesan", { lead_id: lead.id, paksa: true }, db);
 }
 
 /**

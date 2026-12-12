@@ -149,12 +149,22 @@ export function setujuiIklanTerbaru(carId: number, db: Db = getDb()): boolean {
   return true;
 }
 
-/** Mengenali semua mobil yang modelnya disebut dalam teks (mis. "beda Avanza dan Xpander"). Bila tahun disebut, saring model ganda ke tahun itu. */
+/**
+ * Mengenali semua mobil yang modelnya disebut dalam teks (mis. "beda Avanza dan Xpander").
+ * Bila satu model punya beberapa unit, saring dengan tahun ("Avanza 2020"), warna ("Brio putih"),
+ * dan transmisi ("matic"/"manual"). Saringan yang tidak menyisakan unit diabaikan; bila masih tersisa
+ * beberapa unit, unit yang belum terjual didahulukan agar pembeli bisa memilih unit yang dimaksud.
+ */
 export function cariSemuaMobilDariTeks(teks: string, mobil: Car[]): Car[] {
   const normal = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
   const tNormal = normal(teks);
-  const kata = new Set(teks.toLowerCase().split(/[^a-z0-9-]+/).map(normal).filter(Boolean));
+  const kecil = teks.toLowerCase();
+  const kata = new Set(kecil.split(/[^a-z0-9-]+/).map(normal).filter(Boolean));
   const tahunDisebut = new Set([...teks.matchAll(/\b(19\d{2}|20\d{2})\b/g)].map((m) => Number(m[1])));
+  const transmisiDisebut = /\b(matic|matik|otomatis|automatic|cvt)\b/i.test(teks) || /\bAT\b/.test(teks) ? "otomatis"
+    : /\bmanual\b/i.test(teks) || /\bMT\b/.test(teks) ? "manual" : null;
+  const warnaCocok = (m: Car) => m.warna.toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 3)
+    .some((w) => new RegExp(`\\b${w}\\b`).test(kecil));
   const cocok = mobil.filter((m) => {
     const model = normal(m.model);
     if (model.length >= 3 && tNormal.includes(model)) return true;
@@ -162,19 +172,23 @@ export function cariSemuaMobilDariTeks(teks: string, mobil: Car[]): Car[] {
     return m.model.toLowerCase().split(/[\s]+/).map(normal).some((k) => k.length >= 4 && kata.has(k));
   });
   if (!cocok.length) return [];
-  if (tahunDisebut.size) {
-    const grup = new Map<string, Car[]>();
-    for (const m of cocok) {
-      const k = normal(m.model);
-      grup.set(k, [...(grup.get(k) ?? []), m]);
-    }
-    return [...grup.values()].flatMap((daftar) => {
-      if (daftar.length <= 1) return daftar;
-      const pas = daftar.filter((m) => tahunDisebut.has(m.tahun));
-      return pas.length ? pas : daftar;
-    });
+  const grup = new Map<string, Car[]>();
+  for (const m of cocok) {
+    const k = normal(m.model);
+    grup.set(k, [...(grup.get(k) ?? []), m]);
   }
-  return cocok;
+  const saring = (daftar: Car[], syarat: (m: Car) => boolean) => {
+    const pas = daftar.filter(syarat);
+    return pas.length ? pas : daftar;
+  };
+  return [...grup.values()].flatMap((daftar) => {
+    let hasil = daftar;
+    if (hasil.length > 1 && tahunDisebut.size) hasil = saring(hasil, (m) => tahunDisebut.has(m.tahun));
+    if (hasil.length > 1) hasil = saring(hasil, warnaCocok);
+    if (hasil.length > 1 && transmisiDisebut) hasil = saring(hasil, (m) => m.transmisi === transmisiDisebut);
+    if (hasil.length > 1) hasil = saring(hasil, (m) => m.status !== "terjual");
+    return hasil;
+  });
 }
 
 export function cariMobilDariTeks(teks: string, mobil: Car[]): Car | undefined {

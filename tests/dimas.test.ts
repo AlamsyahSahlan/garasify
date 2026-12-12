@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detailMobil, inputCopilotDimas, kenaliNiat, periksaJawabanCopilot, PESAN_PERLU_PEMILIK, putuskanCadangan, tombolMobil } from "@/agents/dimas";
+import { detailMobil, inputCopilotDimas, kenaliNiat, periksaJawabanCopilot, pesanPerluPemilik, putuskanCadangan, tombolMobil } from "@/agents/dimas";
 import { adaEmoji, lolosGayaFormal } from "@/agents/gaya";
 import { cariMobilDariTeks, cariSemuaMobilDariTeks } from "@/server/repo";
 import type { Car, Lead, Showroom } from "@/lib/types";
@@ -65,9 +65,12 @@ describe("Dimas: mode cadangan", () => {
   });
 
   it("pertanyaan di luar data menandai perlu pemilik", () => {
-    const k = putuskanCadangan("Apakah mobil ini pernah banjir dan bisa tukar tambah?", { car, showroom, waktu: malam });
+    const k = putuskanCadangan("Apakah mobil ini pernah banjir?", { car, showroom, waktu: malam });
     expect(k.jenis).toBe("pemilik");
-    expect(semuaTeks(k)).toBe(PESAN_PERLU_PEMILIK);
+    expect(semuaTeks(k)).toBe(pesanPerluPemilik(showroom));
+    // Pesan menenangkan: pemilik sudah diberi tahu dan jam operasional disebut.
+    expect(semuaTeks(k)).toContain("sudah menerima pemberitahuan");
+    expect(semuaTeks(k)).toContain("08.00–17.00 WITA");
   });
 
   it("tanpa mobil yang jelas meminta pembeli memilih mobil", () => {
@@ -129,7 +132,7 @@ describe("Dimas: mode cadangan", () => {
       { teks: "Simulasi kredit", data: "k:3" },
       { teks: "Jadwalkan kunjungan", data: "j:3" },
       { teks: "Foto/video dalam & mesin", data: "bg:3" },
-      { teks: "Alamat showroom", data: "lok" },
+      { teks: "Alamat & telepon showroom", data: "lok" },
       { teks: "Lihat mobil lain", data: "ml" },
     ]);
   });
@@ -167,6 +170,89 @@ describe("Dimas: mode cadangan", () => {
       expect(banding.pesan).toContain("Rp 228.000.000");
       expect(banding.pesan).toContain("Rp 195.000.000");
     }
+  });
+
+  it("bahasa sehari-hari minta lihat bagian mobil masuk ke foto/video, bukan jadwal", () => {
+    expect(putuskanCadangan("lihat dalamnya dong", { car, showroom })).toEqual({ jenis: "media_bagian", bagian: ["interior"], media: "semua" });
+    expect(putuskanCadangan("spill interior", { car, showroom })).toMatchObject({ jenis: "media_bagian", bagian: ["interior"] });
+    expect(putuskanCadangan("cek ruang mesinnya", { car, showroom })).toMatchObject({ jenis: "media_bagian", bagian: ["mesin"] });
+    expect(putuskanCadangan("liat dasbornya", { car, showroom })).toMatchObject({ jenis: "media_bagian", bagian: ["dasbor"] });
+    // Ingin datang langsung tetap ke Sinta.
+    expect(putuskanCadangan("Saya mau lihat mobilnya minggu depan", { car, showroom }).jenis).toBe("ke_sinta");
+    expect(putuskanCadangan("Besok mau lihat dalamnya langsung di showroom", { car, showroom }).jenis).toBe("ke_sinta");
+    expect(putuskanCadangan("Sabtu jam 11 siang bisa?", { car, showroom }).jenis).toBe("ke_sinta");
+  });
+
+  it("\"kurang dari\" adalah batas anggaran, bukan tawar-menawar", () => {
+    expect(kenaliNiat("Ada mobil matic kurang dari 200 juta?")).not.toContain("nego");
+    expect(kenaliNiat("Saya kurang paham caranya")).not.toContain("nego");
+    expect(kenaliNiat("Bisa kurang nggak?")).toContain("nego");
+    const k = putuskanCadangan("Ada mobil matic kurang dari 200 juta?", { showroom, stok: stokLengkap, waktu: malam });
+    expect(k.jenis).toBe("rekomendasi");
+  });
+
+  it("syarat kredit dijawab syarat umum (bukan tombol uang muka); pertanyaan khusus ditandai untuk pemilik", () => {
+    for (const teks of ["Syarat kredit apa saja?", "Butuh dokumen apa saja?", "Persyaratannya apa?"]) {
+      const k = putuskanCadangan(teks, { car, showroom, waktu: malam });
+      expect(k, teks).toMatchObject({ jenis: "syarat_kredit", khusus: false });
+      expect(semuaTeks(k)).toContain("KTP");
+      expect(semuaTeks(k)).toContain("Kartu Keluarga");
+      expect(lolosGayaFormal(semuaTeks(k))).toBe(true);
+    }
+    expect(putuskanCadangan("Bisa kredit tanpa BI checking?", { car, showroom })).toMatchObject({ jenis: "syarat_kredit", khusus: true });
+    expect(putuskanCadangan("cicilannya berapa per bulan", { car, showroom }).jenis).toBe("ke_fajar");
+  });
+
+  it("tukar tambah dan sapaan punya balasan khusus", () => {
+    const tt = putuskanCadangan("Bisa tukar tambah dengan mobil saya?", { car, showroom, waktu: malam });
+    expect(tt.jenis).toBe("tukar_tambah");
+    expect(semuaTeks(tt)).toMatch(/merek dan model, tahun, transmisi, serta kondisi mobil lama/);
+    for (const sapa of ["Halo", "Halo kak", "Permisi", "Pagi", "Selamat siang pak"]) {
+      const k = putuskanCadangan(sapa, { showroom, waktu: malam });
+      expect(k.jenis, sapa).toBe("salam");
+      expect(semuaTeks(k)).toMatch(/^Selamat malam, Bapak\/Ibu\. Terima kasih telah menghubungi Jaya Motor\./);
+    }
+  });
+
+  it("penyaringan stok: anggaran (di bawah, maksimal, rentang, tanpa satuan), transmisi, bahan bakar, dan urutan", () => {
+    const model = (teks: string) => {
+      const k = putuskanCadangan(teks, { showroom, stok: stokLengkap, waktu: malam });
+      return k.jenis === "rekomendasi" ? k.mobilCocok.map((c) => c.model) : k.jenis;
+    };
+    expect(model("maksimal 180 juta ada apa?")).toEqual(["Brio", "Ertiga"]);
+    expect(model("budget 200 ada mobil apa")).toEqual(["Brio", "Ertiga", "Xpander"]);
+    expect(model("matic 100-200 juta ada?")).toEqual(["Brio", "Xpander"]);
+    expect(model("Ada yang manual?")).toEqual(["Ertiga"]);
+    expect(model("Mobil km rendah ada?")[0]).toBe("Avanza");
+    expect(model("Yang tahun paling muda apa?")[0]).toBe("Avanza");
+    const rentang = putuskanCadangan("matic 100-200 juta ada?", { showroom, stok: stokLengkap, waktu: malam });
+    expect(semuaTeks(rentang)).toContain("transmisi matic dengan harga Rp 100.000.000 sampai Rp 200.000.000");
+    // Diesel hanya ada Fortuner yang sudah terjual: jawab jujur dan tawarkan pilihan terdekat.
+    const diesel = putuskanCadangan("Ada mobil diesel?", { showroom, stok: stokLengkap, waktu: malam });
+    expect(semuaTeks(diesel)).toMatch(/belum ada unit yang persis sesuai/);
+  });
+
+  it("pencocokan mobil membedakan tahun, warna, dan transmisi; model ganda tanpa pembeda meminta pembeli memilih unit", () => {
+    const daftar = [
+      { ...car, id: 11, merek: "Toyota", model: "Avanza", tahun: 2020, transmisi: "manual", warna: "Putih", harga: 165_000_000 },
+      { ...car, id: 12, merek: "Toyota", model: "Avanza", tahun: 2022, transmisi: "otomatis", warna: "Silver", harga: 228_000_000 },
+      { ...car, id: 13, merek: "Honda", model: "Brio", tahun: 2020, warna: "Merah" },
+      { ...car, id: 14, merek: "Honda", model: "Brio", tahun: 2020, warna: "Putih" },
+    ] as Car[];
+    expect(cariSemuaMobilDariTeks("Avanza 2020 masih ada?", daftar).map((c) => c.id)).toEqual([11]);
+    expect(cariSemuaMobilDariTeks("Avanza 2022 berapa?", daftar).map((c) => c.id)).toEqual([12]);
+    expect(cariSemuaMobilDariTeks("Brio putih masih ada?", daftar).map((c) => c.id)).toEqual([14]);
+    expect(cariSemuaMobilDariTeks("Avanza matic harganya?", daftar).map((c) => c.id)).toEqual([12]);
+    expect(cariSemuaMobilDariTeks("Avanza yang manual", daftar).map((c) => c.id)).toEqual([11]);
+
+    const keduanya = cariSemuaMobilDariTeks("Avanza masih ada?", daftar);
+    expect(keduanya.map((c) => c.id)).toEqual([11, 12]);
+    const k = putuskanCadangan("Avanza masih ada?", { showroom, stok: daftar, mobilDisebut: keduanya, waktu: malam });
+    expect(k.jenis).toBe("pilih_unit");
+    expect(semuaTeks(k)).toContain("Kami memiliki 2 unit Toyota Avanza");
+    expect(semuaTeks(k)).toContain("Toyota Avanza 2020 Manual, warna Putih, Rp 165.000.000");
+    // Bandingkan dua unit model sama tetap boleh.
+    expect(putuskanCadangan("Beda Avanza 2020 dan 2022 apa?", { showroom, stok: daftar, mobilDisebut: keduanya }).jenis).toBe("rekomendasi");
   });
 });
 

@@ -80,7 +80,17 @@ async function prosesJob(job: Job, db: Db, armada: ArmadaTelegram) {
   const sid = showroomJob(job, db);
   switch (job.jenis) {
     case "rara": await jalankanRara(job.id, Number(p.car_id), { setujui: !!p.setujui, tanpaCopilot: !!p.tanpaCopilot }, db); break;
-    case "balas_pesan": await balasPesan(Number(p.lead_id), db); break;
+    case "balas_pesan": {
+      const chat = (db.prepare("SELECT telegram_chat_id FROM leads WHERE id = ?").get(Number(p.lead_id)) as { telegram_chat_id: string | null } | undefined)?.telegram_chat_id;
+      const telegram = armada.ambil(sid);
+      const berhenti = chat && telegram?.siap ? telegram.ketikSelama(chat) : undefined;
+      try {
+        await balasPesan(Number(p.lead_id), db, { paksa: !!p.paksa });
+      } finally {
+        berhenti?.();
+      }
+      break;
+    }
     case "aksi": await jalankanAksi(Number(p.lead_id), String(p.data), db); break;
     case "sinta": jalankanSinta(sid, { paksa: !!p.paksa }, db); break;
     case "lia": await jalankanLia(sid, {}, db); break;

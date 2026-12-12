@@ -47,7 +47,8 @@ export function slotKunjungan(sekarang: Date, showroom: JamBuka): Date[] {
 
   const hariIni = tanggalLokal(sekarang, zona);
   const kini = bagianLokal(sekarang, zona);
-  const jamMinimalHariIni = kini.jam + (kini.menit >= 30 ? 2 : 1);
+  // Slot hari ini minimal 1 jam dari sekarang, dibulatkan ke jam penuh berikutnya.
+  const jamMinimalHariIni = kini.jam + (kini.menit > 0 ? 2 : 1);
   const jamHariIni = Math.max(mulai, jamMinimalHariIni);
   if (jamHariIni < selesai) {
     const [th, bl, tg] = hariIni.split("-").map(Number);
@@ -151,6 +152,34 @@ export function labelSlot(waktu: Date, zona: string = ZONA_BAWAAN): string {
   return `${formatTanggal(waktu, { hari: true, pendek: true, zona })}, ${formatJam(waktu, zona)}`;
 }
 
+/**
+ * Jam terdekat yang masih buka untuk waktu yang diminta pembeli di luar jam buka:
+ * terlalu pagi → jam buka hari itu; terlalu malam → jam terakhir hari itu; bila sudah lewat (atau kurang dari 1 jam lagi) → jam buka hari berikutnya.
+ */
+export function jamTerdekat(diminta: Date, sekarang: Date, showroom: JamBuka): Date {
+  const zona = showroom.zona_waktu ?? ZONA_BAWAAN;
+  const mulai = showroom.jam_buka_mulai;
+  const terakhir = Math.max(mulai, showroom.jam_buka_selesai - 1);
+  const lokal = bagianLokal(diminta, zona);
+  const tanggal = tanggalLokal(diminta, zona);
+  const [th, bl, tg] = tanggal.split("-").map(Number);
+  const jam = lokal.jam < mulai ? mulai : lokal.jam >= showroom.jam_buka_selesai ? terakhir : lokal.jam;
+  const calon = dariLokal(th, bl, tg, jam, 0, zona);
+  if (calon.getTime() - sekarang.getTime() >= 60 * 60 * 1000) return calon;
+  const [t2, b2, h2] = tambahHari(tanggal, 1).split("-").map(Number);
+  const besok = dariLokal(t2, b2, h2, mulai, 0, zona);
+  return besok.getTime() - sekarang.getTime() >= 60 * 60 * 1000 ? besok : slotKunjungan(sekarang, showroom)[0] ?? besok;
+}
+
+/** Tombol pada konfirmasi jadwal: pembeli bisa mengubah atau membatalkan sendiri. */
+export function tombolJadwalAktif(apptId: number): Tombol[] {
+  return [
+    { teks: "Ubah jadwal", data: `uj:${apptId}` },
+    { teks: "Batalkan jadwal", data: `bj:${apptId}` },
+    TOMBOL_MOBIL_LAIN,
+  ];
+}
+
 export function tombolSlot(slot: Date[], zona: string = ZONA_BAWAAN): Tombol[] {
   return [
     ...slot.map((s) => ({ teks: labelSlot(s, zona), data: `s:${Math.round(s.getTime() / 60000)}` })),
@@ -170,15 +199,18 @@ export function pesanTawarJadwal(car: Car | undefined, showroom: Showroom): stri
   return `Baik, Bapak/Ibu. Kami dengan senang hati menerima kunjungan Bapak/Ibu${mobil} di ${showroom.nama} (buka pukul ${showroom.jam_buka}).\n\nSilakan pilih waktu kunjungan melalui tombol di bawah, atau ketik langsung waktu yang Bapak/Ibu inginkan (misalnya "besok jam 3 sore").`;
 }
 
-export function pesanKonfirmasi(waktu: Date, car: Car | undefined, showroom: Showroom): string {
+export function pesanKonfirmasi(waktu: Date, car: Car | undefined, showroom: Showroom, jadwalLama?: Date): string {
   return [
-    "Terima kasih, Bapak/Ibu. Jadwal kunjungan sudah kami catat.",
+    jadwalLama
+      ? `Terima kasih, Bapak/Ibu. Jadwal kunjungan sudah kami ubah (sebelumnya ${formatTanggalJam(jadwalLama, showroom.zona_waktu)}).`
+      : "Terima kasih, Bapak/Ibu. Jadwal kunjungan sudah kami catat.",
     "",
     ...(car ? [`Mobil: ${namaMobilPendek(car)}`] : []),
     `Waktu: ${formatTanggalJam(waktu, showroom.zona_waktu)}`,
     `Alamat: ${showroom.alamat}, ${showroom.kota}`,
+    `Telepon: ${showroom.nomor_telepon}`,
     "",
-    "Sampai bertemu di showroom.",
+    "Sampai bertemu di showroom. Bila ada perubahan, tekan Ubah jadwal atau Batalkan jadwal di bawah.",
   ].join("\n");
 }
 

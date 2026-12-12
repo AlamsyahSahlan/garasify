@@ -6,6 +6,7 @@ const palsu = vi.hoisted(() => ({
 }));
 
 vi.mock("@/server/copilot", () => ({ copilotTeks: palsu.teks, copilotJson: palsu.json }));
+vi.mock("@/server/kolase", async (asli) => ({ ...(await asli<typeof import("@/server/kolase")>()), kolaseMobil: vi.fn(async () => "media/daftar/uji.jpg") }));
 
 import { balasPesan, jalankanAksi, kodeLead } from "@/agents/percakapan";
 import { jalankanLia, jalankanSinta } from "@/agents/tugas";
@@ -40,7 +41,7 @@ beforeEach(async () => {
 });
 afterEach(() => { setDb(undefined); db.close(); });
 
-const TOMBOL_MOBIL_LENGKAP = ["Simulasi kredit", "Jadwalkan kunjungan", "Foto/video dalam & mesin", "Alamat showroom", "Lihat mobil lain"];
+const TOMBOL_MOBIL_LENGKAP = ["Simulasi kredit", "Jadwalkan kunjungan", "Foto/video dalam & mesin", "Alamat & telepon showroom", "Lihat mobil lain"];
 
 describe("Alur percakapan Telegram (Copilot mati, mode cadangan)", () => {
   it("pertanyaan lokasi dibalas alamat, tautan Google Maps, dan pin lokasi (tanpa Copilot)", async () => {
@@ -109,7 +110,10 @@ describe("Alur percakapan Telegram (Copilot mati, mode cadangan)", () => {
     expect(lead().status).toBe("dijadwalkan");
     expect(db.prepare("SELECT COUNT(*) AS n FROM appointments WHERE lead_id = ? AND status = 'terjadwal'").get(leadId)).toEqual({ n: 1 });
     expect(terakhir().isi).toMatch(/^Terima kasih, Bapak\/Ibu\. Jadwal kunjungan sudah kami catat\.\n\nMobil: /);
-    expect(tombol(terakhir())).toEqual([{ teks: "Lihat mobil lain", data: "ml" }]);
+    const appt = db.prepare("SELECT id FROM appointments WHERE lead_id = ? AND status = 'terjadwal'").get(leadId) as { id: number };
+    expect(tombol(terakhir())).toEqual([
+      { teks: "Ubah jadwal", data: `uj:${appt.id}` }, { teks: "Batalkan jadwal", data: `bj:${appt.id}` }, { teks: "Lihat mobil lain", data: "ml" },
+    ]);
 
     const laporan = await jalankanLia(sid, {}, db);
     expect(laporan.mode).toBe("cadangan");
@@ -172,11 +176,13 @@ describe("Alur percakapan Telegram (Copilot mati, mode cadangan)", () => {
     expect(JSON.parse(job.payload_json).teks).toMatch(/menawar harga Mitsubishi Xpander/);
   });
 
-  it("pertanyaan di luar data → perlu pemilik dan pemberitahuan pemilik diantre", async () => {
-    simpanPesanMasuk(leadId, "Apakah bisa tukar tambah dengan motor?", db);
+  it("pertanyaan di luar data → perlu pemilik, pesan menenangkan dengan jam operasional, dan pemberitahuan pemilik diantre", async () => {
+    simpanPesanMasuk(leadId, "Apakah mobil ini pernah kena banjir?", db);
     await balasPesan(leadId, db);
     expect(lead().perlu_pemilik).toBe(1);
-    expect(terakhir().isi).toBe("Baik, Bapak/Ibu. Pertanyaan ini akan dijawab langsung oleh pemilik showroom.");
+    expect(terakhir().isi).toMatch(/^Baik, Bapak\/Ibu\. Pertanyaan ini sudah kami teruskan kepada pemilik showroom, dan beliau sudah menerima pemberitahuan\./);
+    expect(terakhir().isi).toContain("jam operasional showroom (08.00–17.00 WITA)");
+    expect(tombol(terakhir()).map((t) => t.teks)).toEqual(expect.arrayContaining(["Lihat mobil lain", "Alamat & telepon showroom"]));
     expect(db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE jenis = 'kirim_pemilik'").get()).toEqual({ n: 1 });
   });
 
@@ -218,6 +224,138 @@ describe("Alur percakapan Telegram (Copilot mati, mode cadangan)", () => {
     const kode = kodeLead(lead());
     expect(kode).toMatch(new RegExp(`^${leadId}\\.[0-9a-z]+$`));
     expect(JSON.parse(job.payload_json).tombol.map((t: Tombol) => t.data)).toEqual([`km:${kode}:${carId}:interior`, `pb:${kode}`]);
+  });
+
+  it("pertanyaan ganda: tawar harga + kredit DP 40 juta dijawab Dimas lalu Fajar langsung menghitung cicilan", async () => {
+    simpanPesanMasuk(leadId, "Avanza 2022 masih ada? Bisa kurang nggak, terus kalau kredit DP 40 juta cicilannya berapa?", db);
+    await balasPesan(leadId, db);
+    const [nego, simulasi] = pesanKeluar();
+    expect(nego.pengirim).toBe("dimas");
+    expect(nego.isi).toMatch(/^Toyota Avanza 2022 masih tersedia dengan harga Rp 228\.000\.000\./);
+    expect(nego.isi).toMatch(/tidak dapat memberikan potongan harga/);
+    expect(simulasi.pengirim).toBe("fajar");
+    expect(simulasi.isi).toContain("Uang muka (18%): Rp 40.000.000");
+    expect(lead().perlu_pemilik).toBe(1);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM credit_simulations WHERE lead_id = ?").get(leadId)).toEqual({ n: 5 });
+    const job = db.prepare("SELECT payload_json FROM jobs WHERE jenis = 'kirim_pemilik'").get() as { payload_json: string };
+    expect(JSON.parse(job.payload_json).teks).toMatch(/menawar harga Toyota Avanza 2022/);
+  });
+
+  it("syarat kredit dijawab syarat umum tanpa tombol uang muka; Tanyakan ke pemilik dan pertanyaan BI checking diteruskan", async () => {
+    simpanPesanMasuk(leadId, "Syarat kredit apa saja?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().pengirim).toBe("fajar");
+    expect(terakhir().isi).toContain("KTP");
+    expect(terakhir().isi).toContain("Kartu Keluarga");
+    expect(tombol(terakhir()).some((t) => t.data.startsWith("dp:"))).toBe(false);
+    expect(tombol(terakhir()).map((t) => t.data)).toEqual([`k:${carId}`, "tp", "ml"]);
+    expect(lead().perlu_pemilik).toBe(0);
+
+    simpanPesanMasuk(leadId, "Tanyakan ke pemilik", db);
+    await jalankanAksi(leadId, "tp", db);
+    expect(lead().perlu_pemilik).toBe(1);
+    const job = db.prepare("SELECT payload_json FROM jobs WHERE jenis = 'kirim_pemilik' ORDER BY id DESC").get() as { payload_json: string };
+    expect(JSON.parse(job.payload_json).teks).toContain("Pertanyaan: Syarat kredit apa saja?");
+
+    db.prepare("UPDATE leads SET perlu_pemilik = 0 WHERE id = ?").run(leadId);
+    simpanPesanMasuk(leadId, "Bisa kredit tanpa BI checking?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toContain("Pertanyaan khusus Bapak/Ibu sudah kami teruskan kepada pemilik showroom");
+    expect(lead().perlu_pemilik).toBe(1);
+  });
+
+  it("\"lihat dalamnya dong\" mengirim foto/video interior, bukan menawarkan jadwal", async () => {
+    const voxy = (db.prepare("SELECT id FROM cars WHERE model = 'Voxy'").get() as { id: number }).id;
+    db.prepare("UPDATE leads SET car_id_diminati = ? WHERE id = ?").run(voxy, leadId);
+    simpanPesanMasuk(leadId, "lihat dalamnya dong", db);
+    await balasPesan(leadId, db);
+    expect(pesanKeluar()[0].pengirim).toBe("dimas");
+    expect(pesanKeluar()[0].lampiran_path).toBe("/demo/videos/voxy-interior.mp4");
+    expect(pesanKeluar().some((m) => m.pengirim === "sinta")).toBe(false);
+  });
+
+  it("tukar tambah: Dimas menanyakan data mobil lama, lalu data balasan pembeli diteruskan ke pemilik", async () => {
+    simpanPesanMasuk(leadId, "Bisa tukar tambah dengan mobil saya?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toMatch(/^Baik, Bapak\/Ibu\. Tukar tambah dapat dibicarakan langsung dengan pemilik showroom/);
+    expect(lead().perlu_pemilik).toBe(1);
+    expect(lead().catatan).toContain("Ingin tukar tambah.");
+
+    simpanPesanMasuk(leadId, "Honda Jazz 2015 matic, mulus, pajak hidup", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toMatch(/^Terima kasih, Bapak\/Ibu\. Data mobil lama Bapak\/Ibu sudah kami teruskan kepada pemilik showroom untuk ditaksir\./);
+    const job = db.prepare("SELECT payload_json FROM jobs WHERE jenis = 'kirim_pemilik' ORDER BY id DESC").get() as { payload_json: string };
+    expect(JSON.parse(job.payload_json).teks).toContain("(data mobil lama untuk tukar tambah) Honda Jazz 2015 matic");
+  });
+
+  it("sapaan dibalas langsung tanpa Copilot dengan tombol cepat daftar mobil dan alamat", async () => {
+    db.prepare("UPDATE leads SET car_id_diminati = NULL WHERE id = ?").run(leadId);
+    simpanPesanMasuk(leadId, "Halo kak", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toMatch(/Terima kasih telah menghubungi Jaya Mobil\. Saya Dimas/);
+    expect(tombol(terakhir())).toEqual([{ teks: "Lihat daftar mobil", data: "ml" }, { teks: "Alamat & telepon showroom", data: "lok" }]);
+    expect(palsu.teks).not.toHaveBeenCalled();
+
+    await jalankanAksi(leadId, "lok", db);
+    expect(terakhir().isi).toContain("Telepon: 0411-000-000");
+  });
+
+  it("jadwal: ubah lewat tombol lalu ketik waktu baru (jadwal lama diganti), lalu batalkan; jam di luar buka ditawari jam terdekat", async () => {
+    simpanPesanMasuk(leadId, "Bisa datang besok jam 9 malam?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toContain("Jam terdekat yang tersedia adalah");
+    expect(tombol(terakhir())[0].teks).toMatch(/16\.00$/);
+
+    simpanPesanMasuk(leadId, "Saya mau datang besok jam 3 sore", db);
+    await balasPesan(leadId, db);
+    const pertama = db.prepare("SELECT id FROM appointments WHERE lead_id = ? AND status = 'terjadwal'").get(leadId) as { id: number };
+
+    await jalankanAksi(leadId, `uj:${pertama.id}`, db);
+    expect(terakhir().isi).toMatch(/^Baik, Bapak\/Ibu\. Jadwal saat ini: /);
+    expect(tombol(terakhir()).some((t) => t.data.startsWith("s:"))).toBe(true);
+
+    simpanPesanMasuk(leadId, "lusa jam 10", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toMatch(/^Terima kasih, Bapak\/Ibu\. Jadwal kunjungan sudah kami ubah \(sebelumnya /);
+    const aktif = db.prepare("SELECT id FROM appointments WHERE lead_id = ? AND status = 'terjadwal'").all(leadId) as { id: number }[];
+    expect(aktif).toHaveLength(1);
+    expect(aktif[0].id).not.toBe(pertama.id);
+    expect(db.prepare("SELECT status FROM appointments WHERE id = ?").get(pertama.id)).toEqual({ status: "batal" });
+
+    await jalankanAksi(leadId, `bj:${aktif[0].id}`, db);
+    expect(terakhir().isi).toMatch(/sudah kami batalkan/);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM appointments WHERE lead_id = ? AND status = 'terjadwal'").get(leadId)).toEqual({ n: 0 });
+    expect(lead().status).toBe("tertarik");
+    const job = db.prepare("SELECT payload_json FROM jobs WHERE jenis = 'kirim_pemilik' ORDER BY id DESC").get() as { payload_json: string };
+    expect(JSON.parse(job.payload_json).teks).toMatch(/^Jadwal kunjungan dibatalkan pembeli: Budi/);
+  });
+
+  it("dua unit model sama: tanpa pembeda pembeli diminta memilih unit; dengan tahun atau transmisi langsung ke unitnya", async () => {
+    db.prepare(`INSERT INTO cars(showroom_id, merek, model, tahun, transmisi, bahan_bakar, warna, jarak_tempuh_km, harga, status, dibuat_pada)
+      VALUES (?, 'Toyota', 'Avanza', 2020, 'manual', 'Bensin', 'Putih', 52000, 165000000, 'tersedia', ?)`).run(sid, sekarangIso());
+    simpanPesanMasuk(leadId, "Avanza masih ada?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toContain("Kami memiliki 2 unit Toyota Avanza");
+    expect(tombol(terakhir()).filter((t) => t.data.startsWith("m:")).map((t) => t.teks).sort()).toEqual([
+      "Toyota Avanza 2020 · Rp 165.000.000", "Toyota Avanza 2022 · Rp 228.000.000",
+    ]);
+
+    // Menawar + kredit sambil menyebut model dengan 2 unit: tetap jujur soal potongan, sebutkan unitnya, dan minta pilih.
+    simpanPesanMasuk(leadId, "Avanza masih ada? Bisa kurang nggak, terus kalau kredit DP 40 juta cicilannya berapa?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toMatch(/^Kami memiliki 2 unit Toyota Avanza:/);
+    expect(terakhir().isi).toContain("tidak dapat memberikan potongan harga");
+    expect(terakhir().isi).toContain("simulasi kredit dengan uang muka yang Bapak/Ibu inginkan dapat langsung kami hitung");
+    expect(tombol(terakhir()).filter((t) => t.data.startsWith("m:"))).toHaveLength(2);
+    expect(lead().perlu_pemilik).toBe(1);
+
+    simpanPesanMasuk(leadId, "Avanza 2020 masih ada?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toContain("Toyota Avanza 2020 masih tersedia dengan harga Rp 165.000.000");
+
+    simpanPesanMasuk(leadId, "Kalau Avanza yang matic harganya?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toContain("Toyota Avanza 2022 masih tersedia dengan harga Rp 228.000.000");
   });
 });
 
