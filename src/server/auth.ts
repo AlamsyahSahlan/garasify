@@ -38,7 +38,7 @@ export type DataDaftar = {
 };
 
 /**
- * Satu website OtoPilot untuk satu showroom: pendaftaran pertama membuat akun pemilik dan profil showroom.
+ * Satu website untuk satu showroom: pendaftaran pertama membuat akun pemilik dan profil showroom.
  * Setelah ada akun, pendaftaran ditutup dan pemilik cukup masuk.
  */
 export function daftarAkun(d: DataDaftar, db: Db = getDb()): { ok: true; token: string } | { ok: false; pesan: string } {

@@ -1,3 +1,4 @@
+import { NAMA_APLIKASI } from "../src/lib/merek";
 import { muatEnv, pastikanEnvLocal } from "../src/server/env";
 
 const dibuat = pastikanEnvLocal();
@@ -11,7 +12,7 @@ async function utama() {
   const terdaftar = adaAkun(db);
   db.close();
   console.log("");
-  console.log("  OtoPilot siap. Buka http://localhost:3000");
+  console.log(`  ${NAMA_APLIKASI} siap. Buka http://localhost:3000`);
   console.log(terdaftar
     ? "  Masuk dengan email dan kata sandi akun pemilik."
     : "  Belum ada akun: tekan Daftar untuk mendaftarkan akun pemilik dan showroom.");
@@ -19,6 +20,6 @@ async function utama() {
 }
 
 utama().catch((error) => {
-  console.error("Gagal menyiapkan OtoPilot:", error);
+  console.error(`Gagal menyiapkan ${NAMA_APLIKASI}:`, error);
   process.exit(1);
 });

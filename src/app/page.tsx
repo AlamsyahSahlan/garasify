@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { connection } from "next/server";
 import { ArrowRight, BarChart3, Calculator, CalendarCheck, CarFront, Check, Clapperboard, MessagesSquare, Sparkles, UserPlus } from "lucide-react";
 import { Logo } from "@/components/logo";
-import { NAMA_APLIKASI } from "@/lib/merek";
+import { NAMA_APLIKASI, SLOGAN_AWAL, SLOGAN_SOROT } from "@/lib/merek";
 import { adaAkun } from "@/server/auth";
 import { getDb } from "@/server/db";
 
@@ -59,10 +59,10 @@ export default async function Beranda() {
         <section className="relative mx-auto grid max-w-6xl gap-12 px-4 pb-16 pt-6 lg:grid-cols-[1fr_1.25fr] lg:items-center lg:pb-24 lg:pt-12">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-[#C9D3FF]">
-              <Sparkles size={14} aria-hidden="true" className="text-[#FFD166]" />5 agen AI · bekerja 24 jam
+              <Sparkles size={14} aria-hidden="true" className="text-[#FFD166]" />5 agen AI untuk showroom mobil bekas
             </p>
             <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">
-              Showroom mobil bekas Anda, <span className="bg-[linear-gradient(90deg,#8FA5FF,#C9B3FF)] bg-clip-text text-transparent">berjalan otomatis.</span>
+              {SLOGAN_AWAL} <span className="bg-[linear-gradient(90deg,#8FA5FF,#C9B3FF)] bg-clip-text text-transparent">{SLOGAN_SOROT}</span>
             </h1>
             <p className="mt-5 max-w-xl text-base text-slate-300 sm:text-lg">
               {NAMA_APLIKASI} membuat video iklan dari foto dan klip HP, membalas chat pembeli 24 jam, menghitung cicilan, dan mengatur jadwal kunjungan ke showroom Anda.

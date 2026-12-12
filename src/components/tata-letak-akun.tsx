@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { Logo } from "@/components/logo";
-import { NAMA_APLIKASI } from "@/lib/merek";
+import { NAMA_APLIKASI, SLOGAN_AWAL, SLOGAN_SOROT } from "@/lib/merek";
 
 const KEUNGGULAN = [
   "Video iklan otomatis dari foto dan klip HP",
@@ -19,7 +19,7 @@ export function TataLetakAkun({ children, lebar = "max-w-sm" }: { children: Reac
         <Link href="/" className="relative"><Logo gelap ukuran={32} /></Link>
         <div className="relative mt-auto">
           <h2 className="text-3xl font-extrabold leading-tight tracking-tight">
-            Showroom mobil bekas Anda, <span className="bg-[linear-gradient(90deg,#8FA5FF,#C9B3FF)] bg-clip-text text-transparent">berjalan otomatis.</span>
+            {SLOGAN_AWAL} <span className="bg-[linear-gradient(90deg,#8FA5FF,#C9B3FF)] bg-clip-text text-transparent">{SLOGAN_SOROT}</span>
           </h2>
           <ul className="mt-6 space-y-3 text-sm text-slate-300">
             {KEUNGGULAN.map((k) => (

@@ -7,7 +7,7 @@
   </defs>
   <rect width="32" height="32" rx="9" fill="url(#g)"/>
   <path d="M9.99 24.5 A8.5 8.5 0 1 1 22.01 24.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M16 18.5 L20.6 13.9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M16 18.5 L22.2 20.1" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
   <circle cx="16" cy="18.5" r="2.1" fill="#fff"/>
   <path d="M24 4.9 L25 7.5 L27.6 8.5 L25 9.5 L24 12.1 L23 9.5 L20.4 8.5 L23 7.5 Z" fill="#FFD166"/>
 </svg>

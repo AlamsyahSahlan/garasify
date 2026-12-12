@@ -308,7 +308,7 @@ async function bersihkanData(db: Db) {
   await rm(join(MEDIA_DIR, "kerja"), { recursive: true, force: true });
 }
 
-/** demo:reset — mengisi ulang data contoh (showroom Jaya Mobil, akun demo@otopilot.id) tanpa menghapus token bot dan akun lain. */
+/** demo:reset — mengisi ulang data contoh (showroom Jaya Mobil, akun contoh di src/lib/merek.ts) tanpa menghapus token bot dan akun lain. */
 export async function resetDemo(db: Db, opsi: { log?: (s: string) => void } = {}) {
   await bersihkanData(db);
   await isiDataContoh(db, opsi);
