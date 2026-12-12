@@ -1,5 +1,4 @@
 import { formatRupiah, LABEL_TRANSMISI, namaMobil, namaMobilPendek } from "@/lib/format";
-import { TOMBOL_MOBIL_LAIN } from "@/lib/agen";
 import type { Car, LabelKlip, Lead, Showroom, Tombol } from "@/lib/types";
 import { formatBulanTahun, salamWaktu } from "@/lib/waktu";
 import { bersihkanTeksAgen, batasiKalimat, lolosGayaFormal } from "@/agents/gaya";
@@ -80,6 +79,9 @@ export function detailMobil(car: Car): string {
   if (car.status === "terjual") baris.push("Status: sudah terjual");
   return baris.join("\n");
 }
+
+/** Selalu tersedia di balasan untuk pembeli, agar pembeli bisa kembali ke daftar mobil kapan saja. */
+export const TOMBOL_MOBIL_LAIN: Tombol = { teks: "Lihat mobil lain", data: "ml" };
 
 export function tombolMobil(car: Car): Tombol[] {
   return [{ teks: "Simulasi kredit", data: `k:${car.id}` }, { teks: "Jadwalkan kunjungan", data: `j:${car.id}` }, TOMBOL_MOBIL_LAIN];

@@ -1,11 +1,10 @@
 import { namaMobilPendek } from "@/lib/format";
-import { TOMBOL_MOBIL_LAIN } from "@/lib/agen";
 import type { Car, CarMedia, LabelKlip, Lead, Tombol } from "@/lib/types";
 import { LABEL_KLIP_TAMPIL } from "@/lib/types";
 import { formatTanggalJam } from "@/lib/waktu";
 import {
   type Bagian, detailMobil, INSTRUKSI_DIMAS, inputCopilotDimas, type JenisMedia, kenaliNiat, NAMA_BAGIAN, periksaJawabanCopilot, PESAN_PERLU_PEMILIK,
-  putuskanCadangan, tombolMobil,
+  putuskanCadangan, TOMBOL_MOBIL_LAIN, tombolMobil,
 } from "@/agents/dimas";
 import { bacaUangMuka, buatSimulasi, pesanTanyaUangMuka } from "@/agents/fajar";
 import { pesanKonfirmasi, pesanTawarJadwal, slotKunjungan, slotValid, tombolSlot } from "@/agents/sinta";
@@ -54,15 +53,12 @@ export function mobilTerbaru(db: Db, n = 3): Car[] {
   return daftarMobil(db).filter((m) => m.status === "tersedia").slice(0, n);
 }
 
-/**
- * Pesan daftar mobil: satu gambar berisi foto setiap mobil, dengan nama yang sama seperti tulisan tombolnya.
- * `lainnya`: tambahkan tombol "Lihat mobil lain" bila masih ada mobil yang belum tampil.
- */
-export async function pesanDaftarMobil(isi: string, n: number, db: Db, lainnya = false): Promise<PesanKeluar> {
+/** Pesan daftar mobil: satu gambar berisi foto setiap mobil, dengan nama yang sama seperti tulisan tombolnya. */
+export async function pesanDaftarMobil(isi: string, n: number, db: Db): Promise<PesanKeluar> {
   const tersedia = mobilTerbaru(db, Infinity);
   const mobil = tersedia.slice(0, n);
   const tombol = tombolPilihMobil(mobil, n);
-  if (lainnya && tersedia.length > n) tombol.push(TOMBOL_MOBIL_LAIN);
+  if (tersedia.length > n) tombol.push(TOMBOL_MOBIL_LAIN);
   return { pengirim: "dimas", isi, lampiran: await kolaseMobil(mobil, db), tombol };
 }
 
@@ -235,7 +231,7 @@ export async function balasPesan(leadId: number, db: Db = getDb()) {
 
   switch (keputusan.jenis) {
     case "tolak_nego":
-      simpanPesanKeluar(leadKini, { pengirim: "dimas", isi: keputusan.pesan, tombol: car ? tombolMobil(car) : [TOMBOL_MOBIL_LAIN] }, db);
+      simpanPesanKeluar(leadKini, { pengirim: "dimas", isi: keputusan.pesan, tombol: car ? [{ teks: "Jadwalkan kunjungan", data: `j:${car.id}` }, TOMBOL_MOBIL_LAIN] : [TOMBOL_MOBIL_LAIN] }, db);
       catatAktivitas({ agen: "dimas", aksi: "tolak_nego", ringkasan: `Menjelaskan kepada ${lead.nama} bahwa harga dibicarakan langsung dengan pemilik`, ref_id: lead.id }, db);
       return;
     case "ke_fajar": {
@@ -259,7 +255,7 @@ export async function balasPesan(leadId: number, db: Db = getDb()) {
       await kirimBagian(leadKini, car!, keputusan.bagian, keputusan.media, db);
       return;
     case "pilih_mobil":
-      simpanPesanKeluar(leadKini, await pesanDaftarMobil(`${keputusan.pesan}\n\nNama dan harga di gambar sama dengan tulisan di tombol.`, 3, db, true), db);
+      simpanPesanKeluar(leadKini, await pesanDaftarMobil(`${keputusan.pesan}\n\nNama dan harga di gambar sama dengan tulisan di tombol.`, 3, db), db);
       catatAktivitas({ agen: "dimas", aksi: "balas_chat", ringkasan: `Meminta ${lead.nama} memilih mobil`, mode: null, ref_id: lead.id }, db);
       return;
     default: {
@@ -318,7 +314,8 @@ export async function jalankanAksi(leadId: number, data: string, db: Db = getDb(
   if (!lead || !POLA_AKSI.test(data)) return;
   const showroom = ambilShowroom(db);
   if (data === "ml") {
-    simpanPesanKeluar(lead, await pesanDaftarMobil("Baik, Bapak/Ibu. Berikut mobil yang tersedia di showroom kami. Silakan pilih salah satu melalui tombol di bawah untuk melihat rinciannya.", 8, db), db);
+    const daftar = await pesanDaftarMobil("Baik, Bapak/Ibu. Berikut mobil yang tersedia di showroom kami. Silakan pilih salah satu melalui tombol di bawah untuk melihat rinciannya.", 8, db);
+    simpanPesanKeluar(lead, { ...daftar, tombol: daftar.tombol?.filter((t) => t.data !== "ml") }, db); // daftar ini sudah menu utamanya
     catatAktivitas({ agen: "dimas", aksi: "daftar_mobil", ringkasan: `Mengirim daftar mobil tersedia kepada ${lead.nama}`, ref_id: lead.id }, db);
     return;
   }

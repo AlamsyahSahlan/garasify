@@ -5,7 +5,7 @@ import { namaMobilPendek } from "@/lib/format";
 import type { Car, Lead, Tombol } from "@/lib/types";
 import { salamWaktu } from "@/lib/waktu";
 import { bacaPemilik, bacaStart, kodePemilikBaru, type MasukanTelegram } from "@/lib/telegram-aturan";
-import { type Bagian, detailMobil, NAMA_BAGIAN, tombolMobil } from "@/agents/dimas";
+import { type Bagian, detailMobil, NAMA_BAGIAN, TOMBOL_MOBIL_LAIN, tombolMobil } from "@/agents/dimas";
 import { sapaNama } from "@/agents/gaya";
 import { cekBatasPesan, cocokkanTombol, leadDariKode, PESAN_BATAS, pesanDaftarMobil, POLA_AKSI, teksTombol, tombolBalas, teruskanKePemilik } from "@/agents/percakapan";
 import { getSetting, sekarangIso, setSetting, type Db } from "@/server/db";
@@ -187,7 +187,7 @@ export async function prosesMasukan(m: MasukanTelegram, db: Db, kirim: KirimLang
     perbaruiLead(lead.id, { nomor_telepon: m.telepon }, db);
     simpanPesanMasuk(lead.id, `Membagikan nomor telepon: ${m.telepon}`, db);
     teruskanKePemilik(lead, `Membagikan nomor telepon: ${m.telepon}`, db);
-    simpanPesanKeluar(lead, { pengirim: "dimas", isi: "Terima kasih, Bapak/Ibu. Nomor telepon Bapak/Ibu telah kami simpan." }, db);
+    simpanPesanKeluar(lead, { pengirim: "dimas", isi: "Terima kasih, Bapak/Ibu. Nomor telepon Bapak/Ibu telah kami simpan.", tombol: [TOMBOL_MOBIL_LAIN] }, db);
     return;
   }
 
@@ -214,7 +214,7 @@ export async function prosesMasukan(m: MasukanTelegram, db: Db, kirim: KirimLang
     } else {
       const pesan = await pesanDaftarMobil(
         `${pembuka}\n\nSilakan pilih mobil melalui tombol di bawah untuk melihat harga, video, dan simulasi kredit. Nama dan harga di gambar sama dengan tulisan di tombol. Bapak/Ibu juga dapat langsung mengetik pertanyaan.`,
-        3, db, true,
+        3, db,
       );
       simpanPesanKeluar(lead, { ...pesan, tombol: [...(pesan.tombol ?? []), { teks: "Bagikan nomor telepon", data: "__kontak" }] }, db);
       teruskanKePemilik(lead, "Memulai chat dengan bot.", db);

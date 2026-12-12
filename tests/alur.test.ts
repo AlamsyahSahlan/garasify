@@ -80,13 +80,13 @@ describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
     expect(pengingat.pengirim).toBe("sinta");
     expect(pengingat.lampiran_path).toBe("media/iklan/9/1-tegak.mp4");
     const slot = tombol(pengingat);
-    expect(slot.slice(2).map((t) => t.teks)).toEqual(["Pilih waktu lain", "Lihat mobil lain"]);
+    expect(slot.map((t) => t.teks).slice(2)).toEqual(["Pilih waktu lain", "Lihat mobil lain"]);
 
     await jalankanAksi(leadId, slot[0].data, db);
     expect(lead().status).toBe("dijadwalkan");
     expect(db.prepare("SELECT COUNT(*) AS n FROM appointments WHERE lead_id = ? AND status = 'terjadwal'").get(leadId)).toEqual({ n: 1 });
     expect(terakhir().isi).toMatch(/^Terima kasih, Bapak\/Ibu\. Jadwal kunjungan sudah kami catat\.\n\nMobil: /);
-    expect(tombol(terakhir()).map((t) => t.teks)).toEqual(["Lihat mobil lain"]);
+    expect(tombol(terakhir())).toEqual([{ teks: "Lihat mobil lain", data: "ml" }]);
 
     const laporan = await jalankanLia({}, db);
     expect(laporan.mode).toBe("cadangan");
@@ -99,6 +99,7 @@ describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
     simpanPesanMasuk(leadId, "Bisa nego harganya?", db);
     await balasPesan(leadId, db);
     expect(terakhir().isi).toMatch(/tidak dapat memberikan potongan harga/);
+    expect(tombol(terakhir()).map((t) => t.teks)).toEqual(["Jadwalkan kunjungan", "Lihat mobil lain"]);
     expect(palsu.teks).not.toHaveBeenCalled();
   });
 

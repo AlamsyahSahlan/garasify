@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { formatRupiah, namaMobilPendek, persen } from "@/lib/format";
-import { TOMBOL_MOBIL_LAIN } from "@/lib/agen";
 import type { Car, Lead, Showroom, Tombol } from "@/lib/types";
 import { copilotTeks } from "@/server/copilot";
 import { getDb, sekarangIso, type Db } from "@/server/db";
 import { catatAktivitas, simpanPesanKeluar, type PesanKeluar } from "@/server/repo";
 import { bersihkanTeksAgen, lolosGayaFormal } from "@/agents/gaya";
+import { TOMBOL_MOBIL_LAIN } from "@/agents/dimas";
 
 export const INSTRUKSI_FAJAR = `Anda adalah Fajar, petugas simulasi kredit di showroom mobil bekas.
 Tulis SATU kalimat pembuka formal, sopan, dan singkat dalam Bahasa Indonesia baku untuk mengantar rincian simulasi kredit (jangan menyebut kata "tabel").

@@ -1,6 +1,6 @@
 import { formatRupiah, namaMobilPendek } from "@/lib/format";
-import { TOMBOL_MOBIL_LAIN } from "@/lib/agen";
 import { sapaNama } from "@/agents/gaya";
+import { TOMBOL_MOBIL_LAIN } from "@/agents/dimas";
 import type { Appointment, Car, Lead, Showroom, Tombol } from "@/lib/types";
 import { bagianWita, dariWita, formatJam, formatTanggal, formatTanggalJam, salamWaktu, tambahHari, tanggalWita } from "@/lib/waktu";
 

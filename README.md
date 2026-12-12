@@ -93,9 +93,9 @@ Pembeli bisa meminta bagian tertentu, misalnya *"kirim video dalamnya dan foto d
 - Bila belum ada, Dimas menjawab jujur bahwa berkas belum tersedia, lalu pemilik menerima pesan dengan tombol **Kirim foto/video**. Tekan tombol itu, lalu kirim foto atau video dari HP ke bot (boleh beberapa, maksimal 20 MB per berkas; ketik `selesai` jika sudah). Setiap berkas langsung diteruskan ke pembeli dan disimpan ke data mobil, sehingga pembeli berikutnya langsung mendapatkannya.
 - Setelah menekan **Balas pembeli ini**, pemilik juga bisa mengirim foto atau video (diteruskan ke pembeli, tidak disimpan ke data mobil).
 
-### 5. Kembali ke daftar mobil
+### 5. Kembali ke menu awal
 
-Setiap pilihan untuk pembeli (detail mobil, uang muka, jadwal, konfirmasi jadwal) selalu memuat tombol **Lihat mobil lain**. Selain itu, tombol **Menu** di samping kolom ketik Telegram berisi `/start` untuk kembali ke menu awal kapan saja.
+Setiap balasan bot untuk pembeli memuat tombol **Lihat mobil lain**, termasuk setelah simulasi kredit dan konfirmasi jadwal. Bot juga memasang tombol **Menu** di samping kolom ketik Telegram berisi `/start` (menu awal: sapaan dan daftar mobil).
 
 Catatan: bot hanya bisa mengirim pesan lebih dulu kepada orang yang pernah menekan `/start`. Karena itu Sinta hanya menindaklanjuti calon pembeli dari Telegram dan katalog.
 
