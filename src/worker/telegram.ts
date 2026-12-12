@@ -26,16 +26,24 @@ export async function denganRetry<T>(fn: () => Promise<T>, tunggu: (ms: number) 
   }
 }
 
+/**
+ * Pembeli: tombol keyboard di bawah layar. Saat ditekan, teksnya terkirim sebagai pesan pembeli,
+ * jadi pilihannya terlihat di percakapan. Pemilik ("Balas pembeli ini"): tombol inline di pesan.
+ */
 function keyboard(tombol: Tombol[] | null) {
   if (!tombol?.length) return undefined;
-  const inline = tombol.filter((t) => !t.data.startsWith("__"));
-  if (inline.length) {
+  if (tombol.some((t) => t.data.startsWith("pb:"))) {
     const kb = new InlineKeyboard();
-    inline.forEach((t, i) => { kb.text(t.teks.slice(0, 60), t.data); if (i < inline.length - 1) kb.row(); });
+    tombol.forEach((t, i) => { kb.text(t.teks.slice(0, 60), t.data); if (i < tombol.length - 1) kb.row(); });
     return kb;
   }
-  if (tombol.some((t) => t.data === "__kontak")) return new Keyboard().requestContact("Bagikan nomor telepon").oneTime().resized();
-  return undefined;
+  const kb = new Keyboard();
+  tombol.forEach((t, i) => {
+    if (t.data === "__kontak") kb.requestContact(t.teks);
+    else kb.text(t.teks);
+    if (i < tombol.length - 1) kb.row();
+  });
+  return kb.resized();
 }
 
 export class PengelolaTelegram {

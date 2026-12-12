@@ -64,15 +64,26 @@ function kalimatPajak(car: Car): string {
   return car.pajak_berlaku_sampai ? `pajak berlaku hingga ${formatBulanTahun(car.pajak_berlaku_sampai)}` : "informasi pajak akan dikonfirmasi oleh pemilik";
 }
 
+/** Rincian mobil per baris agar mudah dibaca di Telegram dan katalog. */
 export function detailMobil(car: Car): string {
-  return `${namaMobil(car)}, warna ${car.warna}, transmisi ${LABEL_TRANSMISI[car.transmisi] ?? car.transmisi}, bahan bakar ${car.bahan_bakar}. ` +
-    `${kalimatKm(car)} dan ${kalimatPajak(car)}. Harga ${formatRupiah(car.harga)}.`;
+  const baris = [
+    namaMobil(car),
+    `Harga: ${formatRupiah(car.harga)}`,
+    `Warna: ${car.warna}`,
+    `Transmisi: ${LABEL_TRANSMISI[car.transmisi] ?? car.transmisi}`,
+    `Bahan bakar: ${car.bahan_bakar}`,
+    `Jarak tempuh: ${car.jarak_tempuh_km.toLocaleString("id-ID")} km`,
+    `Pajak: ${car.pajak_berlaku_sampai ? `berlaku hingga ${formatBulanTahun(car.pajak_berlaku_sampai)}` : "akan dikonfirmasi oleh pemilik"}`,
+  ];
+  if (car.status === "dipesan") baris.push("Status: sedang dipesan pembeli lain");
+  if (car.status === "terjual") baris.push("Status: sudah terjual");
+  return baris.join("\n");
 }
 
 export function tombolMobil(car: Car, adaVideo: boolean): Tombol[] {
   const tombol: Tombol[] = [];
   if (adaVideo) tombol.push({ teks: "Lihat video", data: `v:${car.id}` });
-  tombol.push({ teks: "Simulasi kredit", data: `k:${car.id}` }, { teks: "Jadwalkan kunjungan", data: `j:${car.id}` });
+  tombol.push({ teks: "Simulasi kredit", data: `k:${car.id}` }, { teks: "Jadwalkan kunjungan", data: `j:${car.id}` }, { teks: "Lihat mobil lain", data: "ml" });
   return tombol;
 }
 

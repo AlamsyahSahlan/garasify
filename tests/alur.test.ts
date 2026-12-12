@@ -49,7 +49,7 @@ describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
     expect(lolosGayaFormal(jawab.isi)).toBe(true);
     expect(jawab.lampiran_path).toBe("media/iklan/9/1-tegak.mp4");
     expect(jawab.status_kirim).toBe("terkirim");
-    expect(tombol(jawab).map((t) => t.teks)).toEqual(["Simulasi kredit", "Jadwalkan kunjungan"]);
+    expect(tombol(jawab).map((t) => t.teks)).toEqual(["Simulasi kredit", "Jadwalkan kunjungan", "Lihat mobil lain"]);
     expect(lead().status).toBe("tertarik");
     const aktivitas = db.prepare("SELECT * FROM agent_activity WHERE agen = 'dimas' ORDER BY id DESC LIMIT 1").get() as AgentActivity;
     expect(aktivitas.mode).toBe("cadangan");

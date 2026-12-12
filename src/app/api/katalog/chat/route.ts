@@ -5,7 +5,7 @@ import { z } from "zod";
 import { LABEL_PENGIRIM } from "@/lib/agen";
 import { urlMedia } from "@/lib/media";
 import type { Lead, Message, Tombol } from "@/lib/types";
-import { BATAS_PESAN, JENDELA_BATAS_MS, labelAksi, POLA_AKSI } from "@/agents/percakapan";
+import { BATAS_PESAN, JENDELA_BATAS_MS, POLA_AKSI, teksTombol } from "@/agents/percakapan";
 import { getDb, sekarangIso } from "@/server/db";
 import { ambilLead, ambilMobil, antrekanJob, catatAktivitas, pesanLead, perbaruiLead, simpanPesanMasuk } from "@/server/repo";
 
@@ -109,7 +109,7 @@ export async function POST(request: Request) {
       antrekanJob("balas_pesan", { lead_id: lead.id });
     }
   } else {
-    simpanPesanMasuk(lead.id, labelAksi(body.data));
+    simpanPesanMasuk(lead.id, teksTombol(lead.id, body.data));
     antrekanJob("aksi", { lead_id: lead.id, data: body.data });
   }
   return NextResponse.json({ ok: true });

@@ -4,7 +4,7 @@ import { salamWaktu } from "@/lib/waktu";
 import { bacaPemilik, bacaStart, kodePemilikBaru, type MasukanTelegram } from "@/lib/telegram-aturan";
 import { detailMobil, tombolMobil } from "@/agents/dimas";
 import { sapaNama } from "@/agents/gaya";
-import { cekBatasPesan, labelAksi, mobilTerbaru, PESAN_BATAS, POLA_AKSI, tombolPilihMobil } from "@/agents/percakapan";
+import { cekBatasPesan, cocokkanTombol, mobilTerbaru, PESAN_BATAS, POLA_AKSI, teksTombol, tombolPilihMobil } from "@/agents/percakapan";
 import { getSetting, sekarangIso, setSetting, type Db } from "@/server/db";
 import { ambilLead, ambilMobil, ambilShowroom, antrekanJob, asetTerbaru, catatAktivitas, perbaruiLead, simpanPesanKeluar, simpanPesanMasuk } from "@/server/repo";
 
@@ -21,6 +21,15 @@ export function cariAtauBuatLead(chatId: string, nama: string, username: string 
   const lead = ambilLead(Number(hasil.lastInsertRowid), db)!;
   catatAktivitas({ agen: "dimas", aksi: "lead_baru", ringkasan: `Calon pembeli baru dari Telegram: ${nama}`, ref_id: lead.id }, db);
   return lead;
+}
+
+/** Mencatat pilihan tombol sebagai pesan pembeli (tampil di sisi kanan chat), lalu mengantre aksinya. */
+function jalankanTombol(lead: Lead, data: string, teks: string, db: Db, messageId?: string) {
+  simpanPesanMasuk(lead.id, teks, db, messageId);
+  const batas = cekBatasPesan(lead.id, db);
+  if (batas === "peringatkan") simpanPesanKeluar(lead, { pengirim: "dimas", isi: PESAN_BATAS }, db);
+  if (batas !== "lanjut") return;
+  antrekanJob("aksi", { lead_id: lead.id, data }, db);
 }
 
 /** Menangani satu masukan Telegram yang sudah disaring. Balasan ke pembeli lewat antrean pesan; balasan ke pemilik langsung. */
@@ -80,28 +89,37 @@ export async function prosesMasukan(m: MasukanTelegram, db: Db, kirim: KirimLang
 
   if (m.jenis === "tombol") {
     if (!POLA_AKSI.test(m.data)) return;
-    simpanPesanMasuk(lead.id, labelAksi(m.data), db);
-    const batas = cekBatasPesan(lead.id, db);
-    if (batas === "peringatkan") simpanPesanKeluar(lead, { pengirim: "dimas", isi: PESAN_BATAS }, db);
-    if (batas !== "lanjut") return;
-    antrekanJob("aksi", { lead_id: lead.id, data: m.data }, db);
+    jalankanTombol(lead, m.data, teksTombol(lead.id, m.data, db), db);
     return;
   }
 
   const start = bacaStart(m.teks);
   if (start.start) {
     simpanPesanMasuk(lead.id, m.teks, db, String(m.messageId));
-    const sapa = `${salamWaktu()}, ${sapaNama(lead.nama)}. Selamat datang di ${showroom.nama}, ${showroom.alamat}, ${showroom.kota}. Saya Dimas, siap membantu informasi mobil kami.`;
+    const pembuka = `${salamWaktu()}, ${sapaNama(lead.nama)}.\n\nTerima kasih telah menghubungi ${showroom.nama}, ${showroom.alamat}, ${showroom.kota}. Saya Dimas, petugas layanan pembeli.`;
     const car = start.carId ? ambilMobil(start.carId, db) : undefined;
-    simpanPesanKeluar(lead, { pengirim: "dimas", isi: sapa, tombol: [{ teks: "Bagikan nomor telepon", data: "__kontak" }] }, db);
     if (car) {
       perbaruiLead(lead.id, { car_id_diminati: car.id, status: lead.status === "baru" ? "tertarik" : lead.status }, db);
       const video = asetTerbaru(car.id, "video_tegak", db, true);
-      simpanPesanKeluar(lead, { pengirim: "dimas", isi: `Berikut informasi ${namaMobilPendek(car)}: ${detailMobil(car)}`, lampiran: video?.path_atau_isi ?? null, tombol: tombolMobil(car, false) }, db);
+      simpanPesanKeluar(lead, {
+        pengirim: "dimas", lampiran: video?.path_atau_isi ?? null, tombol: tombolMobil(car, false),
+        isi: `${pembuka}\n\nBerikut informasi mobil yang Bapak/Ibu pilih.\n\n${detailMobil(car)}\n\nSilakan pilih langkah berikutnya melalui tombol di bawah.`,
+      }, db);
       catatAktivitas({ agen: "dimas", aksi: "deep_link", ringkasan: `${lead.nama} membuka tautan ${namaMobilPendek(car)} dari Telegram`, ref_id: lead.id }, db);
     } else {
-      simpanPesanKeluar(lead, { pengirim: "dimas", isi: "Berikut tiga mobil terbaru kami. Silakan pilih untuk melihat detailnya.", tombol: tombolPilihMobil(mobilTerbaru(db)) }, db);
+      simpanPesanKeluar(lead, {
+        pengirim: "dimas",
+        isi: `${pembuka}\n\nSilakan pilih mobil melalui tombol di bawah untuk melihat harga, video, dan simulasi kredit. Bapak/Ibu juga dapat langsung mengetik pertanyaan.`,
+        tombol: [...tombolPilihMobil(mobilTerbaru(db)), { teks: "Bagikan nomor telepon", data: "__kontak" }],
+      }, db);
     }
+    return;
+  }
+
+  // Tombol keyboard Telegram mengirim teks tombol sebagai pesan pembeli; jalankan aksinya.
+  const dataTombol = cocokkanTombol(lead.id, m.teks, db);
+  if (dataTombol) {
+    jalankanTombol(lead, dataTombol, m.teks, db, String(m.messageId));
     return;
   }
 

@@ -42,12 +42,38 @@ function tandaiTertarik(lead: Lead, carId: number | null, db: Db) {
   if (Object.keys(data).length) perbaruiLead(lead.id, data, db);
 }
 
-export function tombolPilihMobil(mobil: Car[]): Tombol[] {
-  return mobil.slice(0, 3).map((m) => ({ teks: `${namaMobilPendek(m)} · ${formatRupiah(m.harga)}`, data: `m:${m.id}` }));
+export function tombolPilihMobil(mobil: Car[], n = 3): Tombol[] {
+  return mobil.slice(0, n).map((m) => ({ teks: `${namaMobilPendek(m)} · ${formatRupiah(m.harga)}`, data: `m:${m.id}` }));
 }
 
 export function mobilTerbaru(db: Db, n = 3): Car[] {
   return daftarMobil(db).filter((m) => m.status === "tersedia").slice(0, n);
+}
+
+function tombolTerakhir(leadId: number, db: Db): Tombol[][] {
+  const rows = db.prepare("SELECT tombol_json FROM messages WHERE lead_id = ? AND arah = 'keluar' AND tombol_json IS NOT NULL ORDER BY id DESC LIMIT 10")
+    .all(leadId) as { tombol_json: string }[];
+  return rows.map((r) => JSON.parse(r.tombol_json) as Tombol[]);
+}
+
+/** Teks tombol yang ditekan pembeli, supaya pilihannya tercatat jelas di percakapan (misalnya nama mobil). */
+export function teksTombol(leadId: number, data: string, db: Db = getDb()): string {
+  for (const daftar of tombolTerakhir(leadId, db)) {
+    const cocok = daftar.find((t) => t.data === data);
+    if (cocok) return cocok.teks;
+  }
+  return labelAksi(data);
+}
+
+/** Tombol keyboard Telegram mengirim teksnya sebagai pesan biasa; cocokkan dengan tombol terbaru untuk lead ini. */
+export function cocokkanTombol(leadId: number, teks: string, db: Db = getDb()): string | null {
+  const normal = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+  const dicari = normal(teks);
+  for (const daftar of tombolTerakhir(leadId, db).slice(0, 5)) {
+    const cocok = daftar.find((t) => POLA_AKSI.test(t.data) && normal(t.teks) === dicari);
+    if (cocok) return cocok.data;
+  }
+  return null;
 }
 
 /** Memberi tahu pemilik lewat Telegram (bila tertaut) bahwa pembeli butuh jawaban langsung. */
@@ -61,7 +87,7 @@ export function beriTahuPemilik(lead: Lead, pertanyaan: string, db: Db) {
 async function kirimVideo(lead: Lead, car: Car, db: Db, pengantar?: string) {
   const video = videoDisetujui(car.id, db);
   if (!video) {
-    simpanPesanKeluar(lead, { pengirim: "dimas", isi: `Mohon maaf, Bapak/Ibu, video ${namaMobilPendek(car)} sedang disiapkan. ${detailMobil(car)}`, tombol: tombolMobil(car, false) }, db);
+    simpanPesanKeluar(lead, { pengirim: "dimas", isi: `Mohon maaf, Bapak/Ibu, video ${namaMobilPendek(car)} sedang disiapkan. Berikut rincian mobilnya.\n\n${detailMobil(car)}`, tombol: tombolMobil(car, false) }, db);
     return false;
   }
   simpanPesanKeluar(lead, {
@@ -171,16 +197,26 @@ export function labelAksi(data: string, tombol: Tombol[] = []): string {
   if (data.startsWith("m:")) return "Memilih mobil";
   if (data.startsWith("s:")) return `Memilih jadwal ${formatTanggalJam(Number(data.slice(2)) * 60000)}`;
   if (data === "sl") return "Pilih waktu lain";
+  if (data === "ml") return "Lihat mobil lain";
   return data;
 }
 
-export const POLA_AKSI = /^(v|k|j|m):\d{1,9}$|^dp:\d{1,9}:(20|30)$|^s:\d{6,10}$|^sl$/;
+export const POLA_AKSI = /^(v|k|j|m):\d{1,9}$|^dp:\d{1,9}:(20|30)$|^s:\d{6,10}$|^sl$|^ml$/;
 
-/** Menjalankan aksi tombol inline (Telegram) atau tombol di widget katalog. */
+export function pesanDetailMobil(car: Car): string {
+  return `Baik, Bapak/Ibu. Berikut informasi mobil pilihan Bapak/Ibu.\n\n${detailMobil(car)}\n\nSilakan pilih langkah berikutnya melalui tombol di bawah.`;
+}
+
+/** Menjalankan aksi tombol Telegram atau tombol di widget katalog. */
 export async function jalankanAksi(leadId: number, data: string, db: Db = getDb()) {
   const lead = ambilLead(leadId, db);
   if (!lead || !POLA_AKSI.test(data)) return;
   const showroom = ambilShowroom(db);
+  if (data === "ml") {
+    simpanPesanKeluar(lead, { pengirim: "dimas", isi: "Baik, Bapak/Ibu. Berikut mobil yang tersedia di showroom kami. Silakan pilih salah satu untuk melihat rinciannya.", tombol: tombolPilihMobil(mobilTerbaru(db, 8), 8) }, db);
+    catatAktivitas({ agen: "dimas", aksi: "daftar_mobil", ringkasan: `Mengirim daftar mobil tersedia kepada ${lead.nama}`, ref_id: lead.id }, db);
+    return;
+  }
   const [jenis, a, b] = data.split(":");
   if (jenis === "v" || jenis === "k" || jenis === "j" || jenis === "m" || jenis === "dp") {
     const car = ambilMobil(Number(a), db);
@@ -191,7 +227,7 @@ export async function jalankanAksi(leadId: number, data: string, db: Db = getDb(
     if (jenis === "m") {
       const video = videoDisetujui(car.id, db);
       const lampiran = video && !sudahDikirim(lead.id, video.path_atau_isi, db) ? video.path_atau_isi : null;
-      simpanPesanKeluar(kini, { pengirim: "dimas", isi: `Baik, Bapak/Ibu. ${detailMobil(car)}`, lampiran, tombol: tombolMobil(car, !!video && !lampiran) }, db);
+      simpanPesanKeluar(kini, { pengirim: "dimas", isi: pesanDetailMobil(car), lampiran, tombol: tombolMobil(car, !!video && !lampiran) }, db);
       catatAktivitas({ agen: "dimas", aksi: "detail_mobil", ringkasan: `Mengirim detail ${namaMobilPendek(car)} kepada ${lead.nama}`, ref_id: lead.id }, db);
     }
     if (jenis === "k") {

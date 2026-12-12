@@ -77,18 +77,42 @@ describe("Telegram: pemrosesan pesan (bot dipalsukan)", () => {
     expect(lead.sumber).toBe("telegram");
     expect(lead.status).toBe("tertarik");
     const keluar = db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'keluar' ORDER BY id").all(lead.id) as Message[];
-    expect(keluar).toHaveLength(2);
-    expect(keluar.every((k) => k.status_kirim === "antre")).toBe(true);
-    expect(keluar[0].isi).toMatch(/Selamat (pagi|siang|sore|malam), Bapak\/Ibu Budi Santoso/);
-    expect(keluar[1].isi).toContain("Toyota Avanza");
-    expect(keluar[1].lampiran_path).toBe("media/iklan/x.mp4");
-    expect(JSON.parse(keluar[1].tombol_json!).map((t: { teks: string }) => t.teks)).toEqual(["Simulasi kredit", "Jadwalkan kunjungan"]);
+    expect(keluar).toHaveLength(1);
+    expect(keluar[0].status_kirim).toBe("antre");
+    expect(keluar[0].isi).toMatch(/^Selamat (pagi|siang|sore|malam), Bapak\/Ibu Budi Santoso\./);
+    expect(keluar[0].isi).toContain("\nHarga: Rp 228.000.000\n");
+    expect(keluar[0].lampiran_path).toBe("media/iklan/x.mp4");
+    expect(JSON.parse(keluar[0].tombol_json!).map((t: { teks: string }) => t.teks)).toEqual(["Simulasi kredit", "Jadwalkan kunjungan", "Lihat mobil lain"]);
   });
 
-  it("/start tanpa mobil menampilkan 3 mobil terbaru sebagai tombol", async () => {
+  it("/start tanpa mobil: satu pesan sapaan dengan 3 mobil terbaru dan tombol nomor telepon", async () => {
     await prosesMasukan(saringUpdate(pesan("/start"))!, db, kirim);
-    const keluar = db.prepare("SELECT * FROM messages WHERE arah = 'keluar' ORDER BY id DESC LIMIT 1").get() as Message;
-    expect(JSON.parse(keluar.tombol_json!)).toHaveLength(3);
+    const lead = db.prepare("SELECT * FROM leads WHERE telegram_chat_id = '777'").get() as Lead;
+    const keluar = db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'keluar'").all(lead.id) as Message[];
+    expect(keluar).toHaveLength(1);
+    const tombol = JSON.parse(keluar[0].tombol_json!) as { data: string }[];
+    expect(tombol.map((t) => t.data.slice(0, 2))).toEqual(["m:", "m:", "m:", "__"]);
+  });
+
+  it("menekan tombol keyboard mencatat teksnya sebagai pesan pembeli lalu menjalankan aksinya", async () => {
+    await prosesMasukan(saringUpdate(pesan("/start"))!, db, kirim);
+    const lead = db.prepare("SELECT * FROM leads WHERE telegram_chat_id = '777'").get() as Lead;
+    const [pilihan] = JSON.parse((db.prepare("SELECT tombol_json FROM messages WHERE lead_id = ? AND arah = 'keluar' ORDER BY id DESC LIMIT 1").get(lead.id) as Message).tombol_json!) as { teks: string; data: string }[];
+    await prosesMasukan(saringUpdate(pesan(pilihan.teks))!, db, kirim);
+    const masuk = db.prepare("SELECT isi FROM messages WHERE lead_id = ? AND arah = 'masuk' ORDER BY id DESC LIMIT 1").get(lead.id) as Message;
+    expect(masuk.isi).toBe(pilihan.teks);
+    const job = db.prepare("SELECT jenis, payload_json FROM jobs ORDER BY id DESC LIMIT 1").get() as { jenis: string; payload_json: string };
+    expect(job.jenis).toBe("aksi");
+    expect(JSON.parse(job.payload_json)).toEqual({ lead_id: lead.id, data: pilihan.data });
+  });
+
+  it("tombol inline lama mencatat teks tombolnya, bukan label umum", async () => {
+    await prosesMasukan(saringUpdate(pesan("/start"))!, db, kirim);
+    const lead = db.prepare("SELECT * FROM leads WHERE telegram_chat_id = '777'").get() as Lead;
+    const [pilihan] = JSON.parse((db.prepare("SELECT tombol_json FROM messages WHERE lead_id = ? AND arah = 'keluar' ORDER BY id DESC LIMIT 1").get(lead.id) as Message).tombol_json!) as { teks: string; data: string }[];
+    await prosesMasukan(saringUpdate({ callback_query: { id: "q", from: orang, message: { chat: { id: 777, type: "private" } }, data: pilihan.data } })!, db, kirim);
+    const masuk = db.prepare("SELECT isi FROM messages WHERE lead_id = ? AND arah = 'masuk' ORDER BY id DESC LIMIT 1").get(lead.id) as Message;
+    expect(masuk.isi).toBe(pilihan.teks);
   });
 
   it("/pemilik <kode> menautkan akun pemilik dan kode lama tidak berlaku lagi", async () => {
