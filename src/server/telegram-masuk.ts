@@ -5,10 +5,10 @@ import { namaMobilPendek } from "@/lib/format";
 import type { Car, Lead, Showroom, Tombol } from "@/lib/types";
 import { salamWaktu } from "@/lib/waktu";
 import { NAMA_APLIKASI } from "@/lib/merek";
-import { bacaPemilik, bacaStart, kodePemilikBaru, type MasukanTelegram } from "@/lib/telegram-aturan";
+import { bacaPemilik, bacaStart, kodePemilikBaru, type MasukanTelegram, type TipeMediaTelegram } from "@/lib/telegram-aturan";
 import { type Bagian, detailMobil, NAMA_BAGIAN, TOMBOL_MOBIL_LAIN, tombolMobil } from "@/agents/dimas";
 import { sapaNama } from "@/agents/gaya";
-import { cekBatasPesan, cocokkanTombol, leadDariKode, PESAN_BATAS, pesanDaftarMobil, POLA_AKSI, teksTombol, tombolBalas, teruskanKePemilik } from "@/agents/percakapan";
+import { cekBatasPesan, cocokkanTombol, leadDariKode, mobilTerbaru, PESAN_BATAS, pesanDaftarMobil, pesanStokKosong, POLA_AKSI, teksTombol, tombolBalas, teruskanKePemilik } from "@/agents/percakapan";
 import { getSetelan, sekarangIso, setSetelan, type Db } from "@/server/db";
 import { gambarMobil } from "@/server/kolase";
 import { pathDisk, pathRelatifMedia } from "@/server/media";
@@ -62,7 +62,7 @@ function bacaStatusMedia(sid: number, db: Db): StatusKirimMedia | null {
 }
 
 /** Mengunduh foto/video pemilik, menyimpannya ke data mobil (bila bagiannya diketahui), lalu meneruskannya ke pembeli. */
-async function teruskanMediaPemilik(m: Extract<MasukanTelegram, { jenis: "media" }>, lead: Lead, car: Car | undefined, bagian: Bagian | null,
+async function teruskanMediaPemilik(m: Extract<MasukanTelegram, { jenis: "media" }> & { tipe: "foto" | "video" }, lead: Lead, car: Car | undefined, bagian: Bagian | null,
   db: Db, unduh: UnduhBerkas): Promise<string> {
   const rel = car ? pathRelatifMedia("unggahan", String(car.id), `tg-${Date.now()}-${randomBytes(3).toString("hex")}.${m.ekstensi}`)
     : pathRelatifMedia("unggahan", "pemilik", String(lead.showroom_id), `tg-${Date.now()}-${randomBytes(3).toString("hex")}.${m.ekstensi}`);
@@ -80,6 +80,62 @@ async function teruskanMediaPemilik(m: Extract<MasukanTelegram, { jenis: "media"
   perbaruiLead(lead.id, { perlu_pemilik: 0 }, db);
   catatAktivitas(lead.showroom_id, { agen: "dimas", aksi: "media_pemilik", ringkasan: `Pemilik mengirim ${ket} kepada ${lead.nama}${simpan ? " (disimpan ke data mobil)" : ""}`, ref_id: lead.id }, db);
   return ket;
+}
+
+const LABEL_MEDIA_PEMBELI: Record<TipeMediaTelegram, string> = {
+  foto: "foto",
+  video: "video",
+  suara: "pesan suara",
+  dokumen: "dokumen",
+  stiker: "stiker",
+};
+
+/** Menyimpan kiriman media/stiker pembeli (mengunduh foto/video/suara <= 20 MB), membalas ramah, menandai perlu pemilik, dan memberi tahu pemilik. */
+async function tanganiMediaPembeli(sid: number, lead: Lead, m: Extract<MasukanTelegram, { jenis: "media" }>, db: Db, unduh?: UnduhBerkas) {
+  const batas = cekBatasPesan(lead.id, db);
+  if (batas === "abaikan") return;
+  if (batas === "peringatkan") {
+    simpanPesanKeluar(lead, { pengirim: "dimas", isi: PESAN_BATAS }, db);
+    return;
+  }
+  const label = LABEL_MEDIA_PEMBELI[m.tipe];
+  let lampiran: string | null = null;
+  const bolehUnduh = unduh && (m.tipe === "foto" || m.tipe === "video" || m.tipe === "suara") && (m.ukuran == null || m.ukuran <= BATAS_UNDUH);
+  if (bolehUnduh) {
+    const rel = pathRelatifMedia("unggahan", "pembeli", String(sid), `tg-${lead.id}-${Date.now()}-${randomBytes(3).toString("hex")}.${m.ekstensi}`);
+    const disk = pathDisk(rel);
+    try {
+      await mkdir(dirname(disk), { recursive: true });
+      await unduh(m.fileId, disk);
+      lampiran = rel;
+    } catch {
+      lampiran = null;
+    }
+  }
+  const detail = m.tipe === "suara" && m.durasi ? ` (${m.durasi} detik)`
+    : m.tipe === "dokumen" && m.namaBerkas ? `: ${m.namaBerkas}`
+    : "";
+  const catatanUkuran = (m.tipe === "foto" || m.tipe === "video") && m.ukuran != null && m.ukuran > BATAS_UNDUH ? " (ukuran melebihi 20 MB)" : "";
+  const isiMasuk = `[Mengirim ${label}${detail}${catatanUkuran}]${m.caption ? ` ${m.caption}` : ""}`;
+  simpanPesanMasuk(lead.id, isiMasuk, db, String(m.messageId), lampiran);
+  perbaruiLead(lead.id, { perlu_pemilik: 1 }, db);
+
+  const car = lead.car_id_diminati ? ambilMobil(lead.car_id_diminati, db) : undefined;
+  const labelKapital = label[0].toUpperCase() + label.slice(1);
+  if (lead.agen_aktif !== "pemilik") {
+    simpanPesanKeluar(lead, {
+      pengirim: "dimas",
+      isi: `Terima kasih, Bapak/Ibu. ${labelKapital} dari Bapak/Ibu sudah kami terima dan akan segera diperiksa oleh pemilik showroom kami. Jika ada pertanyaan mengenai mobil, Bapak/Ibu juga dapat menuliskannya di sini.`,
+      tombol: car ? tombolMobil(car) : [TOMBOL_MOBIL_LAIN],
+    }, db);
+  }
+  const lampiranPemilik = lampiran && (m.tipe === "foto" || m.tipe === "video") ? lampiran : undefined;
+  antrekanJob(sid, "kirim_pemilik", {
+    teks: `Pembeli mengirim ${label} (perlu diperiksa pemilik).\nNama: ${lead.nama}\nKiriman: ${isiMasuk.slice(0, 500)}`,
+    ...(lampiranPemilik ? { lampiran: lampiranPemilik } : {}),
+    tombol: [tombolBalas(lead)],
+  }, db);
+  catatAktivitas(sid, { agen: "dimas", aksi: "media_pembeli", ringkasan: `${lead.nama} mengirim ${label}; diteruskan ke pemilik`, ref_id: lead.id }, db);
 }
 
 /**
@@ -147,6 +203,10 @@ export async function prosesMasukan(sid: number, m: MasukanTelegram, db: Db, kir
     }
     const status = bacaStatusMedia(sid, db);
     if (m.jenis === "media") {
+      if (m.tipe !== "foto" && m.tipe !== "video") {
+        await kirim(m.chatId, "Untuk sementara hanya foto atau video yang dapat diteruskan ke pembeli. Kirim foto atau video dari galeri Anda.");
+        return;
+      }
       const leadId = status ? status.lead : Number(getSetting("telegram_owner_balas_lead") ?? 0);
       const lead = ambilLead(leadId, db)?.showroom_id === sid ? ambilLead(leadId, db) : undefined;
       if (!lead) {
@@ -163,7 +223,7 @@ export async function prosesMasukan(sid: number, m: MasukanTelegram, db: Db, kir
       }
       const car = mobilIni(status ? status.car : lead.car_id_diminati ?? 0);
       try {
-        const ket = await teruskanMediaPemilik(m, lead, car, status?.bagian ?? null, db, opsi.unduh);
+        const ket = await teruskanMediaPemilik({ ...m, tipe: m.tipe }, lead, car, status?.bagian ?? null, db, opsi.unduh);
         await kirim(m.chatId, `${ket.replace(/^./, (c) => c.toUpperCase())} telah diteruskan kepada ${lead.nama}${status ? " dan disimpan ke data mobil" : ""}.`);
       } catch {
         await kirim(m.chatId, "Foto atau video gagal diunduh. Silakan kirim ulang.");
@@ -192,10 +252,12 @@ export async function prosesMasukan(sid: number, m: MasukanTelegram, db: Db, kir
     return;
   }
 
-  // Foto/video dari pembeli belum diproses.
-  if (m.jenis === "media") return;
-
   const lead = cariAtauBuatLead(sid, m.chatId, m.nama, m.username, db);
+
+  if (m.jenis === "media") {
+    await tanganiMediaPembeli(sid, lead, m, db, opsi.unduh);
+    return;
+  }
 
   if (m.jenis === "kontak") {
     perbaruiLead(lead.id, { nomor_telepon: m.telepon }, db);
@@ -225,6 +287,9 @@ export async function prosesMasukan(sid: number, m: MasukanTelegram, db: Db, kir
       }, db);
       teruskanKePemilik(lead, `Memulai chat dari tautan ${namaMobilPendek(car)}.`, db);
       catatAktivitas(sid, { agen: "dimas", aksi: "deep_link", ringkasan: `${lead.nama} membuka tautan ${namaMobilPendek(car)} dari Telegram`, ref_id: lead.id }, db);
+    } else if (!mobilTerbaru(sid, db, 1).length) {
+      simpanPesanKeluar(lead, pesanStokKosong(pembuka), db);
+      teruskanKePemilik(lead, "Memulai chat dengan bot (stok sedang kosong).", db);
     } else {
       const pesan = await pesanDaftarMobil(sid,
         `${pembuka}\n\nSilakan pilih mobil melalui tombol di bawah untuk melihat harga, video, dan simulasi kredit. Nama dan harga di gambar sama dengan tulisan di tombol. Bapak/Ibu juga dapat langsung mengetik pertanyaan.`,

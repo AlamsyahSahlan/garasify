@@ -100,7 +100,7 @@ export default async function HalamanLangganan() {
                   <p className="mt-1 text-2xl font-extrabold tracking-tight"><span className="whitespace-nowrap">{p.harga ? formatRupiah(p.harga) : "Rp 0"}</span>{p.harga ? <span className="whitespace-nowrap text-sm font-semibold text-samar"> / bulan</span> : null}</p>
                   <ul className="mt-4 flex-1 space-y-2 text-sm">
                     {[
-                      p.maksMobil === null ? "Jumlah mobil tanpa batas" : `Maksimal ${p.maksMobil} mobil ${p.kode === "gratis" ? "di katalog" : "aktif"}`,
+                      p.maksMobil === null ? "Jumlah mobil tanpa batas" : `Maksimal ${p.maksMobil} mobil aktif`,
                       p.videoPer === "total" ? `Maksimal ${p.maksVideo} video iklan (total)` : `Maksimal ${p.maksVideo} video iklan per bulan`,
                       p.maksKaryawan === 0 ? "1 akun pemilik" : `1 akun pemilik + ${p.maksKaryawan} akun karyawan`,
                       "5 agen AI lengkap",

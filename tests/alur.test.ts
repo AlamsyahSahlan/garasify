@@ -34,13 +34,15 @@ beforeEach(async () => {
   sid = await isiDataContoh(db, { tanpaVideo: true });
   carId = (db.prepare("SELECT id FROM cars WHERE model = 'Xpander Cross'").get() as { id: number }).id;
   db.prepare("INSERT INTO ad_assets(car_id, jenis, path_atau_isi, status, dibuat_pada) VALUES (?, 'video_tegak', 'media/iklan/9/1-tegak.mp4', 'disetujui', ?)").run(carId, sekarangIso());
-  leadId = Number(db.prepare("INSERT INTO leads(showroom_id, nama, car_id_diminati, sumber, status, dibuat_pada) VALUES (?, 'Budi', ?, 'katalog', 'baru', ?)").run(sid, carId, sekarangIso()).lastInsertRowid);
+  leadId = Number(db.prepare("INSERT INTO leads(showroom_id, nama, telegram_chat_id, car_id_diminati, sumber, status, dibuat_pada) VALUES (?, 'Budi', '999', ?, 'telegram', 'baru', ?)").run(sid, carId, sekarangIso()).lastInsertRowid);
   palsu.teks.mockReset().mockRejectedValue(new Error("Copilot mati"));
   palsu.json.mockReset().mockRejectedValue(new Error("Copilot mati"));
 });
 afterEach(() => { setDb(undefined); db.close(); });
 
-describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
+const TOMBOL_MOBIL_LENGKAP = ["Simulasi kredit", "Jadwalkan kunjungan", "Foto/video dalam & mesin", "Alamat showroom", "Lihat mobil lain"];
+
+describe("Alur percakapan Telegram (Copilot mati, mode cadangan)", () => {
   it("pertanyaan lokasi dibalas alamat, tautan Google Maps, dan pin lokasi (tanpa Copilot)", async () => {
     palsu.teks.mockReset().mockResolvedValue("Showroom kami ada di dekat pusat kota.");
     simpanPesanMasuk(leadId, "Lokasi", db);
@@ -52,16 +54,16 @@ describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
     expect(jawab.lampiran_path).toBe("lokasi:-5.1352,119.4883");
     expect(palsu.teks).not.toHaveBeenCalled();
   });
-  it("setelah video terkirim, balasan berikutnya tidak menawarkan tombol Lihat video", async () => {
+  it("setelah video terkirim, balasan berikutnya menampilkan 5 tombol cepat tanpa Lihat video", async () => {
     simpanPesanMasuk(leadId, "Apakah mobil ini masih tersedia?", db);
     await balasPesan(leadId, db);
     simpanPesanMasuk(leadId, "Berapa kilometernya?", db);
     await balasPesan(leadId, db);
     expect(terakhir().lampiran_path).toBeNull();
-    expect(tombol(terakhir()).map((t) => t.teks)).toEqual(["Simulasi kredit", "Jadwalkan kunjungan", "Lihat mobil lain"]);
+    expect(tombol(terakhir()).map((t) => t.teks)).toEqual(TOMBOL_MOBIL_LENGKAP);
   });
 
-  it("Dimas → Fajar → Sinta → jadwal → Lia", async () => {
+  it("Dimas → Fajar (DP 15%–30% & angka bebas) → Sinta → jadwal → Lia", async () => {
     simpanPesanMasuk(leadId, "Apakah mobil ini masih tersedia?", db);
     await balasPesan(leadId, db);
     const jawab = terakhir();
@@ -69,22 +71,30 @@ describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
     expect(jawab.isi).toMatch(/Mitsubishi Xpander Cross 2022 masih tersedia dengan harga Rp 268\.000\.000/);
     expect(lolosGayaFormal(jawab.isi)).toBe(true);
     expect(jawab.lampiran_path).toBe("media/iklan/9/1-tegak.mp4");
-    expect(jawab.status_kirim).toBe("terkirim");
-    expect(tombol(jawab).map((t) => t.teks)).toEqual(["Simulasi kredit", "Jadwalkan kunjungan", "Lihat mobil lain"]);
+    expect(jawab.status_kirim).toBe("antre");
+    expect(tombol(jawab).map((t) => t.teks)).toEqual(TOMBOL_MOBIL_LENGKAP);
     expect(lead().status).toBe("tertarik");
     const aktivitas = db.prepare("SELECT * FROM agent_activity WHERE agen = 'dimas' ORDER BY id DESC LIMIT 1").get() as AgentActivity;
     expect(aktivitas.mode).toBe("cadangan");
 
     await jalankanAksi(leadId, `k:${carId}`, db);
     expect(terakhir().pengirim).toBe("fajar");
-    expect(tombol(terakhir()).map((t) => t.data)).toEqual([`dp:${carId}:20`, `dp:${carId}:30`, "ml"]);
+    expect(tombol(terakhir()).map((t) => t.data)).toEqual([`dp:${carId}:15`, `dp:${carId}:20`, `dp:${carId}:25`, `dp:${carId}:30`, "ml"]);
 
-    await jalankanAksi(leadId, `dp:${carId}:20`, db);
+    await jalankanAksi(leadId, `dp:${carId}:15`, db);
     const simulasi = terakhir();
     expect(simulasi.isi).not.toContain("```");
+    expect(simulasi.isi).toContain("Uang muka (15%):");
     expect(simulasi.isi).toContain("\n• 5 tahun (60 kali): Rp ");
     expect(simulasi.isi.endsWith(DISCLAIMER_FAJAR)).toBe(true);
     expect(db.prepare("SELECT COUNT(*) AS n FROM credit_simulations WHERE lead_id = ?").get(leadId)).toEqual({ n: 5 });
+
+    // Membalas angka bebas setelah Fajar aktif juga langsung dihitung.
+    await jalankanAksi(leadId, `k:${carId}`, db);
+    simpanPesanMasuk(leadId, "50 juta", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().pengirim).toBe("fajar");
+    expect(terakhir().isi).toContain("Rp 50.000.000");
 
     const hasilSinta = jalankanSinta(sid, { paksa: true }, db);
     expect(hasilSinta.pengingat).toBeGreaterThanOrEqual(1);
@@ -92,7 +102,8 @@ describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
     expect(pengingat.pengirim).toBe("sinta");
     expect(pengingat.lampiran_path).toBe("media/iklan/9/1-tegak.mp4");
     const slot = tombol(pengingat);
-    expect(slot.map((t) => t.teks).slice(2)).toEqual(["Pilih waktu lain", "Lihat mobil lain"]);
+    expect(slot.length).toBeGreaterThanOrEqual(5); // 3-4 slot + Pilih waktu lain + Lihat mobil lain
+    expect(slot.map((t) => t.teks).slice(-2)).toEqual(["Pilih waktu lain", "Lihat mobil lain"]);
 
     await jalankanAksi(leadId, slot[0].data, db);
     expect(lead().status).toBe("dijadwalkan");
@@ -105,6 +116,48 @@ describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
     expect(laporan.data.chat_masuk).toBeGreaterThanOrEqual(1);
     expect(laporan.data.lead_serius).toBeGreaterThanOrEqual(1);
     expect(db.prepare("SELECT COUNT(*) AS n FROM daily_reports WHERE id = ?").get(laporan.laporanId)).toEqual({ n: 1 });
+  });
+
+  it("tombol cepat Foto/video dalam & mesin dan Alamat showroom bekerja langsung", async () => {
+    const voxy = (db.prepare("SELECT id FROM cars WHERE model = 'Voxy'").get() as { id: number }).id;
+    await jalankanAksi(leadId, `bg:${voxy}`, db);
+    expect(pesanKeluar().map((m) => m.lampiran_path)).toEqual(["/demo/videos/voxy-interior.mp4", "/demo/videos/voxy-dasbor.mp4", "/demo/videos/voxy-lampu.mp4"]);
+
+    await jalankanAksi(leadId, "lok", db);
+    expect(terakhir().isi).toContain("Jalan Perintis Kemerdekaan, Makassar");
+    expect(terakhir().lampiran_path).toBe("lokasi:-5.1352,119.4883");
+  });
+
+  it("jadwal fleksibel: pembeli mengetik waktu sendiri langsung dikonfirmasi jika dalam jam buka", async () => {
+    simpanPesanMasuk(leadId, "Saya mau datang besok jam 3 sore", db);
+    await balasPesan(leadId, db);
+    expect(lead().status).toBe("dijadwalkan");
+    expect(terakhir().pengirim).toBe("sinta");
+    expect(terakhir().isi).toContain("Jadwal kunjungan sudah kami catat");
+    expect(terakhir().isi).toContain("15.00");
+    expect(db.prepare("SELECT COUNT(*) AS n FROM appointments WHERE lead_id = ? AND status = 'terjadwal'").get(leadId)).toEqual({ n: 1 });
+
+    // Waktu di luar jam buka ditolak sopan dengan tawaran jadwal lain.
+    simpanPesanMasuk(leadId, "Bisa datang besok jam 9 malam?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().pengirim).toBe("sinta");
+    expect(terakhir().isi).toContain("di luar jam buka");
+    expect(tombol(terakhir()).some((t) => t.data.startsWith("s:"))).toBe(true);
+  });
+
+  it("rekomendasi & perbandingan dari seluruh stok menyertakan tombol mobil yang cocok", async () => {
+    db.prepare("UPDATE leads SET car_id_diminati = NULL WHERE id = ?").run(leadId);
+    simpanPesanMasuk(leadId, "Ada mobil otomatis di bawah 200 juta?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toContain("Honda Brio 2020");
+    expect(tombol(terakhir()).some((t) => t.teks.includes("Honda Brio 2020"))).toBe(true);
+    expect(tombol(terakhir()).at(-1)?.data).toBe("ml");
+
+    simpanPesanMasuk(leadId, "Beda Avanza dan Xpander di sini apa?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toContain("Toyota Avanza 2022");
+    expect(terakhir().isi).toContain("Mitsubishi Xpander Cross 2022");
+    expect(tombol(terakhir()).filter((t) => t.data.startsWith("m:")).length).toBeGreaterThanOrEqual(2);
   });
 
   it("menolak potongan harga tanpa memanggil Copilot, lalu menandai perlu pemilik dan memberi tahu pemilik", async () => {
@@ -183,6 +236,18 @@ describe("Dimas dengan Copilot (dipalsukan)", () => {
     simpanPesanMasuk(leadId, "Harganya berapa?", db);
     await balasPesan(leadId, db);
     expect(terakhir().isi).toContain("Rp 268.000.000");
+  });
+
+  it("Copilot merekomendasikan beberapa mobil dari seluruh stok tanpa 1 mobil terpilih sebelumnya", async () => {
+    db.prepare("UPDATE leads SET car_id_diminati = NULL WHERE id = ?").run(leadId);
+    palsu.teks.mockResolvedValue("Selamat malam, Bapak/Ibu. Untuk mobil keluarga 7 kursi, tersedia Toyota Avanza 2022 seharga Rp 228.000.000 dan Mitsubishi Xpander Cross 2022 seharga Rp 268.000.000.");
+    simpanPesanMasuk(leadId, "Ada mobil keluarga 7 kursi?", db);
+    await balasPesan(leadId, db);
+    expect(terakhir().isi).toContain("Rp 228.000.000");
+    expect(terakhir().isi).toContain("Rp 268.000.000");
+    expect(tombol(terakhir()).filter((t) => t.data.startsWith("m:")).length).toBe(2);
+    const a = db.prepare("SELECT * FROM agent_activity WHERE agen = 'dimas' ORDER BY id DESC LIMIT 1").get() as AgentActivity;
+    expect(a.mode).toBe("copilot");
   });
 
   it("Copilot menjawab PERLU_PEMILIK", async () => {

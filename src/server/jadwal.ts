@@ -64,7 +64,7 @@ export function tambahJadwalManual(sid: number, d: DataJadwalManual, db: Db = ge
   });
   const teksWaktu = formatTanggalJam(waktu!, showroom.zona_waktu);
   catatAktivitas(sid, { agen: "sinta", aksi: "jadwal_manual", ringkasan: `Jadwal kunjungan ${lead.nama} dicatat manual: ${teksWaktu}${car ? `, ${namaMobilPendek(car)}` : ""}`, ref_id: lead.id }, db);
-  return { ok: true, pesan: `Kunjungan ${lead.nama} dicatat: ${teksWaktu}. Sinta akan mengirim pengingat H-1 bila pembeli terhubung lewat Telegram atau katalog.`, id };
+  return { ok: true, pesan: `Kunjungan ${lead.nama} dicatat: ${teksWaktu}. Sinta akan mengirim pengingat H-1 bila pembeli terhubung lewat Telegram.`, id };
 }
 
 /** Mengubah jam kunjungan yang masih terjadwal. Pengingat H-1 diulang dan pembeli diberi tahu bila terhubung. */
@@ -81,7 +81,7 @@ export function ubahJadwal(sid: number, id: number, tanggal: string, jam: string
   const lead = ambilLead(janji.lead_id, db)!;
   const lama = formatTanggalJam(janji.waktu_kunjungan, showroom.zona_waktu);
   const baru = formatTanggalJam(waktu!, showroom.zona_waktu);
-  const terhubung = !!lead.telegram_chat_id || lead.sumber === "katalog";
+  const terhubung = !!lead.telegram_chat_id || lead.sumber === "telegram";
   if (terhubung) {
     simpanPesanKeluar(lead, {
       pengirim: "sinta",

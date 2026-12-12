@@ -109,7 +109,7 @@ async function prosesJob(job: Job, db: Db, armada: ArmadaTelegram) {
 async function jalurPekerjaan(db: Db, jalurMedia: boolean, armada: ArmadaTelegram, berhenti: () => boolean) {
   while (!berhenti()) {
     const job = ambilJobBerikut(db, jalurMedia);
-    if (!job) { await tidur(700); continue; }
+    if (!job) { await tidur(jalurMedia ? 700 : 250); continue; }
     try {
       await prosesJob(job, db, armada);
       selesai(db, job);
@@ -124,7 +124,7 @@ async function kotakKeluar(db: Db, armada: ArmadaTelegram, berhenti: () => boole
   while (!berhenti()) {
     const pesan = db.prepare(`SELECT m.*, l.telegram_chat_id AS chat_id, l.showroom_id AS sid FROM messages m JOIN leads l ON l.id = m.lead_id
       WHERE m.status_kirim = 'antre' ORDER BY m.id LIMIT 1`).get() as (Message & { chat_id: string | null; sid: number }) | undefined;
-    if (!pesan) { await tidur(800); continue; }
+    if (!pesan) { await tidur(250); continue; }
     const token = getSetelan(pesan.sid, "telegram_bot_token", db);
     if (!pesan.chat_id || !token) {
       db.prepare("UPDATE messages SET status_kirim = 'demo' WHERE id = ?").run(pesan.id);

@@ -27,7 +27,7 @@ export default async function HalamanMobilBaru() {
         <>
           {!video.ok && (
             <p role="alert" className="mb-4 rounded-k border border-emas-garis bg-emas-muda px-3 py-2 text-sm text-[#7A4B0F]">
-              {video.pesan} Mobil tetap bisa disimpan ke katalog, tetapi Rara tidak membuat video iklannya.
+              {video.pesan} Mobil tetap bisa disimpan, tetapi Rara tidak membuat video iklannya.
             </p>
           )}
           <FormMobilBaru />

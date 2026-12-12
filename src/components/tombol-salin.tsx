@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 
-export function TombolSalin({ teks, label = "Salin teks" }: { teks: string; label?: string }) {
+export function TombolSalin({ teks, label = "Salin teks", className = "tombol", ukuranIkon = 15 }: {
+  teks: string; label?: string; className?: string; ukuranIkon?: number;
+}) {
   const [sudah, setSudah] = useState(false);
   return (
-    <button type="button" className="tombol" onClick={async () => {
+    <button type="button" className={className} onClick={async () => {
       try {
         await navigator.clipboard.writeText(teks);
       } catch {
@@ -20,7 +22,7 @@ export function TombolSalin({ teks, label = "Salin teks" }: { teks: string; labe
       setSudah(true);
       setTimeout(() => setSudah(false), 1800);
     }}>
-      {sudah ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+      {sudah ? <Check size={ukuranIkon} aria-hidden="true" /> : <Copy size={ukuranIkon} aria-hidden="true" />}
       {sudah ? "Tersalin" : label}
     </button>
   );

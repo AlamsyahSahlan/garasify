@@ -43,12 +43,17 @@ describe("Telegram: penyaring update", () => {
     expect(saringUpdate(pesan("", { text: undefined, contact: { phone_number: "0812", user_id: 999 } }))).toBeNull();
   });
 
-  it("foto, video, dan dokumen gambar/video menjadi masukan media", () => {
+  it("foto, video, pesan suara, dokumen, dan stiker menjadi masukan media", () => {
     const foto = saringUpdate(pesan("", { text: undefined, caption: " Jok depan ", photo: [{ file_id: "kecil", width: 90, height: 90 }, { file_id: "besar", width: 1280, height: 720, file_size: 2000 }] }));
     expect(foto).toMatchObject({ jenis: "media", tipe: "foto", fileId: "besar", ekstensi: "jpg", ukuran: 2000, caption: "Jok depan" });
     expect(saringUpdate(pesan("", { text: undefined, video: { file_id: "v", mime_type: "video/quicktime" } }))).toMatchObject({ tipe: "video", ekstensi: "mov", caption: null });
     expect(saringUpdate(pesan("", { text: undefined, document: { file_id: "d", mime_type: "image/png" } }))).toMatchObject({ tipe: "foto", ekstensi: "png" });
-    expect(saringUpdate(pesan("", { text: undefined, document: { file_id: "d", mime_type: "application/pdf" } }))).toBeNull();
+    expect(saringUpdate(pesan("", { text: undefined, document: { file_id: "d", mime_type: "application/pdf", file_name: "penawaran.pdf" } })))
+      .toMatchObject({ jenis: "media", tipe: "dokumen", ekstensi: "pdf", namaBerkas: "penawaran.pdf" });
+    expect(saringUpdate(pesan("", { text: undefined, voice: { file_id: "vn", mime_type: "audio/ogg", duration: 12 } })))
+      .toMatchObject({ jenis: "media", tipe: "suara", ekstensi: "ogg", durasi: 12 });
+    expect(saringUpdate(pesan("", { text: undefined, sticker: { file_id: "st1" } })))
+      .toMatchObject({ jenis: "media", tipe: "stiker", ekstensi: "webp" });
   });
 
   it("deep link /start mobil_<id> dan /pemilik <kode>", () => {
@@ -100,8 +105,12 @@ describe("Telegram: pemrosesan pesan (bot dipalsukan)", () => {
     expect(keluar[0].status_kirim).toBe("antre");
     expect(keluar[0].isi).toMatch(/^Selamat (pagi|siang|sore|malam), Bapak\/Ibu Budi Santoso\./);
     expect(keluar[0].isi).toContain("\nHarga: Rp 228.000.000\n");
+    expect(keluar[0].isi).toContain("\nKondisi: ");
+    expect(keluar[0].isi).toContain("\nKelengkapan: ");
     expect(keluar[0].lampiran_path).toBe("media/iklan/x.mp4");
-    expect(JSON.parse(keluar[0].tombol_json!).map((t: { teks: string }) => t.teks)).toEqual(["Simulasi kredit", "Jadwalkan kunjungan", "Lihat mobil lain"]);
+    expect(JSON.parse(keluar[0].tombol_json!).map((t: { teks: string }) => t.teks)).toEqual([
+      "Simulasi kredit", "Jadwalkan kunjungan", "Foto/video dalam & mesin", "Alamat showroom", "Lihat mobil lain",
+    ]);
   });
 
   it("/start tanpa mobil: satu pesan sapaan dengan 3 mobil terbaru, Lihat mobil lain, dan tombol nomor telepon", async () => {
@@ -243,9 +252,92 @@ describe("Telegram: pemrosesan pesan (bot dipalsukan)", () => {
     }
   });
 
-  it("foto dari pembeli diabaikan", async () => {
-    await prosesMasukan(sid, saringUpdate(pesan("", { text: undefined, photo: [{ file_id: "p", width: 10, height: 10 }] }))!, db, kirim);
-    expect(db.prepare("SELECT COUNT(*) AS n FROM leads WHERE telegram_chat_id = '777'").get()).toEqual({ n: 0 });
+  it("kiriman foto, pesan suara, dokumen, dan stiker dari pembeli disimpan, dibalas ramah, dan diteruskan ke pemilik", async () => {
+    setSetelan(sid, "telegram_owner_chat_id", "555", db);
+    const unduhan: string[] = [];
+    const unduh = async (_: string, tujuan: string) => { unduhan.push(tujuan); await writeFile(tujuan, "berkas"); };
+    try {
+      // 1. Foto <= 20 MB diunduh & diteruskan dengan lampiran
+      const fotoPembeli = saringUpdate(pesan("", { text: undefined, caption: "Ini mobil lama saya", photo: [{ file_id: "p1", width: 800, height: 600, file_size: 5000 }] }))!;
+      await prosesMasukan(sid, fotoPembeli, db, kirim, { unduh });
+      const lead = db.prepare("SELECT * FROM leads WHERE telegram_chat_id = '777'").get() as Lead;
+      expect(lead.perlu_pemilik).toBe(1);
+      const masukFoto = db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'masuk' ORDER BY id DESC LIMIT 1").get(lead.id) as Message;
+      expect(masukFoto.isi).toBe("[Mengirim foto] Ini mobil lama saya");
+      expect(masukFoto.lampiran_path).toMatch(new RegExp(`^media/unggahan/pembeli/${sid}/tg-${lead.id}-\\d+-[0-9a-f]+\\.jpg$`));
+      const balasFoto = db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'keluar' ORDER BY id DESC LIMIT 1").get(lead.id) as Message;
+      expect(balasFoto.isi).toMatch(/sudah kami terima dan akan segera diperiksa oleh pemilik showroom/);
+      const jobFoto = JSON.parse((db.prepare("SELECT payload_json FROM jobs WHERE jenis = 'kirim_pemilik' ORDER BY id DESC LIMIT 1").get() as { payload_json: string }).payload_json);
+      expect(jobFoto.lampiran).toBe(masukFoto.lampiran_path);
+      expect(jobFoto.tombol).toEqual([{ teks: "Balas pembeli ini", data: `pb:${kodeLead(lead)}` }]);
+
+      // 2. Video > 20 MB tidak diunduh tetapi tetap dicatat & dibalas
+      const videoBesar = saringUpdate(pesan("", { text: undefined, video: { file_id: "vbig", file_size: 25 * 1024 * 1024, mime_type: "video/mp4" } }))!;
+      await prosesMasukan(sid, videoBesar, db, kirim, { unduh });
+      const masukVideo = db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'masuk' ORDER BY id DESC LIMIT 1").get(lead.id) as Message;
+      expect(masukVideo.lampiran_path).toBeNull();
+      expect(masukVideo.isi).toContain("ukuran melebihi 20 MB");
+
+      // 3. Pesan suara, dokumen, dan stiker
+      await prosesMasukan(sid, saringUpdate(pesan("", { text: undefined, voice: { file_id: "vn1", duration: 9, file_size: 1024 } }))!, db, kirim, { unduh });
+      await prosesMasukan(sid, saringUpdate(pesan("", { text: undefined, document: { file_id: "doc1", mime_type: "application/pdf", file_name: "ktp.pdf" } }))!, db, kirim, { unduh });
+      await prosesMasukan(sid, saringUpdate(pesan("", { text: undefined, sticker: { file_id: "stk1" } }))!, db, kirim, { unduh });
+      const semuaMasuk = (db.prepare("SELECT isi FROM messages WHERE lead_id = ? AND arah = 'masuk' ORDER BY id").all(lead.id) as { isi: string }[]).map((r) => r.isi);
+      expect(semuaMasuk).toEqual([
+        "[Mengirim foto] Ini mobil lama saya",
+        "[Mengirim video (ukuran melebihi 20 MB)]",
+        "[Mengirim pesan suara (9 detik)]",
+        "[Mengirim dokumen: ktp.pdf]",
+        "[Mengirim stiker]",
+      ]);
+      expect(db.prepare("SELECT COUNT(*) AS n FROM messages WHERE lead_id = ? AND arah = 'keluar'").get(lead.id)).toEqual({ n: 5 });
+      expect(db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE jenis = 'kirim_pemilik'").get()).toEqual({ n: 5 });
+    } finally {
+      for (const f of unduhan) {
+        await rm(f, { force: true });
+        await rmdir(dirname(f)).catch(() => undefined);
+      }
+    }
+  });
+
+  it("daftar mobil > 8 unit mendukung halaman (6 per halaman) dan stok kosong menjawab jujur", async () => {
+    // Tambah mobil sampai ada 10 unit tersedia.
+    const awal = (db.prepare("SELECT COUNT(*) AS n FROM cars WHERE showroom_id = ? AND status = 'tersedia'").get(sid) as { n: number }).n;
+    for (let i = awal + 1; i <= 10; i++) {
+      db.prepare(`INSERT INTO cars(showroom_id, merek, model, tahun, transmisi, bahan_bakar, warna, jarak_tempuh_km, harga, status, dibuat_pada)
+        VALUES (?, 'Toyota', ?, 2021, 'otomatis', 'Bensin', 'Putih', 15000, ?, 'tersedia', ?)`).run(sid, `Unit${i}`, 150_000_000 + i * 1_000_000, new Date().toISOString());
+    }
+    await prosesMasukan(sid, saringUpdate(pesan("/start"))!, db, kirim);
+    const lead = db.prepare("SELECT * FROM leads WHERE telegram_chat_id = '777'").get() as Lead;
+
+    await jalankanAksi(lead.id, "ml", db);
+    const hal1 = db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'keluar' ORDER BY id DESC LIMIT 1").get(lead.id) as Message;
+    const tombol1 = JSON.parse(hal1.tombol_json!) as { teks: string; data: string }[];
+    expect(hal1.isi).toContain("Halaman 1 dari 2 (10 mobil tersedia)");
+    expect(tombol1.filter((t) => t.data.startsWith("m:"))).toHaveLength(6);
+    expect(tombol1.some((t) => t.data === "ml:2" && t.teks === "Halaman berikutnya")).toBe(true);
+    expect(tombol1.some((t) => t.teks === "Halaman sebelumnya")).toBe(false);
+
+    await jalankanAksi(lead.id, "ml:2", db);
+    const hal2 = db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'keluar' ORDER BY id DESC LIMIT 1").get(lead.id) as Message;
+    const tombol2 = JSON.parse(hal2.tombol_json!) as { teks: string; data: string }[];
+    expect(hal2.isi).toContain("Halaman 2 dari 2 (10 mobil tersedia)");
+    expect(tombol2.filter((t) => t.data.startsWith("m:"))).toHaveLength(4);
+    expect(tombol2.some((t) => t.data === "ml:1" && t.teks === "Halaman sebelumnya")).toBe(true);
+    expect(tombol2.some((t) => t.teks === "Halaman berikutnya")).toBe(false);
+
+    // Kondisi stok kosong: /start dan Lihat mobil lain menjawab jujur tanpa tombol mobil kosong.
+    db.prepare("UPDATE cars SET status = 'terjual' WHERE showroom_id = ?").run(sid);
+    await prosesMasukan(sid, saringUpdate(pesan("/start"))!, db, kirim);
+    const kosongStart = db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'keluar' ORDER BY id DESC LIMIT 1").get(lead.id) as Message;
+    expect(kosongStart.isi).toContain("sedang diperbarui");
+    expect(kosongStart.lampiran_path).toBeNull();
+    expect(JSON.parse(kosongStart.tombol_json!)).toEqual([{ teks: "Bagikan nomor telepon", data: "__kontak" }]);
+
+    await jalankanAksi(lead.id, "ml", db);
+    const kosongMl = db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'keluar' ORDER BY id DESC LIMIT 1").get(lead.id) as Message;
+    expect(kosongMl.isi).toContain("sedang diperbarui");
+    expect(JSON.parse(kosongMl.tombol_json!)).toEqual([{ teks: "Bagikan nomor telepon", data: "__kontak" }]);
   });
 
   it("bot showroom lain: pembeli yang sama punya percakapan terpisah dan tombol pemilik tidak menembus showroom", async () => {

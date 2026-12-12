@@ -82,9 +82,9 @@ export function perbaruiLead(id: number, data: Partial<Omit<Lead, "id" | "showro
 
 export type PesanKeluar = { isi: string; pengirim: Pengirim; tombol?: Tombol[]; lampiran?: string | null };
 
-/** Menyimpan pesan keluar. Pesan Telegram diantre untuk dikirim worker; katalog langsung terbaca di widget. */
+/** Menyimpan pesan keluar. Pesan Telegram diantre untuk dikirim worker; tanpa chat Telegram tersimpan sebagai demo. */
 export function simpanPesanKeluar(lead: Lead, pesan: PesanKeluar, db: Db = getDb()): number {
-  const status = lead.telegram_chat_id ? "antre" : lead.sumber === "katalog" ? "terkirim" : "demo";
+  const status = lead.telegram_chat_id ? "antre" : "demo";
   const waktu = sekarangIso();
   const hasil = db.prepare(`INSERT INTO messages(showroom_id, lead_id, arah, isi, lampiran_path, pengirim, status_kirim, tombol_json, waktu)
     VALUES (?, ?, 'keluar', ?, ?, ?, ?, ?, ?)`).run(lead.showroom_id, lead.id, pesan.isi, pesan.lampiran ?? null, pesan.pengirim, status,
@@ -93,11 +93,11 @@ export function simpanPesanKeluar(lead: Lead, pesan: PesanKeluar, db: Db = getDb
   return Number(hasil.lastInsertRowid);
 }
 
-export function simpanPesanMasuk(leadId: number, isi: string, db: Db = getDb(), telegramMessageId?: string): number {
+export function simpanPesanMasuk(leadId: number, isi: string, db: Db = getDb(), telegramMessageId?: string, lampiranPath?: string | null): number {
   const waktu = sekarangIso();
-  const hasil = db.prepare(`INSERT INTO messages(showroom_id, lead_id, arah, isi, pengirim, status_kirim, telegram_message_id, waktu)
-    VALUES ((SELECT showroom_id FROM leads WHERE id = ?), ?, 'masuk', ?, 'pembeli', 'terkirim', ?, ?)`)
-    .run(leadId, leadId, isi.slice(0, 2000), telegramMessageId ?? null, waktu);
+  const hasil = db.prepare(`INSERT INTO messages(showroom_id, lead_id, arah, isi, lampiran_path, pengirim, status_kirim, telegram_message_id, waktu)
+    VALUES ((SELECT showroom_id FROM leads WHERE id = ?), ?, 'masuk', ?, ?, 'pembeli', 'terkirim', ?, ?)`)
+    .run(leadId, leadId, isi.slice(0, 2000), lampiranPath ?? null, telegramMessageId ?? null, waktu);
   db.prepare("UPDATE leads SET terakhir_pesan_masuk = ? WHERE id = ?").run(waktu, leadId);
   return Number(hasil.lastInsertRowid);
 }
@@ -149,15 +149,34 @@ export function setujuiIklanTerbaru(carId: number, db: Db = getDb()): boolean {
   return true;
 }
 
-export function cariMobilDariTeks(teks: string, mobil: Car[]): Car | undefined {
+/** Mengenali semua mobil yang modelnya disebut dalam teks (mis. "beda Avanza dan Xpander"). Bila tahun disebut, saring model ganda ke tahun itu. */
+export function cariSemuaMobilDariTeks(teks: string, mobil: Car[]): Car[] {
   const normal = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
   const tNormal = normal(teks);
   const kata = new Set(teks.toLowerCase().split(/[^a-z0-9-]+/).map(normal).filter(Boolean));
-  const penuh = mobil.find((m) => {
+  const tahunDisebut = new Set([...teks.matchAll(/\b(19\d{2}|20\d{2})\b/g)].map((m) => Number(m[1])));
+  const cocok = mobil.filter((m) => {
     const model = normal(m.model);
-    return model.length >= 3 && tNormal.includes(model);
+    if (model.length >= 3 && tNormal.includes(model)) return true;
+    // Cocokkan sebagian nama model, misalnya "Xpander" untuk "Xpander Cross" atau "Innova" untuk "Kijang Innova".
+    return m.model.toLowerCase().split(/[\s]+/).map(normal).some((k) => k.length >= 4 && kata.has(k));
   });
-  if (penuh) return penuh;
-  // Cocokkan sebagian nama model, misalnya "Xpander" untuk "Xpander Cross" atau "Innova" untuk "Kijang Innova".
-  return mobil.find((m) => m.model.toLowerCase().split(/[\s]+/).map(normal).some((k) => k.length >= 4 && kata.has(k)));
+  if (!cocok.length) return [];
+  if (tahunDisebut.size) {
+    const grup = new Map<string, Car[]>();
+    for (const m of cocok) {
+      const k = normal(m.model);
+      grup.set(k, [...(grup.get(k) ?? []), m]);
+    }
+    return [...grup.values()].flatMap((daftar) => {
+      if (daftar.length <= 1) return daftar;
+      const pas = daftar.filter((m) => tahunDisebut.has(m.tahun));
+      return pas.length ? pas : daftar;
+    });
+  }
+  return cocok;
+}
+
+export function cariMobilDariTeks(teks: string, mobil: Car[]): Car | undefined {
+  return cariSemuaMobilDariTeks(teks, mobil)[0];
 }

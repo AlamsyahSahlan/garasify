@@ -1,13 +1,17 @@
 import { createReadStream, statSync } from "node:fs";
 import { extname } from "node:path";
 import { Readable } from "node:stream";
-import { cookies } from "next/headers";
 import { adminMasuk } from "@/server/admin";
-import { bolehAksesMedia, COOKIE_PENGUNJUNG, hashPengunjung } from "@/server/akses-media";
+import { bolehAksesMedia } from "@/server/akses-media";
 import { pathDisk } from "@/server/media";
 import { penggunaSaatIni } from "@/server/sesi";
 
-const JENIS: Record<string, string> = { ".mp4": "video/mp4", ".mov": "video/quicktime", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" };
+const JENIS: Record<string, string> = {
+  ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm",
+  ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
+  ".ogg": "audio/ogg", ".oga": "audio/ogg", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav",
+  ".pdf": "application/pdf",
+};
 
 /** Menyajikan media dari ./data/media dengan dukungan Range (pemutar video). Media showroom lain tidak bisa dibuka. */
 export async function GET(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
@@ -16,11 +20,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
   const rel = ["media", ...path].join("/");
   if (path[0] === "kerja") return new Response("Tidak ditemukan", { status: 404 });
   const pengguna = await penggunaSaatIni();
-  const pengunjung = (await cookies()).get(COOKIE_PENGUNJUNG)?.value;
   const boleh = bolehAksesMedia(rel, {
     sid: pengguna?.showroom_id ?? null,
     admin: path[0] === "bukti" ? await adminMasuk() : false,
-    kunciPengunjung: pengunjung ? hashPengunjung(pengunjung) : null,
   });
   // Sama seperti file yang tidak ada, agar keberadaan media showroom lain tidak bocor.
   if (!boleh) return new Response("Tidak ditemukan", { status: 404 });

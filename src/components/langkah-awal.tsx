@@ -1,51 +1,54 @@
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
-import { TombolBagikanKatalog } from "@/components/tombol-bagikan";
+import { TombolSalin } from "@/components/tombol-salin";
+import { tautanBot } from "@/lib/telegram-aturan";
 import { getDb, getSetelan } from "@/server/db";
 import { asetMenunggu, statusTelegram } from "@/server/kueri";
 
-type Langkah = { judul: string; isi: string; selesai: boolean; aksi: React.ReactNode; opsional?: boolean };
+type Langkah = { judul: string; isi: string; selesai: boolean; aksi: React.ReactNode };
 
 /**
- * Panduan pemilik baru di Dasbor. Urutan dibuat dari yang paling mudah: tambah mobil, setujui iklan, bagikan katalog.
- * Telegram ditaruh terakhir dan opsional karena caranya paling teknis. Kartu hilang setelah tiga langkah utama selesai.
+ * Panduan pemilik baru di Dasbor. Fokus utama: tambah mobil & video iklan, periksa & pasang promosi,
+ * lalu sambungkan bot Telegram agar Dimas melayani pembeli 24 jam. Kartu hilang setelah ketiganya selesai.
  */
-export function LangkahAwal({ sid, slug, namaShowroom, pemilik }: { sid: number; slug: string; namaShowroom: string; pemilik: boolean }) {
+export function LangkahAwal({ sid, pemilik }: { sid: number; pemilik: boolean }) {
   const db = getDb();
   const tg = statusTelegram(sid, db);
   const telegramSiap = tg.tersambung && !!getSetelan(sid, "telegram_owner_chat_id", db);
   const adaMobil = !!db.prepare("SELECT 1 FROM cars WHERE showroom_id = ? LIMIT 1").get(sid);
   const adaVideo = !!db.prepare("SELECT 1 FROM ad_assets WHERE showroom_id = ? AND jenis = 'video_tegak' AND status = 'disetujui' LIMIT 1").get(sid);
-  const adaPembeli = !!db.prepare("SELECT 1 FROM leads WHERE showroom_id = ? LIMIT 1").get(sid);
   const menunggu = asetMenunggu(sid, db)[0];
-  if (adaMobil && adaVideo && adaPembeli) return null;
+  if (adaMobil && adaVideo && telegramSiap) return null;
 
   const langkah: Langkah[] = [
     {
-      judul: "Tambah mobil pertama", isi: "Isi data mobil dan unggah foto atau video dari HP. Rara langsung membuatkan video iklan.",
-      selesai: adaMobil, aksi: <Link href="/mobil/baru" className="tombol tombol-utama">Tambah mobil</Link>,
+      judul: "Tambah mobil pertama",
+      isi: "Isi data mobil dan unggah foto atau video dari HP. Rara langsung membuatkan video iklan serta teks promosi untuk Instagram, Facebook, OLX, dan Telegram.",
+      selesai: adaMobil,
+      aksi: <Link href="/mobil/baru" className="tombol tombol-utama">Tambah mobil</Link>,
     },
     {
-      judul: "Periksa iklan dari Rara", isi: "Tonton videonya. Bila sudah cocok, tekan Setujui. Video yang disetujui dikirim Dimas ke pembeli.",
-      selesai: adaVideo, aksi: <Link href={menunggu ? `/mobil/${menunggu.car_id}` : "/mobil"} className="tombol">{menunggu ? "Periksa iklan" : "Lihat mobil"}</Link>,
+      judul: "Periksa iklan dari Rara",
+      isi: "Tonton videonya, lalu tekan Setujui agar Dimas dapat mengirim video ke pembeli. Unduh video dan salin teks iklannya untuk diunggah ke media sosial dan OLX.",
+      selesai: adaVideo,
+      aksi: <Link href={menunggu ? `/mobil/${menunggu.car_id}` : "/mobil"} className="tombol">{menunggu ? "Periksa iklan" : "Lihat mobil"}</Link>,
     },
     {
-      judul: "Bagikan katalog ke pembeli", isi: "Kirim tautan katalog lewat WhatsApp, Status, atau grup jual beli. Dimas menjawab chat pembeli 24 jam.",
-      selesai: adaPembeli,
+      judul: "Sambungkan bot Telegram & bagikan tautannya",
+      isi: tg.tersambung
+        ? "Bot Telegram sudah tersambung. Tautkan akun Telegram Anda di Pengaturan agar pemberitahuan pembeli masuk ke HP, lalu tempel tautan bot di iklan media sosial."
+        : pemilik
+          ? "Sambungkan bot Telegram showroom di Pengaturan agar Dimas membalas chat pembeli otomatis 24 jam dan Anda menerima pemberitahuan di HP."
+          : "Pemilik showroom menyambungkan bot Telegram di Pengaturan agar Dimas membalas chat pembeli 24 jam.",
+      selesai: telegramSiap,
       aksi: (
         <span className="flex flex-wrap gap-2">
-          <TombolBagikanKatalog slug={slug} namaShowroom={namaShowroom} />
-          <Link href={`/katalog/${slug}`} target="_blank" className="tombol"><ExternalLink size={14} aria-hidden="true" />Lihat</Link>
+          {tg.tersambung && tg.username && <TombolSalin teks={tautanBot(tg.username)} label="Salin tautan bot" />}
+          {pemilik && <Link href="/pengaturan#j-telegram" className="tombol">{tg.tersambung ? "Tautkan akun pemilik" : "Sambungkan Telegram"}</Link>}
         </span>
       ),
     },
-    {
-      judul: "Sambungkan Telegram (boleh nanti)", opsional: true,
-      isi: pemilik ? "Agar pembeli bisa chat lewat Telegram dan Anda mendapat pemberitahuan di HP. Panduannya ada di Pengaturan." : "Pemilik showroom bisa menyambungkan Telegram di Pengaturan.",
-      selesai: telegramSiap, aksi: pemilik ? <Link href="/pengaturan#j-telegram" className="tombol">Lihat panduan</Link> : null,
-    },
   ];
-  const jumlahSelesai = langkah.filter((l) => l.selesai && !l.opsional).length;
+  const jumlahSelesai = langkah.filter((l) => l.selesai).length;
 
   return (
     <section className="kartu overflow-hidden" aria-labelledby="judul-langkah">

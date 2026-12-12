@@ -43,7 +43,7 @@ export function slugDari(nama: string): string {
   return nama.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "showroom";
 }
 
-/** Slug katalog unik: "jaya-mobil", lalu "jaya-mobil-2", dan seterusnya. */
+/** Slug showroom unik: "jaya-mobil", lalu "jaya-mobil-2", dan seterusnya. */
 export function slugUnik(nama: string, db: Db = getDb()): string {
   const dasar = slugDari(nama);
   for (let i = 1; ; i++) {

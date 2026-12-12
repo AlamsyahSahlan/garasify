@@ -18,13 +18,14 @@ import { GrafikTren } from "@/components/grafik-tren";
 import { LangkahAwal } from "@/components/langkah-awal";
 import { OrnamenMobil } from "@/components/logo";
 import { Penyegar } from "@/components/penyegar";
-import { TombolBagikanKatalog } from "@/components/tombol-bagikan";
 import { TombolKirim } from "@/components/tombol-kirim";
+import { TombolSalin } from "@/components/tombol-salin";
 import { Lencana } from "@/components/ui";
 import { formatAngka, formatRupiah, rupiahSingkat } from "@/lib/format";
 import { urlMedia } from "@/lib/media";
+import { tautanBot } from "@/lib/telegram-aturan";
 import { formatJam, formatTanggal, formatTanggalKalender, salamWaktu, tambahHari, tanggalLokal } from "@/lib/waktu";
-import { angkaDasbor, daftarLead, ringkasanDasborEksekutif } from "@/server/kueri";
+import { angkaDasbor, daftarLead, ringkasanDasborEksekutif, statusTelegram } from "@/server/kueri";
 import { ambilShowroom } from "@/server/repo";
 import { wajibMasuk } from "@/server/sesi";
 
@@ -69,6 +70,7 @@ export default async function HalamanDasbor() {
   const pengguna = await wajibMasuk();
   const sid = pengguna.showroom_id;
   const showroom = ambilShowroom(sid);
+  const tg = statusTelegram(sid);
   const angka = angkaDasbor(sid);
   const ringkas = ringkasanDasborEksekutif(sid);
   const perlu = daftarLead(sid, { status: "perlu_pemilik" });
@@ -175,7 +177,7 @@ export default async function HalamanDasbor() {
         </div>
       </section>
 
-      <LangkahAwal sid={sid} slug={showroom.slug} namaShowroom={showroom.nama} pemilik={pengguna.peran === "pemilik"} />
+      <LangkahAwal sid={sid} pemilik={pengguna.peran === "pemilik"} />
 
       <section aria-label="Ringkasan showroom" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {ringkasan.map(({ label, nilai, ket, href, Ikon, title }, i) => (
@@ -287,9 +289,13 @@ export default async function HalamanDasbor() {
               </Link>
             </Kosong>
           ) : populer.length === 0 ? (
-            <Kosong Ikon={Users} judul="Belum ada peminat" isi="Bagikan katalog agar calon pembeli mulai bertanya. Mobil yang paling banyak ditanya muncul di sini.">
+            <Kosong Ikon={Users} judul="Belum ada peminat" isi="Pasang video iklan di media sosial dan arahkan pembeli ke bot Telegram Anda. Mobil yang paling banyak ditanya muncul di sini.">
               <div className="mt-4 flex flex-wrap justify-center gap-2">
-                <TombolBagikanKatalog slug={showroom.slug} namaShowroom={showroom.nama} ringkas />
+                {tg.tersambung && tg.username ? (
+                  <TombolSalin teks={tautanBot(tg.username)} label="Salin tautan bot Telegram" />
+                ) : pengguna.peran === "pemilik" ? (
+                  <Link href="/pengaturan#j-telegram" className="tombol tombol-utama">Sambungkan Telegram</Link>
+                ) : null}
               </div>
             </Kosong>
           ) : (

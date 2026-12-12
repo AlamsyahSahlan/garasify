@@ -77,7 +77,7 @@ export const MOBIL_SEED: MobilSeed[] = [
 type Percakapan = { dari: "pembeli" | "dimas" | "sinta" | "fajar" | "pemilik"; isi: string; menit: number; lampiran?: string | null };
 
 type LeadSeed = {
-  nama: string; sumber: "telegram" | "katalog"; status: Lead["status"]; mobil: string; hariLalu: number; jam: number; telepon?: string;
+  nama: string; sumber: "telegram" | "manual"; status: Lead["status"]; mobil: string; hariLalu: number; jam: number; telepon?: string;
   username?: string; perluPemilik?: boolean; pengingat?: number; catatan?: string; chat: Percakapan[];
 };
 
@@ -95,7 +95,7 @@ const LEAD_SEED: LeadSeed[] = [
     ],
   },
   {
-    nama: "Siti Rahmawati", sumber: "katalog", status: "tertarik", mobil: "brio", hariLalu: 3, jam: 12,
+    nama: "Siti Rahmawati", sumber: "telegram", status: "tertarik", mobil: "brio", hariLalu: 3, jam: 12,
     chat: [
       { dari: "pembeli", isi: "Selamat siang. Honda Brio ini jarak tempuhnya berapa?", menit: 0 },
       { dari: "dimas", isi: "Selamat siang, Ibu. Honda Brio 2020 memiliki jarak tempuh 41.000 kilometer dan pajak berlaku hingga Januari 2027. Harganya Rp 158.000.000.", menit: 1 },
@@ -111,7 +111,7 @@ const LEAD_SEED: LeadSeed[] = [
     ],
   },
   {
-    nama: "Hendra Wijaya", sumber: "katalog", status: "membeli", mobil: "fortuner", hariLalu: 6, jam: 16, telepon: "081355520002",
+    nama: "Hendra Wijaya", sumber: "telegram", status: "membeli", mobil: "fortuner", hariLalu: 6, jam: 16, telepon: "081355520002",
     chat: [
       { dari: "pembeli", isi: "Selamat sore. Apakah Fortuner VRZ 2017 masih ada?", menit: 0 },
       { dari: "dimas", isi: "Selamat sore, Bapak. Toyota Fortuner 2017 masih tersedia dengan harga Rp 365.000.000. Jarak tempuhnya 88.000 kilometer dan pajak berlaku hingga Februari 2027.", menit: 1 },
@@ -130,7 +130,7 @@ const LEAD_SEED: LeadSeed[] = [
     ],
   },
   {
-    nama: "Yusuf Hamzah", sumber: "katalog", status: "tidak_aktif", mobil: "hrv", hariLalu: 13, jam: 19, pengingat: 3,
+    nama: "Yusuf Hamzah", sumber: "telegram", status: "tidak_aktif", mobil: "hrv", hariLalu: 13, jam: 19, pengingat: 3,
     chat: [
       { dari: "pembeli", isi: "Selamat malam. HR-V 2015 masih tersedia?", menit: 0 },
       { dari: "dimas", isi: "Selamat malam, Bapak. Honda HR-V 2015 masih tersedia dengan harga Rp 198.000.000. Jarak tempuhnya 92.000 kilometer dan pajak perlu diperpanjang.", menit: 1 },

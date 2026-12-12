@@ -65,8 +65,7 @@ export default async function HalamanPengaturan() {
   // Status sederhana untuk pemilik. Pemeriksaan teknis lengkap ada di halaman /admin.
   const statusLayanan = [
     { nama: "Lima agen", ok: hidup, pesan: hidup ? "Bekerja normal. Chat pembeli dibalas dan video iklan dibuat." : "Sedang berhenti. Chat pembeli belum dibalas. Hubungi admin Garasify." },
-    { nama: "Katalog web", ok: true, pesan: "Aktif. Pembeli bisa melihat mobil dan chat lewat katalog." },
-    { nama: "Telegram", ok: tg.tersambung, pesan: tg.tersambung ? `Tersambung ke @${tg.username}.` : tg.pesan && tg.akhiranToken ? tg.pesan : "Belum disambungkan (boleh nanti). Lihat panduan di bagian Telegram." },
+    { nama: "Telegram", ok: tg.tersambung, pesan: tg.tersambung ? `Tersambung ke @${tg.username}.` : tg.pesan && tg.akhiranToken ? tg.pesan : "Belum disambungkan. Ikuti panduan di sebelah kanan agar Dimas mulai membalas chat pembeli." },
   ];
   const tautanPemilik = tg.username && tg.kodePemilik ? `https://t.me/${tg.username}?start=pemilik_${tg.kodePemilik}` : null;
   const qr = tg.username ? await svgQr(tautanBot(tg.username)) : null;
@@ -133,11 +132,11 @@ export default async function HalamanPengaturan() {
           </Bagian>
         </div>
 
-        <Bagian id="j-telegram" judul={<>Telegram {tg.tersambung ? <Lencana nada="utama">Tersambung</Lencana> : <Lencana>Boleh nanti</Lencana>}</>}>
+        <Bagian id="j-telegram" judul={<>Telegram {tg.tersambung ? <Lencana nada="utama">Tersambung</Lencana> : <Lencana>Belum tersambung</Lencana>}</>}>
           <div className="space-y-5 p-4">
             {!tg.tersambung && (
               <p className="rounded-k border border-garis bg-latar px-3 py-2 text-sm text-redup">
-                Telegram <b>tidak wajib</b>. Tanpa Telegram, pembeli tetap bisa chat lewat katalog web dan Dimas tetap membalas. Telegram berguna agar pembeli bisa chat dari aplikasi Telegram dan Anda mendapat pemberitahuan di HP.
+                Sambungkan bot Telegram showroom agar Dimas bisa membalas chat calon pembeli 24 jam, mengirim video iklan serta simulasi kredit, dan mengirim pemberitahuan langsung ke HP Anda.
               </p>
             )}
             {tg.tersambung && (

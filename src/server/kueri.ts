@@ -68,7 +68,7 @@ export function daftarLead(sid: number, filter: FilterLead = {}, db: Db = getDb(
   else if (filter.status === "diambil_alih") syarat.push("l.agen_aktif = 'pemilik'");
   else if (filter.status === "belum_dibaca") syarat.push(SQL_BELUM_DIBACA);
   else if (filter.status && filter.status in LABEL_STATUS_LEAD) { syarat.push("l.status = ?"); nilai.push(filter.status); }
-  if (filter.sumber === "telegram" || filter.sumber === "katalog") { syarat.push("l.sumber = ?"); nilai.push(filter.sumber); }
+  if (filter.sumber === "telegram" || filter.sumber === "manual") { syarat.push("l.sumber = ?"); nilai.push(filter.sumber); }
   return db.prepare(`SELECT l.*, (c.merek || ' ' || c.model || ' ' || c.tahun) AS car_nama, ${SQL_BELUM_DIBACA} AS belum_dibaca,
     (SELECT isi FROM messages m WHERE m.lead_id = l.id ORDER BY m.id DESC LIMIT 1) AS pesan_terakhir,
     (SELECT waktu FROM messages m WHERE m.lead_id = l.id ORDER BY m.id DESC LIMIT 1) AS waktu_terakhir
@@ -126,12 +126,12 @@ export function asetMenunggu(sid: number, db: Db = getDb()): AsetMenunggu[] {
 }
 
 /**
- * `video_status`/`poster`: video terbaru (termasuk draf) untuk halaman pemilik.
- * `poster_publik`/`ada_video`: hanya video yang sudah disetujui, untuk katalog pembeli.
+ * `video_status`/`poster`: video terbaru (termasuk draf) untuk halaman penjual.
+ * `poster_publik`/`ada_video`: hanya video yang sudah disetujui.
  */
 export type MobilDaftar = Car & { foto: string | null; poster: string | null; poster_publik: string | null; ada_video: boolean; video_status: string | null; jumlah_lead: number };
 
-/** Penyaring daftar mobil. Dipakai halaman Mobil (pemilik) dan katalog publik. */
+/** Penyaring daftar mobil untuk halaman Mobil penjual. */
 export type FilterMobil = { status?: string; q?: string; transmisi?: string; hargaMaks?: number; urut?: string; tanpaTerjual?: boolean };
 
 export const URUTAN_MOBIL = { terbaru: "Terbaru", termurah: "Harga termurah", termahal: "Harga termahal" } as const;
@@ -194,7 +194,7 @@ export function statusTelegram(sid: number, db: Db = getDb()) {
   };
 }
 
-/** Username bot Telegram showroom untuk katalog publik (hanya bila token tersimpan). */
+/** Username bot Telegram showroom (hanya bila token tersimpan). */
 export function botShowroom(sid: number, db: Db = getDb()): string | null {
   return getSetelan(sid, "telegram_bot_token", db) ? getSetelan(sid, "telegram_bot_username", db) : null;
 }

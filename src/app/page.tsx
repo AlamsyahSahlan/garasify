@@ -20,17 +20,17 @@ import { NAMA_APLIKASI, SLOGAN_AWAL, SLOGAN_SOROT } from "@/lib/merek";
 import type { Agen } from "@/lib/types";
 
 const PENJELASAN_AGEN: Record<Agen, { isi: string; Ikon: LucideIcon }> = {
-  rara: { isi: "Membuat video iklan pendek dan teks iklan dari foto atau video HP Anda.", Ikon: Clapperboard },
-  dimas: { isi: "Membalas chat calon pembeli secara otomatis di Telegram dan katalog.", Ikon: MessagesSquare },
+  rara: { isi: "Membuat video iklan pendek dan teks promosi Instagram, Facebook, OLX, serta Telegram dari foto atau video HP Anda.", Ikon: Clapperboard },
+  dimas: { isi: "Membalas chat calon pembeli secara otomatis 24 jam di Telegram berdasarkan stok mobil Anda.", Ikon: MessagesSquare },
   sinta: { isi: "Mengingatkan calon pembeli dan mengatur jadwal kunjungan ke showroom.", Ikon: CalendarCheck },
   fajar: { isi: "Menghitung simulasi kredit dan cicilan bulanan untuk calon pembeli.", Ikon: Calculator },
   lia: { isi: "Mengirim laporan harian dan saran langkah berikutnya untuk pemilik.", Ikon: BarChart3 },
 };
 
 const LANGKAH = [
-  { judul: "Daftarkan showroom", isi: "Buat akun pemilik dan isi profil showroom Anda satu kali saja.", Ikon: UserPlus },
-  { judul: "Masukkan mobil", isi: "Tambahkan data mobil beserta foto atau video dari HP. Rara langsung membuat video iklannya.", Ikon: CarFront },
-  { judul: "Bagikan dan pantau", isi: "Bagikan katalog dan bot Telegram. Agen melayani pembeli, Anda cukup memantau dari Dasbor.", Ikon: Share2 },
+  { judul: "Daftarkan showroom", isi: "Buat akun pemilik, isi profil showroom, lalu sambungkan bot Telegram Anda.", Ikon: UserPlus },
+  { judul: "Masukkan mobil", isi: "Tambahkan data mobil beserta foto atau video dari HP. Rara langsung membuat video dan teks iklannya.", Ikon: CarFront },
+  { judul: "Pasang iklan dan pantau", isi: "Unggah video dan teks promosi ke Instagram, Facebook, dan OLX. Pembeli masuk ke bot Telegram, Anda pantau dari Dasbor.", Ikon: Share2 },
 ];
 
 const PAKET = [
@@ -39,7 +39,7 @@ const PAKET = [
     keterangan: "Untuk mencoba semua agen di showroom Anda.",
     harga: "Rp 0",
     ajakan: "Mulai gratis",
-    batas: ["Maksimal 3 mobil di katalog", "Maksimal 5 video iklan (total)", "1 akun pemilik, tanpa akun karyawan"],
+    batas: ["Maksimal 3 mobil aktif", "Maksimal 5 video iklan (total)", "1 akun pemilik, tanpa akun karyawan"],
   },
   {
     nama: "Starter",

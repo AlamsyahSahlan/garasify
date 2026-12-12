@@ -19,7 +19,7 @@ export const metadata = { title: "Pembeli" };
 
 const LABEL_KIRIM: Record<string, string> = { antre: "Sedang dikirim", terkirim: "Terkirim", gagal: "Gagal terkirim", demo: "Tersimpan (tanpa Telegram)" };
 
-const LABEL_SUMBER: Record<string, string> = { telegram: "Telegram", katalog: "Katalog", manual: "Manual" };
+const LABEL_SUMBER: Record<string, string> = { telegram: "Telegram", manual: "Manual" };
 
 type Cari = { lead?: string; q?: string; status?: string; sumber?: string };
 
@@ -57,7 +57,7 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
   return (
     <>
       <Penyegar detik={3} />
-      <JudulHalaman judul="Pembeli" keterangan="Semua chat calon pembeli dari Telegram dan katalog. Dimas membalas otomatis 24 jam; Anda bisa ikut membalas kapan saja." />
+      <JudulHalaman judul="Pembeli" keterangan="Semua chat calon pembeli dari Telegram. Dimas membalas otomatis 24 jam; Anda bisa ikut membalas kapan saja." />
       <form className="kartu mb-4 grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-[1fr_200px_170px_auto]" role="search" aria-label="Cari calon pembeli">
         <label className="sr-only" htmlFor="q-pembeli">Cari nama, nomor telepon, atau username</label>
         <input id="q-pembeli" name="q" defaultValue={q} className="masukan" placeholder="Cari nama, nomor telepon, atau @username" />
@@ -71,7 +71,6 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
         <select id="sumber-filter" name="sumber" defaultValue={sumber} className="masukan">
           <option value="">Semua sumber</option>
           <option value="telegram">Telegram</option>
-          <option value="katalog">Katalog</option>
           <option value="manual">Manual</option>
         </select>
         <div className="flex gap-2">

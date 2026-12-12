@@ -23,7 +23,7 @@ export function tabelSimulasi(harga: number, uangMuka: number, bunga: number) {
   }));
 }
 
-/** Teks penawaran kredit siap salin untuk dikirim ke WhatsApp atau Telegram pembeli. */
+/** Teks penawaran kredit siap salin untuk dikirim kepada calon pembeli. */
 export function teksPenawaranKredit(namaMobil: string, harga: number, uangMuka: number, bunga: number): string {
   const baris = tabelSimulasi(harga, uangMuka, bunga);
   const persenDp = Math.round((uangMuka / harga) * 100);

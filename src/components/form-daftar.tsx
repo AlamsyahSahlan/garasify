@@ -44,7 +44,7 @@ export function FormDaftar() {
         <legend className="judul-bagian mb-2">2. Data showroom</legend>
         {kolom("nama_showroom", "Nama showroom", { minLength: 2, maxLength: 80, placeholder: "contoh: Jaya Mobil" })}
         {kolom("nomor_telepon", "Nomor telepon showroom", { type: "tel", minLength: 5, maxLength: 30, autoComplete: "tel", placeholder: "contoh: 0812-3456-7890" })}
-        <p className="-mt-1.5 text-xs text-samar">Nomor ini tampil di katalog dan di teks iklan.</p>
+        <p className="-mt-1.5 text-xs text-samar">Nomor ini tampil di teks iklan dan informasi showroom untuk pembeli.</p>
         {kolom("alamat", "Alamat", { minLength: 5, maxLength: 160, autoComplete: "street-address", placeholder: "contoh: Jalan Perintis Kemerdekaan No. 10" })}
         {kolom("kota", "Kota", { minLength: 2, maxLength: 60, autoComplete: "address-level2", placeholder: "contoh: Surabaya" })}
         <div>

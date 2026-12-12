@@ -8,15 +8,15 @@ Garasify berisi lima agen yang membantu showroom melayani calon pembeli, dari ik
 
 | Agen | Peran | Yang dikerjakan |
 | --- | --- | --- |
-| Rara | Promosi | Memotong klip ponsel menjadi video iklan tegak (1080×1920) dan mendatar (1920×1080), serta teks iklan OLX, Facebook Marketplace, Instagram, dan Telegram. Bila hanya ada foto, Rara memberi gerakan kamera pelan (mendekat dan bergeser) sehingga video tetap 20–30 detik |
-| Dimas | Layanan Pembeli | Membalas chat Telegram dan katalog 24 jam, hanya dari data mobil, tanpa potongan harga. Bila pembeli menawar, Dimas tetap menjawab ketersediaan dan harga, lalu menandai chat **Perlu dijawab pemilik** dan memberi tahu pemilik. Bila pembeli meminta foto/video bagian tertentu (misalnya "kirim video dalamnya"), Dimas mengirim maksimal 3 foto/klip asli bagian itu |
-| Fajar | Simulasi Kredit | Menghitung cicilan bunga flat tenor 1–5 tahun |
-| Sinta | Tindak Lanjut | Mengingatkan pembeli yang diam 24 jam, menawarkan 2 jadwal kunjungan, pengingat H-1 dengan lokasi |
+| Rara | Promosi | Memotong klip ponsel menjadi video iklan tegak (1080×1920) dan mendatar (1920×1080), serta teks iklan OLX, Facebook Marketplace, Instagram, dan Telegram (otomatis menyertakan tautan bot Telegram mobil tersebut bila bot tersambung). Bila hanya ada foto, Rara memberi gerakan kamera pelan (mendekat dan bergeser) sehingga video tetap 20–30 detik |
+| Dimas | Layanan Pembeli | Membalas chat Telegram 24 jam secara cepat, ramah, dan sopan berdasarkan seluruh stok showroom (bisa merekomendasikan dan membandingkan beberapa mobil). Tanpa potongan harga: bila pembeli menawar, Dimas tetap menjawab ketersediaan dan harga, menandai **Perlu dijawab pemilik**, dan memberi tahu pemilik. Menangani kiriman foto, video, pesan suara, dokumen, dan stiker pembeli. Daftar mobil mendukung halaman (6 unit per halaman) serta kondisi stok kosong. Detail mobil menampilkan Kondisi, Kelengkapan, dan 5 tombol cepat (Simulasi kredit, Jadwalkan kunjungan, Foto/video dalam & mesin, Alamat showroom, Lihat mobil lain) |
+| Fajar | Simulasi Kredit | Menghitung cicilan bunga flat tenor 1–5 tahun dengan pilihan tombol uang muka 15%, 20%, 25%, dan 30%, serta mendukung nominal atau persentase bebas yang diketik pembeli |
+| Sinta | Tindak Lanjut | Mengingatkan pembeli yang diam 24 jam, menawarkan jadwal kunjungan fleksibel (hari ini bila masih dalam jam buka + besok pagi/siang/sore), mengenali waktu bebas yang diketik pembeli (mis. "besok jam 3 sore"), serta pengingat H-1 dengan lokasi |
 | Lia | Laporan | Laporan harian pukul 20.00 waktu setempat showroom (WIB, WITA, atau WIT), dikirim ke Telegram pemilik bila tertaut |
 
-Fitur bantu untuk penjual: tanda **chat baru** (angka di menu Pembeli dan pita pemberitahuan di atas halaman), tombol **Salin tautan** dan **WhatsApp** untuk membagikan tautan katalog, nomor HP pembeli (boleh kosong) saat mulai chat di katalog, dan **Hitung cicilan** di halaman detail mobil. Katalog hanya menampilkan video iklan yang sudah disetujui; iklan draf lama otomatis diganti saat Rara membuat iklan baru.
+Fitur bantu untuk penjual: tanda **chat baru** (angka di menu Pembeli dan pita pemberitahuan di atas halaman), tombol **Salin tautan bot Telegram** di menu samping dan **Salin tautan Telegram mobil ini** di halaman detail mobil untuk ditempel ke iklan Instagram/Facebook/OLX, dan **Hitung cicilan** di halaman detail mobil. Iklan draf lama otomatis diganti saat Rara membuat iklan baru.
 
-Satu website Garasify bisa dipakai **banyak showroom**. Setiap showroom punya data sendiri (mobil, pembeli, chat, jadwal, laporan), katalog publik sendiri (`/katalog/nama-showroom`), bot Telegram sendiri, zona waktu sendiri, dan paket langganan sendiri. Pengguna showroom A tidak bisa melihat, mengubah, atau mencari data showroom B.
+Satu website Garasify bisa dipakai **banyak showroom**. Setiap showroom punya data sendiri (mobil, pembeli, chat, jadwal, laporan), bot Telegram sendiri, zona waktu sendiri, dan paket langganan sendiri. Pengguna showroom A tidak bisa melihat, mengubah, atau mencari data maupun media showroom B.
 
 ### Akun pemilik dan karyawan
 
@@ -63,8 +63,8 @@ npm run demo
 
 Buka <http://localhost:3000>, lalu ikuti alurnya:
 
-1. **Daftar**: isi nama, email, kata sandi, serta nama showroom, nomor WhatsApp, alamat, kota, dan zona waktu (WIB, WITA, atau WIT; dipilihkan otomatis dari nama kota dan bisa diganti). Centang **Tambahkan 3 mobil contoh** bila ingin katalog langsung terisi untuk percobaan (sesuai batas Paket Gratis).
-2. Setelah mendaftar, Anda langsung masuk ke **Dasbor**. Kartu **Mulai berjualan dalam 3 langkah** menunjukkan urutan berikutnya: tambah mobil, periksa iklan dari Rara, bagikan katalog (tombol Salin tautan dan WhatsApp). Menyambungkan Telegram adalah langkah tambahan yang boleh dilakukan nanti.
+1. **Daftar**: isi nama, email, kata sandi, serta nama showroom, nomor telepon, alamat, kota, dan zona waktu (WIB, WITA, atau WIT; dipilihkan otomatis dari nama kota dan bisa diganti). Centang **Isi dengan 3 mobil contoh** bila ingin stok langsung terisi untuk percobaan (sesuai batas Paket Gratis).
+2. Setelah mendaftar, Anda langsung masuk ke **Dasbor**. Kartu **Mulai berjualan dalam 3 langkah** menunjukkan urutan berikutnya: tambah mobil, periksa iklan dari Rara untuk dipasang ke Instagram/Facebook/OLX, dan sambungkan bot Telegram agar Dimas membalas chat pembeli otomatis 24 jam.
 3. Berikutnya cukup **Masuk** dengan email dan kata sandi. Halaman Daftar tetap terbuka untuk showroom lain.
 
 `npm run demo` otomatis:
@@ -104,7 +104,7 @@ Agen memakai `@github/copilot-sdk` 1.0.22 dengan login OAuth Copilot milik pengg
 
 ## Menyambungkan Telegram
 
-Telegram dipakai untuk uji coba chat dengan pembeli. Tanpa Telegram, semua fitur tetap berjalan melalui widget chat di katalog publik.
+Bot Telegram menjadi kanal utama chat calon pembeli dari iklan Instagram, Facebook, OLX, maupun tautan langsung.
 
 ### 1. Membuat bot di @BotFather
 
@@ -128,7 +128,7 @@ Di **Pengaturan**, tekan **Tautkan Telegram saya (sekali ketuk)** dari HP yang a
 /pemilik 123456
 ```
 
-Setelah tertaut, akun tersebut menerima laporan Lia, pemberitahuan "pembeli membutuhkan jawaban pemilik", jadwal kunjungan baru, **salinan setiap chat pembeli** (dari Telegram maupun katalog), dan **video baru dari Rara** setiap kali mobil ditambahkan. Tekan **Setujui video** agar video itu dikirim ke pembeli. Tekan **Balas pembeli ini** pada salinan chat, lalu ketik balasan: pesan diteruskan ke pembeli dengan pengirim "pemilik". Penerusan chat bisa dimatikan di **Pengaturan → Akun pemilik**.
+Setelah tertaut, akun tersebut menerima laporan Lia, pemberitahuan "pembeli membutuhkan jawaban pemilik", jadwal kunjungan baru, **salinan setiap chat dan kiriman media pembeli** dari Telegram, dan **video baru dari Rara** setiap kali mobil ditambahkan. Tekan **Setujui video** agar video itu dikirim ke pembeli. Tekan **Balas pembeli ini** pada salinan chat, lalu ketik balasan: pesan diteruskan ke pembeli dengan pengirim "pemilik". Penerusan chat bisa dimatikan di **Pengaturan → Akun pemilik**.
 
 Kode pemilik berganti setelah dipakai. Akun yang sudah tertaut tetap tertaut.
 
@@ -144,7 +144,7 @@ Pembeli bisa meminta bagian tertentu, misalnya *"kirim video dalamnya dan foto d
 
 Setiap balasan bot untuk pembeli memuat tombol **Lihat mobil lain**, termasuk setelah simulasi kredit dan konfirmasi jadwal. Bot juga memasang tombol **Menu** di samping kolom ketik Telegram berisi `/start` (menu awal: sapaan dan daftar mobil).
 
-Catatan: bot hanya bisa mengirim pesan lebih dulu kepada orang yang pernah menekan `/start`. Karena itu Sinta hanya menindaklanjuti calon pembeli dari Telegram dan katalog.
+Catatan: bot hanya bisa mengirim pesan lebih dulu kepada orang yang pernah menekan `/start`. Karena itu Sinta hanya menindaklanjuti calon pembeli dari Telegram.
 
 ## Kantor Virtual 3D
 
@@ -178,15 +178,15 @@ Di HP muncul tombol arah sentuh di layar. Tombol gerak tidak diambil alih saat m
 2. **Kantor Virtual 3D** (`/kantor`, 1 menit). Tunjukkan 5 ruangan agen yang bergerak sendiri dan aula 3 mobil pajangan. Jalan dengan `WASD` atau klik lantai ke pintu Dimas agar ia melambai menyapa, tekan `E` untuk membuka panelnya, lalu `Esc`. Duduk di sofa showroom dengan `E`, lalu tekan **Seluruh kantor** untuk melihat potongan denah gedung.
 3. **Tambah mobil + klip** (`/mobil/baru`, 1 menit). Isi data mobil, unggah 4–5 klip atau foto dengan label (atau centang **pakai 5 klip contoh**). Tekan **Simpan dan buat video iklan**. Halaman mobil menampilkan progres Rara, misalnya "Memotong klip 2 dari 5 (45%)".
 4. **Video tegak dan mendatar** (1 menit). Putar kedua video, salin teks OLX, lalu tekan **Setujui semua**.
-5. **Pembeli bertanya** (1 menit). Buka katalog publik (menu **Buka katalog publik**), pilih mobil, isi nama, kirim **"Apakah mobil ini masih tersedia?"** (atau dari Telegram). Dimas menjawab formal beserta video tegak.
-6. **Simulasi kredit**. Tekan **Simulasi kredit**, pilih **Uang muka 20%**. Fajar mengirim cicilan 1–5 tahun.
-7. **Tindak lanjut** (30 detik). Di Kantor Virtual, klik meja Sinta, tekan **Jalankan sekarang**. Di widget katalog muncul pengingat dengan 2 tombol jadwal. Pilih salah satu: jadwal muncul di **Jadwal**.
+5. **Pembeli bertanya** (1 menit). Buka bot Telegram showroom (atau klik tautan mobil dari teks iklan Rara), kirim **"Ada mobil otomatis di bawah 200 juta?"** atau pilih mobil. Dimas menjawab ramah beserta tombol pilihan mobil dan video tegak.
+6. **Simulasi kredit**. Tekan **Simulasi kredit**, pilih **Uang muka 15%–30%** atau ketik langsung (mis. "DP 50 juta"). Fajar mengirim cicilan 1–5 tahun.
+7. **Tindak lanjut & jadwal** (30 detik). Di Kantor Virtual, klik meja Sinta, tekan **Jalankan sekarang**, atau ketik langsung waktu kunjungan di Telegram (mis. **"besok jam 3 sore"**). Jadwal otomatis muncul di **Jadwal**.
 8. **Laporan** (30 detik). Klik meja Lia atau buka **Laporan**, tekan **Buat laporan sekarang**. Laporan muncul (dan terkirim ke Telegram pemilik bila tertaut).
-9. Tutup dengan **Pembeli**: semua percakapan berlabel pengirim, tombol **Ambil alih** dan balasan manual.
+9. Tutup dengan **Pembeli**: semua percakapan berlabel pengirim, tombol **Saya balas sendiri**, dan balasan manual.
 
 ## Struktur singkat
 
-- `src/app` – halaman (App Router), Route Handlers (`/api/mobil`, `/api/mobil/[id]/media`, `/api/katalog/chat`, `/api/media`, `/api/langganan`), Server Actions (`src/app/aksi.ts`).
+- `src/app` – halaman (App Router), Route Handlers (`/api/mobil`, `/api/mobil/[id]/media`, `/api/media`, `/api/langganan`, `/api/cari`), Server Actions (`src/app/aksi.ts`).
 - `src/server/kuota.ts` dan `src/lib/paket.ts` – aturan dan batas paket; `src/server/auth.ts` – akun, peran, reset kata sandi; `src/server/akses-media.ts` – siapa boleh membuka file media.
 - `src/agents` – lima agen: instruksi sistem, fungsi utama, aturan keamanan, mode cadangan, log `agent_activity`.
 - `src/worker` dan `scripts/worker.ts` – pekerja latar: satu bot Telegram per showroom (long polling, grammY), antrean `jobs`, penjadwal tiap menit per zona waktu showroom.

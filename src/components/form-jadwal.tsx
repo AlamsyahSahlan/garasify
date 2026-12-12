@@ -75,7 +75,7 @@ export function FormUbahJadwal({ id, tanggal, jam, zona }: { id: number; tanggal
       </div>
       <TombolKirim className="tombol tombol-utama" proses="Menyimpan...">Simpan</TombolKirim>
       <button type="button" className="tombol" onClick={() => setBuka(false)}>Tutup</button>
-      <p className="w-full text-xs text-samar">Pengingat H-1 dikirim ulang sesuai jadwal baru. Pembeli yang terhubung lewat Telegram atau katalog langsung diberi tahu.</p>
+      <p className="w-full text-xs text-samar">Pengingat H-1 dikirim ulang sesuai jadwal baru. Pembeli yang terhubung lewat Telegram langsung diberi tahu.</p>
       {hasil && <div className="w-full"><Pesan hasil={hasil} /></div>}
     </form>
   );

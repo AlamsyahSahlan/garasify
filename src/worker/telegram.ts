@@ -30,7 +30,8 @@ export async function denganRetry<T>(fn: () => Promise<T>, tunggu: (ms: number) 
 
 /**
  * Pembeli: tombol keyboard di bawah layar. Saat ditekan, teksnya terkirim sebagai pesan pembeli,
- * jadi pilihannya terlihat di percakapan. Pemilik ("Balas pembeli ini", "Setujui video", "Kirim foto/video"): tombol inline di pesan.
+ * jadi pilihannya terlihat di percakapan. Tombol pendek yang berpasangan (mis. pilihan DP atau navigasi halaman)
+ * disusun 2 kolom agar lebih ringkas di HP. Pemilik ("Balas pembeli ini", "Setujui video", "Kirim foto/video"): tombol inline di pesan.
  */
 function keyboard(tombol: Tombol[] | null) {
   if (!tombol?.length) return undefined;
@@ -40,11 +41,21 @@ function keyboard(tombol: Tombol[] | null) {
     return kb;
   }
   const kb = new Keyboard();
-  tombol.forEach((t, i) => {
-    if (t.data === "__kontak") kb.requestContact(t.teks);
-    else kb.text(t.teks);
+  const pendek = (t: Tombol) => t.data !== "__kontak" && !t.data.startsWith("m:") && !t.data.startsWith("s:") && t.teks.length <= 24;
+  for (let i = 0; i < tombol.length; i++) {
+    const t = tombol[i];
+    if (t.data === "__kontak") {
+      kb.requestContact(t.teks);
+    } else {
+      kb.text(t.teks);
+      const berikut = tombol[i + 1];
+      if (berikut && pendek(t) && pendek(berikut)) {
+        kb.text(berikut.teks);
+        i++;
+      }
+    }
     if (i < tombol.length - 1) kb.row();
-  });
+  }
   return kb.resized();
 }
 
@@ -132,7 +143,7 @@ export class PengelolaTelegram {
     return denganRetry(() => bot.api.sendMessage(chatId, keHtmlTelegram(isi).slice(0, 4000) || ".", { parse_mode: "HTML", reply_markup: keyboard(tombol) }));
   }
 
-  /** Mengirim satu pesan antrean: aksi mengetik, jeda 1–3 detik, lalu teks/foto/video/lokasi. */
+  /** Mengirim satu pesan antrean: kirim status mengetik lalu langsung kirim teks/foto/video/lokasi tanpa jeda buatan. */
   async kirimPesan(pesan: Message, chatId: string): Promise<string> {
     if (!this.bot) throw new Error("Bot belum tersambung.");
     const bot = this.bot;
@@ -140,7 +151,6 @@ export class PengelolaTelegram {
     const media = pesan.lampiran_path && !pesan.lampiran_path.startsWith("lokasi:") ? pesan.lampiran_path : null;
     const foto = !!media && /\.(jpe?g|png|webp)$/i.test(media);
     await bot.api.sendChatAction(chatId, media ? (foto ? "upload_photo" : "upload_video") : "typing").catch(() => undefined);
-    await tidur(1000 + Math.floor(Math.random() * 2000));
     if (media) {
       const file = pathDisk(media);
       const ukuran = statSync(file).size;

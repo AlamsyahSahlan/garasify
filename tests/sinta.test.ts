@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aksiTindakLanjut, jamTenang, perluPengingatH1, slotKunjungan, slotValid } from "@/agents/sinta";
+import { aksiTindakLanjut, bacaWaktuKunjungan, jamTenang, perluPengingatH1, slotKunjungan, slotValid } from "@/agents/sinta";
 import type { Appointment } from "@/lib/types";
 import { bagianLokal, dariLokal } from "@/lib/waktu";
 
@@ -22,9 +22,9 @@ describe("Sinta: aturan tindak lanjut", () => {
     expect(aksiTindakLanjut({ ...dasar, jumlah_pengingat: 2 }, sekarang, 3)).toBe("ingatkan");
   });
 
-  it("hanya status tertarik dari Telegram/katalog, dan tidak saat diambil alih pemilik", () => {
+  it("hanya status tertarik dari Telegram, dan tidak saat diambil alih pemilik", () => {
     expect(aksiTindakLanjut({ ...dasar, status: "baru" as never }, sekarang, 3)).toBeNull();
-    expect(aksiTindakLanjut({ ...dasar, sumber: "lainnya" as never }, sekarang, 3)).toBeNull();
+    expect(aksiTindakLanjut({ ...dasar, sumber: "manual" }, sekarang, 3)).toBeNull();
     expect(aksiTindakLanjut({ ...dasar, agen_aktif: "pemilik" }, sekarang, 3)).toBeNull();
   });
 
@@ -41,20 +41,45 @@ describe("Sinta: aturan tindak lanjut", () => {
     expect(jamTenang(dariLokal(2026, 12, 12, 20, 59))).toBe(false);
   });
 
-  it("menawarkan 2 jadwal besok di dalam jam buka", () => {
+  it("menawarkan slot hari ini (bila masih buka) dan besok pagi/siang/sore di dalam jam buka", () => {
     const slot = slotKunjungan(sekarang, { jam_buka_mulai: 8, jam_buka_selesai: 17 });
-    expect(slot).toHaveLength(2);
-    for (const s of slot) {
-      const b = bagianLokal(s);
-      expect(b.tanggal).toBe(13);
-      expect(b.jam).toBeGreaterThanOrEqual(8);
-      expect(b.jam).toBeLessThan(17);
-    }
+    expect(slot).toHaveLength(4);
+    expect(bagianLokal(slot[0])).toMatchObject({ tanggal: 12, jam: 11 });
+    expect(slot.slice(1).map((s) => ({ tgl: bagianLokal(s).tanggal, jam: bagianLokal(s).jam }))).toEqual([
+      { tgl: 13, jam: 10 }, { tgl: 13, jam: 13 }, { tgl: 13, jam: 16 },
+    ]);
+    // Sudah dekat jam tutup (16.30) -> hanya besok pagi/siang/sore.
+    const sore = slotKunjungan(dariLokal(2026, 12, 12, 16, 30), { jam_buka_mulai: 8, jam_buka_selesai: 17 });
+    expect(sore).toHaveLength(3);
+    for (const s of sore) expect(bagianLokal(s).tanggal).toBe(13);
+
     const sempit = slotKunjungan(sekarang, { jam_buka_mulai: 13, jam_buka_selesai: 16 });
-    for (const s of sempit) expect(bagianLokal(s).jam).toBeGreaterThanOrEqual(13);
+    for (const s of sempit) {
+      expect(bagianLokal(s).jam).toBeGreaterThanOrEqual(13);
+      expect(bagianLokal(s).jam).toBeLessThan(16);
+    }
     expect(slotValid(Math.round(slot[0].getTime() / 60000), sekarang, { jam_buka_mulai: 8, jam_buka_selesai: 17 })).not.toBeNull();
     expect(slotValid(Math.round(dariLokal(2026, 12, 13, 22).getTime() / 60000), sekarang, { jam_buka_mulai: 8, jam_buka_selesai: 17 })).toBeNull();
     expect(slotValid(Math.round(dariLokal(2026, 12, 11, 10).getTime() / 60000), sekarang, { jam_buka_mulai: 8, jam_buka_selesai: 17 })).toBeNull();
+  });
+
+  it("mengenali waktu kunjungan bebas yang diketik pembeli dan memeriksa jam buka", () => {
+    const jam = { jam_buka_mulai: 8, jam_buka_selesai: 17 };
+    const besokSore = bacaWaktuKunjungan("besok jam 3 sore", sekarang, jam);
+    expect(besokSore.status).toBe("valid");
+    if (besokSore.status === "valid") expect(bagianLokal(besokSore.waktu)).toMatchObject({ tanggal: 13, jam: 15, menit: 0 });
+
+    const hariIni = bacaWaktuKunjungan("hari ini jam 15.00", sekarang, jam);
+    expect(hariIni.status).toBe("valid");
+    if (hariIni.status === "valid") expect(bagianLokal(hariIni.waktu)).toMatchObject({ tanggal: 12, jam: 15, menit: 0 });
+
+    const lewat = bacaWaktuKunjungan("hari ini jam 09.00", sekarang, jam);
+    expect(lewat.status).toBe("sudah_lewat");
+
+    const tutup = bacaWaktuKunjungan("besok jam 8 malam", sekarang, jam);
+    expect(tutup.status).toBe("di_luar_jam_buka");
+
+    expect(bacaWaktuKunjungan("Saya mau datang besok", sekarang, jam).status).toBe("tidak_dikenali");
   });
 
   it("pengingat H-1 hanya untuk jadwal besok yang belum diingatkan", () => {

@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { Building2, ExternalLink, LogOut, Store } from "lucide-react";
+import { Building2, LogOut, Store } from "lucide-react";
 import { aksiKeluar } from "@/app/aksi";
 import { BannerChatBaru } from "@/components/banner-chat-baru";
 import { BilahPerintah } from "@/components/bilah-perintah";
 import { Logo, OrnamenMobil } from "@/components/logo";
 import { NavBawah, NavSamping } from "@/components/nav";
-import { TombolBagikanKatalog } from "@/components/tombol-bagikan";
+import { TombolSalin } from "@/components/tombol-salin";
 import { Titik } from "@/components/ui";
+import { tautanBot } from "@/lib/telegram-aturan";
 import { angkaDasbor, daftarLead, jumlahChatBelumDibaca, statusTelegram, workerHidup } from "@/server/kueri";
 import { ambilShowroom } from "@/server/repo";
 import { wajibMasuk } from "@/server/sesi";
@@ -49,14 +50,14 @@ export default async function LayoutAplikasi({ children }: { children: React.Rea
                 <p className="truncate text-xs text-white/45">{showroom.kota}</p>
               </div>
             </div>
-            <Link href={`/katalog/${showroom.slug}`} target="_blank" className="tombol tombol-emas mt-3 w-full py-1.5 text-xs">
-              Lihat katalog Anda
-              <ExternalLink size={13} aria-hidden="true" />
-            </Link>
-            <p className="mt-2.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/35">Bagikan ke pembeli</p>
-            <div className="mt-1.5 flex gap-1.5">
-              <TombolBagikanKatalog slug={showroom.slug} namaShowroom={showroom.nama} gelap ringkas />
-            </div>
+            {tg.tersambung && tg.username && (
+              <TombolSalin
+                teks={tautanBot(tg.username)}
+                label="Salin tautan bot Telegram"
+                className="tombol tombol-hantu mt-3 w-full py-1.5 text-xs"
+                ukuranIkon={13}
+              />
+            )}
           </div>
 
           <form action={aksiKeluar}>
@@ -71,7 +72,7 @@ export default async function LayoutAplikasi({ children }: { children: React.Rea
       <div className="flex min-w-0 flex-col pb-20 lg:pb-0">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-garis/70 bg-[#F8F6F1]/80 px-4 backdrop-blur-xl lg:px-8">
           <Link href="/dasbor" className="lg:hidden" aria-label="Dasbor"><Logo ukuran={28} teks={false} /></Link>
-          <BilahPerintah slugShowroom={showroom.slug} />
+          <BilahPerintah botUsername={tg.tersambung ? tg.username : null} />
           <div className="ml-auto flex items-center gap-2 text-xs font-medium">
             <Link
               href="/pengaturan"

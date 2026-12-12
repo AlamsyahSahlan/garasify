@@ -55,7 +55,7 @@ describe("Isolasi data antar showroom", () => {
     expect(mobilShowroom(a, avanzaA.id, db)?.model).toBe("Avanza");
   });
 
-  it("media: pemilik boleh semua medianya, showroom lain dan publik hanya media katalog", async () => {
+  it("media: pemilik boleh semua medianya (termasuk kiriman pembeli), showroom lain dan publik ditolak", async () => {
     const a = await isiDataContoh(db, { tanpaVideo: true });
     const b = showroomBaru("b@contoh.id");
     const fortuner = db.prepare("SELECT id FROM cars WHERE showroom_id = ? AND model = 'Fortuner'").get(a) as { id: number };
@@ -64,18 +64,23 @@ describe("Isolasi data antar showroom", () => {
     db.prepare("INSERT INTO car_media(showroom_id, car_id, jenis, label, path) VALUES (?, ?, 'foto', 'depan', ?)").run(a, avanza.id, `media/unggahan/${avanza.id}/1.jpg`);
     db.prepare("INSERT INTO car_media(showroom_id, car_id, jenis, label, path) VALUES (?, ?, 'foto', 'depan', ?)").run(a, fortuner.id, `media/unggahan/${fortuner.id}/1.jpg`);
     db.prepare("INSERT INTO ad_assets(showroom_id, car_id, jenis, path_atau_isi, status, dibuat_pada) VALUES (?, ?, 'video_tegak', ?, 'draf', ?)").run(a, avanza.id, `media/iklan/${avanza.id}/9-tegak.mp4`, waktu);
-    const publik = { sid: null, admin: false, kunciPengunjung: null };
-    const dariB = { ...publik, sid: b };
-    const dariA = { ...publik, sid: a };
+    const publik = { sid: null, admin: false };
+    const dariB = { sid: b, admin: false };
+    const dariA = { sid: a, admin: false };
 
-    expect(bolehAksesMedia(`media/unggahan/${avanza.id}/1.jpg`, dariB, db)).toBe(true); // tampil di katalog publik
-    expect(bolehAksesMedia(`media/unggahan/${fortuner.id}/1.jpg`, dariB, db)).toBe(false); // mobil terjual
+    expect(bolehAksesMedia(`media/unggahan/${avanza.id}/1.jpg`, dariA, db)).toBe(true);
+    expect(bolehAksesMedia(`media/unggahan/${avanza.id}/1.jpg`, dariB, db)).toBe(false);
+    expect(bolehAksesMedia(`media/unggahan/${avanza.id}/1.jpg`, publik, db)).toBe(false);
+    expect(bolehAksesMedia(`media/unggahan/${fortuner.id}/1.jpg`, dariB, db)).toBe(false);
     expect(bolehAksesMedia(`media/unggahan/${fortuner.id}/1.jpg`, dariA, db)).toBe(true);
-    expect(bolehAksesMedia(`media/iklan/${avanza.id}/9-tegak.mp4`, dariB, db)).toBe(false); // iklan masih draf
+    expect(bolehAksesMedia(`media/iklan/${avanza.id}/9-tegak.mp4`, dariB, db)).toBe(false);
     expect(bolehAksesMedia(`media/iklan/${avanza.id}/9-tegak.jpg`, dariA, db)).toBe(true);
     expect(bolehAksesMedia(`media/bukti/${a}/x.jpg`, dariB, db)).toBe(false);
-    expect(bolehAksesMedia(`media/bukti/${a}/x.jpg`, { ...publik, admin: true }, db)).toBe(true);
+    expect(bolehAksesMedia(`media/bukti/${a}/x.jpg`, { sid: null, admin: true }, db)).toBe(true);
+    expect(bolehAksesMedia(`media/unggahan/pemilik/${a}/tg.jpg`, dariA, db)).toBe(true);
     expect(bolehAksesMedia(`media/unggahan/pemilik/${a}/tg.jpg`, publik, db)).toBe(false);
+    expect(bolehAksesMedia(`media/unggahan/pembeli/${a}/tg.jpg`, dariA, db)).toBe(true);
+    expect(bolehAksesMedia(`media/unggahan/pembeli/${a}/tg.jpg`, dariB, db)).toBe(false);
     expect(bolehAksesMedia("media/kerja/x.jpg", dariA, db)).toBe(false);
   });
 });
@@ -182,7 +187,7 @@ describe("Ubah dan hapus mobil", () => {
 });
 
 describe("Jadwal manual dan jadwal ulang", () => {
-  it("tambah jadwal untuk pembeli baru, tolak waktu lampau, ubah jadwal mereset pengingat H-1 dan memberi tahu pembeli katalog", async () => {
+  it("tambah jadwal untuk pembeli baru, tolak waktu lampau, ubah jadwal mereset pengingat H-1 dan memberi tahu pembeli Telegram", async () => {
     const sid = await isiDataContoh(db, { tanpaVideo: true });
     const zona = ambilShowroom(sid, db).zona_waktu;
     const besok = tanggalLokal(Date.now() + HARI, zona);
@@ -196,6 +201,7 @@ describe("Jadwal manual dan jadwal ulang", () => {
     expect(bagianLokal(janjiBaru.waktu_kunjungan, zona)).toMatchObject({ jam: 10, menit: 30 });
 
     const siti = db.prepare("SELECT * FROM leads WHERE showroom_id = ? AND nama = 'Siti Rahmawati'").get(sid) as { id: number };
+    db.prepare("UPDATE leads SET telegram_chat_id = '888' WHERE id = ?").run(siti.id);
     const hasil = tambahJadwalManual(sid, { lead_id: siti.id, tanggal: besok, jam: "14:00" }, db);
     const idJanji = hasil.ok ? hasil.id! : 0;
     db.prepare("UPDATE appointments SET pengingat_terkirim = 1 WHERE id = ?").run(idJanji);
@@ -207,7 +213,7 @@ describe("Jadwal manual dan jadwal ulang", () => {
     expect(tanggalLokal(janji.waktu_kunjungan, zona)).toBe(lusa);
     const pesan = pesanLead(siti.id, db);
     expect(pesan.length).toBe(sebelum + 1);
-    expect(pesan.at(-1)).toMatchObject({ pengirim: "sinta", arah: "keluar", status_kirim: "terkirim" });
+    expect(pesan.at(-1)).toMatchObject({ pengirim: "sinta", arah: "keluar", status_kirim: "antre" });
     expect(pesan.at(-1)!.isi).toContain("Jadwal baru:");
 
     const lain = showroomBaru("b@contoh.id");
@@ -273,7 +279,7 @@ describe("Chat baru belum dibaca", () => {
     const sid = showroomBaru("a@contoh.id");
     const lain = showroomBaru("b@contoh.id");
     const buatLead = (s: number, nama: string) =>
-      Number(db.prepare("INSERT INTO leads(showroom_id, nama, sumber, status, dibuat_pada) VALUES (?, ?, 'katalog', 'baru', ?)").run(s, nama, new Date().toISOString()).lastInsertRowid);
+      Number(db.prepare("INSERT INTO leads(showroom_id, nama, sumber, status, dibuat_pada) VALUES (?, ?, 'telegram', 'baru', ?)").run(s, nama, new Date().toISOString()).lastInsertRowid);
     const budi = buatLead(sid, "Budi");
     const sari = buatLead(sid, "Sari");
     buatLead(sid, "Tanpa chat");
@@ -295,7 +301,7 @@ describe("Chat baru belum dibaca", () => {
   });
 });
 
-describe("Data mobil rapi di katalog", () => {
+describe("Data mobil rapi", () => {
   it("huruf awal merek, model, dan warna dirapikan; keterangan tanpa tipe tidak diawali titik", () => {
     const data = dataMobilSchema.parse({ merek: "toyota", model: "avanza", tahun: 2021, transmisi: "otomatis", bahan_bakar: "Bensin", warna: "silver  metalik", jarak_tempuh_km: 45000, harga: 195000000 });
     expect([data.merek, data.model, data.warna]).toEqual(["Toyota", "Avanza", "Silver Metalik"]);

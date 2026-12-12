@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Download, ExternalLink } from "lucide-react";
+import { Download } from "lucide-react";
 import { aksiSetujuiAset, aksiStatusMobil } from "@/app/aksi";
 import { FormBuatUlangVideo, FormHapusMobil, FormTambahMedia, FormUbahMobil, TombolHapusMedia } from "@/components/form-mobil";
 import { KalkulatorCicilan } from "@/components/kalkulator-cicilan";
@@ -12,17 +11,18 @@ import { JudulHalaman, Kosong, Lencana } from "@/components/ui";
 import { LABEL_STATUS_MOBIL } from "@/lib/agen";
 import { formatAngka, formatRupiah, LABEL_TRANSMISI, namaMobil } from "@/lib/format";
 import { urlMedia } from "@/lib/media";
+import { tautanBot } from "@/lib/telegram-aturan";
 import { LABEL_KLIP_TAMPIL, type AdAsset } from "@/lib/types";
 import { formatBulanTahun, formatTanggalJam } from "@/lib/waktu";
 import { cekKuotaVideo, infoPaket } from "@/server/kuota";
-import { jobRaraAktif, jobRaraTerakhir } from "@/server/kueri";
+import { jobRaraAktif, jobRaraTerakhir, statusTelegram } from "@/server/kueri";
 import { ambilShowroom, asetIklan, mediaMobil, mobilShowroom } from "@/server/repo";
 import { wajibMasuk } from "@/server/sesi";
 
 const JUDUL_TEKS: Record<string, string> = { teks_olx: "OLX", teks_facebook: "Facebook Marketplace", teks_instagram: "Instagram", teks_telegram: "Telegram" };
 const NADA_STATUS = { disetujui: "utama", draf: "kuning", ditolak: "netral" } as const;
 const LABEL_STATUS_ASET = { disetujui: "Disetujui", draf: "Menunggu persetujuan Anda", ditolak: "Ditolak" };
-const LABEL_VIDEO = { video_tegak: "Video tegak · untuk Status WA, Reels, TikTok", video_mendatar: "Video mendatar · untuk YouTube dan Facebook" } as const;
+const LABEL_VIDEO = { video_tegak: "Video tegak · untuk Reels, TikTok, dan Story", video_mendatar: "Video mendatar · untuk YouTube dan Facebook" } as const;
 
 function TombolPersetujuan({ aset, paket = false }: { aset: AdAsset; paket?: boolean }) {
   if (aset.status !== "draf") return null;
@@ -61,6 +61,7 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
   const vDatar = paket.find((a) => a.jenis === "video_mendatar");
   const teks = paket.filter((a) => a.jenis.startsWith("teks_")).sort((a, b) => Object.keys(JUDUL_TEKS).indexOf(a.jenis) - Object.keys(JUDUL_TEKS).indexOf(b.jenis));
   const adaDraf = paket.some((a) => a.status === "draf");
+  const tg = statusTelegram(sid);
   const kuota = infoPaket(sid);
   const sisaKuota = kuota.aturan.videoPer === "total"
     ? `sisa ${Math.max(0, kuota.aturan.maksVideo - kuota.video)} dari ${kuota.aturan.maksVideo} video`
@@ -71,7 +72,9 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
       <Penyegar detik={job ? 3 : 8} />
       <JudulHalaman judul={namaMobil(car)} keterangan={`${car.warna} · ${LABEL_TRANSMISI[car.transmisi]} · ${formatRupiah(car.harga)}`}
         aksi={<>
-          <Link href={`/katalog/${showroom.slug}/mobil/${car.id}`} target="_blank" className="tombol"><ExternalLink size={15} aria-hidden="true" />Lihat di katalog</Link>
+          {tg.tersambung && tg.username && (
+            <TombolSalin teks={tautanBot(tg.username, car.id)} label="Salin tautan Telegram mobil ini" />
+          )}
           <FormBuatUlangVideo carId={car.id} nonaktif={!!job} sisaKuota={sisaKuota} />
         </>} />
 
@@ -100,8 +103,8 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
               <div className="border-b border-emas-garis bg-emas-muda px-4 py-3 text-sm text-utama-tua">
                 <p className="font-semibold">Rara sudah membuat video dan teks iklan. Periksa dulu, lalu tekan &quot;Setujui iklan&quot;.</p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px]">
-                  <li>Setelah disetujui, video tampil di katalog dan Dimas mengirimkannya ke pembeli yang bertanya tentang mobil ini.</li>
-                  <li>Iklan <b>tidak</b> dipasang otomatis ke OLX atau Facebook. Unduh video dan salin teksnya bila ingin memasang sendiri.</li>
+                  <li>Setelah disetujui, Dimas langsung mengirimkannya ke pembeli yang bertanya tentang mobil ini di Telegram.</li>
+                  <li>Iklan <b>tidak</b> dipasang otomatis ke OLX, Instagram, atau Facebook. Unduh video dan salin teksnya untuk dipasang sendiri.</li>
                   <li>Kurang cocok? Tekan &quot;Tolak&quot;, lalu &quot;Buat ulang video&quot; ({sisaKuota}).</li>
                 </ul>
               </div>

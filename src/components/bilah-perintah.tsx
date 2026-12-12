@@ -32,7 +32,7 @@ type ItemPerintah = {
   tabBaru?: boolean;
   lencana?: string;
   aksen?: boolean;
-  ikon: "cari" | "mobil" | "pembeli" | "agen" | "tambah" | "katalog" | "kantor" | "dasbor" | "jadwal" | "laporan" | "atur";
+  ikon: "cari" | "mobil" | "pembeli" | "agen" | "tambah" | "telegram" | "kantor" | "dasbor" | "jadwal" | "laporan" | "atur";
 };
 
 function IkonItem({ jenis }: { jenis: ItemPerintah["ikon"] }) {
@@ -46,14 +46,14 @@ function IkonItem({ jenis }: { jenis: ItemPerintah["ikon"] }) {
     case "jadwal": return <CalendarDays className={`${cls} text-redup`} aria-hidden="true" />;
     case "laporan": return <BarChart3 className={`${cls} text-redup`} aria-hidden="true" />;
     case "atur": return <Settings className={`${cls} text-redup`} aria-hidden="true" />;
-    case "katalog": return <ExternalLink className={`${cls} text-utama`} aria-hidden="true" />;
+    case "telegram": return <ExternalLink className={`${cls} text-utama`} aria-hidden="true" />;
     case "agen": return <Sparkles className={`${cls} text-utama`} aria-hidden="true" />;
     default: return <UserRound className={`${cls} text-redup`} aria-hidden="true" />;
   }
 }
 
 /** Bilah Perintah & Pencarian Cepat (Ctrl+K) untuk melompat ke mobil, pembeli, ruangan agen 3D, atau aksi cepat. */
-export function BilahPerintah({ slugShowroom }: { slugShowroom: string }) {
+export function BilahPerintah({ botUsername }: { botUsername?: string | null }) {
   const router = useRouter();
   const [terbuka, setTerbuka] = useState(false);
   const [kueri, setKueri] = useState("");
@@ -111,7 +111,7 @@ export function BilahPerintah({ slugShowroom }: { slugShowroom: string }) {
     const aksiTetap: ItemPerintah[] = [
       { id: "aksi-tambah-mobil", kelompok: "Aksi cepat", judul: "Tambah unit mobil baru", keterangan: "Isi data mobil dan unggah foto atau video untuk dirakit Rara", href: "/mobil/baru", ikon: "tambah" },
       { id: "aksi-kantor", kelompok: "Aksi cepat", judul: "Masuk Kantor Virtual 3D", keterangan: "Temui lima agen di ruangannya masing-masing", href: "/kantor", ikon: "kantor" },
-      { id: "aksi-katalog", kelompok: "Aksi cepat", judul: "Buka katalog publik showroom", keterangan: "Lihat tampilan showroom yang dibagikan ke pembeli", href: `/katalog/${slugShowroom}`, tabBaru: true, ikon: "katalog" },
+      ...(botUsername ? [{ id: "aksi-telegram", kelompok: "Aksi cepat", judul: `Buka bot Telegram (@${botUsername})`, keterangan: "Lihat bot Telegram showroom yang dibagikan ke pembeli", href: `https://t.me/${botUsername}`, tabBaru: true, ikon: "telegram" as const }] : []),
       { id: "nav-dasbor", kelompok: "Halaman", judul: "Dasbor", keterangan: "Ringkasan stok, tren chat, dan hal yang perlu tindakan", href: "/dasbor", ikon: "dasbor" },
       { id: "nav-jadwal", kelompok: "Halaman", judul: "Jadwal kunjungan", keterangan: "Lihat dan tandai kedatangan calon pembeli", href: "/jadwal", ikon: "jadwal" },
       { id: "nav-laporan", kelompok: "Halaman", judul: "Laporan harian Lia", keterangan: "Lihat angka harian dan minta saran terbaru", href: "/laporan", ikon: "laporan" },
@@ -151,7 +151,7 @@ export function BilahPerintah({ slugShowroom }: { slugShowroom: string }) {
     }));
 
     return [...mobilItem, ...pembeliItem, ...aksiTetap.filter(cocok), ...agenItem.filter(cocok)];
-  }, [kueri, hasil, slugShowroom]);
+  }, [kueri, hasil, botUsername]);
 
   const jalankan = (item: ItemPerintah) => {
     setTerbuka(false);

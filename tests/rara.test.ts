@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { type BahanKlip, pilihPotongan, rencanakanSegmen, tebakLabel, urutkanKlip, type Sampel } from "@/agents/rara-logika";
-import { teksLayarCadangan, teksRaraValid } from "@/agents/rara";
+import { sisipkanTautanBot, teksCadangan, teksLayarCadangan, teksRaraValid } from "@/agents/rara";
 import { parseAnalisis } from "@/server/video";
-import type { Car } from "@/lib/types";
+import type { Car, Showroom } from "@/lib/types";
 
 function sampel(durasi: number, kecerahan: (t: number) => number, adegan: (t: number) => number = () => 0.01): Sampel[] {
   return Array.from({ length: durasi * 2 }, (_, i) => ({ t: i / 2, kecerahan: kecerahan(i / 2), adegan: adegan(i / 2) }));
@@ -97,5 +97,23 @@ describe("Rara: teks iklan", () => {
     expect(teksRaraValid({ ...baik, olx: "Dijual murah gan 🚗 Rp 195.000.000 saja" }, car)).toBeNull();
     expect(teksRaraValid({ ...baik, facebook: "Dijual Xpander 2019 harga Rp 175.000.000 untuk pembeli pertama." }, car)).toBeNull();
     expect(teksRaraValid({ ...baik, teks_layar: ["Mitsubishi Xpander Ultimate 2019 putih matic istimewa", "a b", "c d"] }, car)).toBeNull();
+  });
+
+  it("menyertakan tautan bot Telegram mobil di iklan OLX, Facebook, Instagram, dan Telegram", () => {
+    const showroom = { nama: "Jaya Mobil", alamat: "Jalan Merdeka 1", kota: "Makassar", jam_buka: "08.00–17.00 WITA", nomor_telepon: "0812-3456-7890" } as Showroom;
+    const hasil = teksCadangan({ ...car, id: 42, warna: "Putih", bahan_bakar: "Bensin" }, showroom, "JayaMobilBot");
+    const link = "https://t.me/JayaMobilBot?start=mobil_42";
+    expect(hasil.olx).toContain(link);
+    expect(hasil.facebook).toContain(link);
+    expect(hasil.instagram).toContain(link);
+    expect(hasil.telegram).toContain(link);
+    // Tagar Instagram tetap di akhir setelah tautan.
+    expect(hasil.instagram.indexOf(link)).toBeLessThan(hasil.instagram.indexOf("#mobilbekas"));
+    // Tidak menggandakan tautan bila sudah ada.
+    const ulang = sisipkanTautanBot(hasil, link);
+    expect(ulang.olx.split(link)).toHaveLength(2);
+    // Tanpa bot tersambung, tidak ada tautan Telegram.
+    const tanpaBot = teksCadangan({ ...car, id: 42, warna: "Putih", bahan_bakar: "Bensin" }, showroom, null);
+    expect(tanpaBot.olx).not.toContain("t.me/");
   });
 });

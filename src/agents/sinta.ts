@@ -21,7 +21,7 @@ export type AksiTindakLanjut = "ingatkan" | "nonaktifkan" | null;
 export function aksiTindakLanjut(lead: Pick<Lead, "status" | "sumber" | "jumlah_pengingat" | "terakhir_pesan_masuk" | "terakhir_dihubungi" | "agen_aktif">,
   sekarang: Date, batas: number, paksa = false): AksiTindakLanjut {
   if (lead.status !== "tertarik") return null;
-  if (lead.sumber !== "telegram" && lead.sumber !== "katalog") return null;
+  if (lead.sumber !== "telegram") return null;
   if (lead.agen_aktif === "pemilik") return null;
   const t = sekarang.getTime();
   const diamCukup = paksa || !lead.terakhir_pesan_masuk || t - Date.parse(lead.terakhir_pesan_masuk) >= JAM_24;
@@ -31,19 +31,120 @@ export function aksiTindakLanjut(lead: Pick<Lead, "status" | "sumber" | "jumlah_
   return "ingatkan";
 }
 
-/** Dua jadwal kunjungan berikutnya di dalam jam buka (besok pukul 10.00 dan 14.00, menyesuaikan jam buka). */
+/**
+ * Pilihan jadwal fleksibel di dalam jam buka:
+ * - 1 slot hari ini bila masih dalam jam buka (minimal 1 jam dari sekarang);
+ * - slot besok pagi (10.00), siang (13.00), dan sore (16.00), menyesuaikan jam buka showroom.
+ */
 type JamBuka = Pick<Showroom, "jam_buka_mulai" | "jam_buka_selesai"> & { zona_waktu?: string };
 
 export function slotKunjungan(sekarang: Date, showroom: JamBuka): Date[] {
   const zona = showroom.zona_waktu ?? ZONA_BAWAAN;
-  const besok = tambahHari(tanggalLokal(sekarang, zona), 1);
-  const [t, b, h] = besok.split("-").map(Number);
   const mulai = showroom.jam_buka_mulai;
   const selesai = showroom.jam_buka_selesai;
-  const pagi = Math.min(Math.max(10, mulai + 1), selesai - 1);
-  const siang = Math.min(Math.max(14, pagi + 2), selesai - 1);
-  const jam = siang > pagi ? [pagi, siang] : [mulai, Math.max(mulai, selesai - 1)];
-  return jam.map((j) => dariLokal(t, b, h, j, 0, zona));
+  const maksJam = Math.max(mulai, selesai - 1);
+  const hasil: Date[] = [];
+
+  const hariIni = tanggalLokal(sekarang, zona);
+  const kini = bagianLokal(sekarang, zona);
+  const jamMinimalHariIni = kini.jam + (kini.menit >= 30 ? 2 : 1);
+  const jamHariIni = Math.max(mulai, jamMinimalHariIni);
+  if (jamHariIni < selesai) {
+    const [th, bl, tg] = hariIni.split("-").map(Number);
+    const d = dariLokal(th, bl, tg, jamHariIni, 0, zona);
+    if (d.getTime() > sekarang.getTime()) hasil.push(d);
+  }
+
+  const besok = tambahHari(hariIni, 1);
+  const [t, b, h] = besok.split("-").map(Number);
+  const clamp = (j: number) => Math.min(Math.max(j, mulai), maksJam);
+  const jamBesok = [...new Set([clamp(10), clamp(13), clamp(16)])].sort((a, c) => a - c);
+  for (const j of jamBesok) hasil.push(dariLokal(t, b, h, j, 0, zona));
+  return hasil;
+}
+
+const HARI_PEKAN: Record<string, number> = { minggu: 0, ahad: 0, senin: 1, selasa: 2, rabu: 3, kamis: 4, jumat: 5, "jum'at": 5, sabtu: 6 };
+
+export type HasilWaktuKunjungan =
+  | { status: "valid"; waktu: Date }
+  | { status: "di_luar_jam_buka"; waktu: Date }
+  | { status: "sudah_lewat"; waktu: Date }
+  | { status: "tidak_dikenali" };
+
+/**
+ * Mengenali waktu kunjungan bebas yang diketik pembeli, misalnya:
+ * "besok jam 3 sore", "hari ini jam 15.00", "lusa jam 10 pagi", "senin jam 2 siang", atau "besok sore".
+ */
+export function bacaWaktuKunjungan(teks: string, sekarang: Date, showroom: JamBuka): HasilWaktuKunjungan {
+  const t = teks.toLowerCase();
+  const zona = showroom.zona_waktu ?? ZONA_BAWAAN;
+  const hariIni = tanggalLokal(sekarang, zona);
+  const mulai = showroom.jam_buka_mulai;
+  const selesai = showroom.jam_buka_selesai;
+
+  // 1. Cari indikasi hari
+  let tanggalTarget: string | null = null;
+  if (/\b(hari ini|siang ini|sore ini|pagi ini|nanti|sebentar lagi)\b/.test(t)) {
+    tanggalTarget = hariIni;
+  } else if (/\bbesok\b/.test(t)) {
+    tanggalTarget = tambahHari(hariIni, 1);
+  } else if (/\blusa\b/.test(t)) {
+    tanggalTarget = tambahHari(hariIni, 2);
+  } else {
+    const namaHari = t.match(/\b(minggu|ahad|senin|selasa|rabu|kamis|jum'?at|sabtu)\b/);
+    if (namaHari) {
+      const targetDow = HARI_PEKAN[namaHari[1]];
+      const [th, bl, tg] = hariIni.split("-").map(Number);
+      const kiniDow = new Date(Date.UTC(th, bl - 1, tg)).getUTCDay();
+      const selisih = (targetDow - kiniDow + 7) % 7 || 7;
+      tanggalTarget = tambahHari(hariIni, selisih);
+    }
+  }
+
+  // 2. Cari jam dan menit eksplisit ("jam 3 sore", "jam 15.00", "pukul 14:30", "15:00")
+  const cocokJam = t.match(/(?:jam|pukul|pkl\.?)\s*(\d{1,2})(?:[:.](\d{2}))?(?:\s*(pagi|siang|sore|malam))?/)
+    ?? t.match(/(?<!\d)(\d{1,2}):(\d{2})(?!\d)(?:\s*(pagi|siang|sore|malam))?/);
+
+  let jam: number | null = null;
+  let menit = 0;
+
+  if (cocokJam) {
+    let j = Number(cocokJam[1]);
+    menit = cocokJam[2] ? Number(cocokJam[2]) : 0;
+    if (j > 23 || menit > 59) return { status: "tidak_dikenali" };
+    const periode = cocokJam[3] ?? (t.match(/\b(pagi|siang|sore|malam)\b/)?.[1] ?? null);
+    if (periode === "siang" && j >= 1 && j <= 4) j += 12;
+    else if (periode === "sore" && j >= 1 && j <= 7) j += 12;
+    else if (periode === "malam" && j >= 1 && j <= 11) j += 12;
+    else if (!periode && j >= 1 && j <= 6 && mulai >= 7) j += 12;
+    jam = j;
+  } else if (tanggalTarget) {
+    // Hari disebut bersama periode tanpa angka, mis. "besok sore" atau "hari ini siang".
+    const periode = t.match(/\b(pagi|siang|sore|malam)\b/)?.[1];
+    if (!periode) return { status: "tidak_dikenali" };
+    const maksJam = Math.max(mulai, selesai - 1);
+    if (periode === "pagi") jam = Math.min(Math.max(10, mulai), maksJam);
+    else if (periode === "siang") jam = Math.min(Math.max(13, mulai), maksJam);
+    else if (periode === "sore") jam = Math.min(Math.max(16, mulai), maksJam);
+    else jam = 20;
+  }
+
+  if (jam === null) return { status: "tidak_dikenali" };
+
+  // Jika hanya menyebut jam tanpa hari ("jam 3 sore"), pilih hari ini bila masih di depan, atau besok.
+  let tgl = tanggalTarget;
+  if (!tgl) {
+    const [th, bl, tg] = hariIni.split("-").map(Number);
+    const cobaHariIni = dariLokal(th, bl, tg, jam, menit, zona);
+    tgl = cobaHariIni.getTime() > sekarang.getTime() ? hariIni : tambahHari(hariIni, 1);
+  }
+
+  const [th, bl, tg] = tgl.split("-").map(Number);
+  const waktu = dariLokal(th, bl, tg, jam, menit, zona);
+  if (waktu.getTime() <= sekarang.getTime()) return { status: "sudah_lewat", waktu };
+  if (waktu.getTime() - sekarang.getTime() > 30 * JAM_24) return { status: "tidak_dikenali" };
+  if (jam < mulai || jam >= selesai) return { status: "di_luar_jam_buka", waktu };
+  return { status: "valid", waktu };
 }
 
 export function labelSlot(waktu: Date, zona: string = ZONA_BAWAAN): string {
@@ -66,7 +167,7 @@ export function pesanPengingat(lead: Lead, car: Car | undefined, showroom: Showr
 
 export function pesanTawarJadwal(car: Car | undefined, showroom: Showroom): string {
   const mobil = car ? ` untuk melihat ${namaMobilPendek(car)}` : "";
-  return `Baik, Bapak/Ibu. Kami dengan senang hati menerima kunjungan Bapak/Ibu${mobil} di ${showroom.nama}.\n\nSilakan pilih waktu kunjungan melalui tombol di bawah.`;
+  return `Baik, Bapak/Ibu. Kami dengan senang hati menerima kunjungan Bapak/Ibu${mobil} di ${showroom.nama} (buka pukul ${showroom.jam_buka}).\n\nSilakan pilih waktu kunjungan melalui tombol di bawah, atau ketik langsung waktu yang Bapak/Ibu inginkan (misalnya "besok jam 3 sore").`;
 }
 
 export function pesanKonfirmasi(waktu: Date, car: Car | undefined, showroom: Showroom): string {

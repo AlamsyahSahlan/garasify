@@ -17,18 +17,24 @@ Tanpa emoji, tanpa bahasa gaul, tanpa singkatan. Maksimal 25 kata. Jawab hanya k
 
 export const DISCLAIMER_FAJAR = "Simulasi ini merupakan perkiraan. Angka pasti ditentukan oleh perusahaan pembiayaan.";
 
-/** Mengenali uang muka: "dp 30%", "uang muka 50 juta", "DP 100.000.000", "dp 75jt". */
-export function bacaUangMuka(teks: string, harga: number): number | null {
+/**
+ * Mengenali uang muka: "dp 30%", "uang muka 50 juta", "DP 100.000.000", "dp 75jt".
+ * Bila `wajibKataKunci` false (pembeli baru saja ditanya Fajar soal uang muka), angka/persen langsung seperti "35%" atau "50 juta" juga dikenali.
+ */
+export function bacaUangMuka(teks: string, harga: number, wajibKataKunci = true): number | null {
   const t = teks.toLowerCase().replace(/,/g, ".");
-  if (!/(dp|uang muka|down ?payment)/.test(t)) return null;
-  const persenCocok = t.match(/(?:dp|uang muka|down ?payment)[^\d]{0,15}(\d{1,2}(?:\.\d+)?)\s*(?:%|persen)/);
+  const adaKataKunci = /(dp|uang muka|down ?payment)/.test(t);
+  if (wajibKataKunci && !adaKataKunci) return null;
+  const awalan = adaKataKunci ? "(?:dp|uang muka|down ?payment)[^\\d]{0,15}" : "(?:^|\\s|rp\\.?\\s*)";
+  const persenCocok = t.match(new RegExp(`${awalan}(\\d{1,2}(?:\\.\\d+)?)\\s*(?:%|persen)`));
   if (persenCocok) {
     const p = Number(persenCocok[1]);
     if (p > 0 && p < 100) return bulatkanRibuan((harga * p) / 100);
   }
-  const angka = t.match(/(?:dp|uang muka|down ?payment)[^\d]{0,15}(\d[\d.]*)\s*(juta|jt|rb|ribu)?/);
+  const angka = t.match(new RegExp(`${awalan}(\\d[\\d.]*)\\s*(juta|jt|rb|ribu)?`));
   if (angka) {
     const satuan = angka[2];
+    if (!adaKataKunci && !satuan && !/rp/i.test(t)) return null;
     let n = Number(satuan ? angka[1] : angka[1].replace(/\./g, ""));
     if (satuan === "juta" || satuan === "jt") n *= 1_000_000;
     if (satuan === "rb" || satuan === "ribu") n *= 1_000;
@@ -37,7 +43,7 @@ export function bacaUangMuka(teks: string, harga: number): number | null {
   return null;
 }
 
-/** Rincian simulasi per baris (tanpa blok kode) agar mudah dibaca di Telegram dan katalog. */
+/** Rincian simulasi per baris (tanpa blok kode) agar mudah dibaca di Telegram. */
 export function tabelTeks(car: Pick<Car, "harga">, uangMuka: number, bunga: number): string {
   const baris = tabelSimulasi(car.harga, uangMuka, bunga);
   const persenDp = Math.round((uangMuka / car.harga) * 100);
@@ -58,7 +64,9 @@ export function pembukaCadangan(car: Car): string {
 
 export function tombolUangMuka(carId: number): Tombol[] {
   return [
+    { teks: "Uang muka 15%", data: `dp:${carId}:15` },
     { teks: "Uang muka 20%", data: `dp:${carId}:20` },
+    { teks: "Uang muka 25%", data: `dp:${carId}:25` },
     { teks: "Uang muka 30%", data: `dp:${carId}:30` },
     TOMBOL_MOBIL_LAIN,
   ];
@@ -68,7 +76,7 @@ export function tombolUangMuka(carId: number): Tombol[] {
 export function pesanTanyaUangMuka(car: Car): PesanKeluar {
   return {
     pengirim: "fajar",
-    isi: `Baik, Bapak/Ibu. Kami akan menghitung simulasi kredit ${namaMobilPendek(car)} seharga ${formatRupiah(car.harga)}.\n\nSilakan pilih besar uang muka melalui tombol di bawah.`,
+    isi: `Baik, Bapak/Ibu. Kami akan menghitung simulasi kredit ${namaMobilPendek(car)} seharga ${formatRupiah(car.harga)}.\n\nSilakan pilih besar uang muka melalui tombol di bawah, atau ketik langsung sesuai keinginan Bapak/Ibu (misalnya DP 50 juta atau uang muka 35%).`,
     tombol: tombolUangMuka(car.id),
   };
 }

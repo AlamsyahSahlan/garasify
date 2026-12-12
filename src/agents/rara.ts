@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { formatRupiah, LABEL_TRANSMISI, namaMobil, namaMobilPendek, rupiahSingkat } from "@/lib/format";
+import { tautanBot } from "@/lib/telegram-aturan";
 import type { Car, Showroom } from "@/lib/types";
 import { formatBulanTahun } from "@/lib/waktu";
 import { bersihkanTeksAgen, lolosGayaFormal } from "@/agents/gaya";
@@ -20,14 +21,14 @@ Tulis HANYA dari data mobil yang diberikan. Jangan mengarang fitur, riwayat serv
 Bahasa Indonesia formal dan sopan, kalimat baku, tanpa emoji, tanpa bahasa gaul, tanpa singkatan chat, tanpa kata berlebihan.
 teks_layar: tepat 3 teks pendek untuk video, masing-masing maksimal 6 kata, contoh "Xpander 2019 · Matic", "45.000 km · Pajak hidup", "Rp 195 juta".
 olx: maksimal 700 karakter. facebook: maksimal 500 karakter. instagram: maksimal 500 karakter, boleh 3 tagar di akhir. telegram: maksimal 300 karakter.
-Sertakan harga persis seperti data dan ajakan berkunjung ke showroom. Jangan menawarkan potongan harga.`;
+Sertakan harga persis seperti data, ajakan berkunjung ke showroom, dan tautan_telegram bila tersedia. Jangan menawarkan potongan harga.`;
 
 export const teksRaraSchema = z.object({
   teks_layar: z.array(z.string().min(2).max(48)).min(3).max(3),
-  olx: z.string().min(40).max(900),
-  facebook: z.string().min(40).max(700),
-  instagram: z.string().min(40).max(700),
-  telegram: z.string().min(20).max(400),
+  olx: z.string().min(40).max(950),
+  facebook: z.string().min(40).max(750),
+  instagram: z.string().min(40).max(750),
+  telegram: z.string().min(20).max(450),
 });
 export type TeksRara = z.infer<typeof teksRaraSchema>;
 
@@ -40,6 +41,25 @@ export function teksLayarCadangan(car: Car): string[] {
   ];
 }
 
+/** Memastikan tautan langsung ke bot Telegram mobil ini tercantum di keempat teks iklan bila bot tersambung. */
+export function sisipkanTautanBot(teks: TeksRara, tautan: string | null): TeksRara {
+  if (!tautan) return teks;
+  const tambah = (isi: string, kalimat: string) => (isi.includes(tautan) ? isi : `${isi.trim()} ${kalimat}`);
+  const tambahIg = (isi: string) => {
+    if (isi.includes(tautan)) return isi;
+    const idxTagar = isi.indexOf("\n\n#");
+    if (idxTagar !== -1) return `${isi.slice(0, idxTagar).trim()} Tanya langsung lewat Telegram: ${tautan}${isi.slice(idxTagar)}`;
+    return `${isi.trim()} Tanya langsung lewat Telegram: ${tautan}`;
+  };
+  return {
+    teks_layar: teks.teks_layar,
+    olx: tambah(teks.olx, `Info lengkap, video, dan simulasi kredit lewat Telegram: ${tautan}`),
+    facebook: tambah(teks.facebook, `Tanya langsung lewat Telegram: ${tautan}`),
+    instagram: tambahIg(teks.instagram),
+    telegram: tambah(teks.telegram, `Lihat rincian, video, dan simulasi kredit: ${tautan}`),
+  };
+}
+
 export function teksCadangan(car: Car, showroom: Showroom, botUsername?: string | null): TeksRara {
   const transmisi = LABEL_TRANSMISI[car.transmisi] ?? car.transmisi;
   const pajak = car.pajak_berlaku_sampai ? `pajak berlaku hingga ${formatBulanTahun(car.pajak_berlaku_sampai)}` : "pajak akan dikonfirmasi";
@@ -47,14 +67,15 @@ export function teksCadangan(car: Car, showroom: Showroom, botUsername?: string 
   const lokasi = `${showroom.nama}, ${showroom.alamat}, ${showroom.kota}. Buka setiap hari pukul ${showroom.jam_buka}.`;
   const kondisi = car.kondisi ? ` Kondisi: ${car.kondisi}.` : "";
   const kelengkapan = car.kelengkapan ? ` Kelengkapan: ${car.kelengkapan}.` : "";
-  const bot = botUsername ? ` Tanyakan melalui Telegram @${botUsername}.` : "";
-  return {
+  const tautan = botUsername ? tautanBot(botUsername, car.id) : null;
+  const dasar: TeksRara = {
     teks_layar: teksLayarCadangan(car),
     olx: `Dijual ${inti}${kondisi}${kelengkapan} Harga ${formatRupiah(car.harga)}. Unit dapat dilihat langsung di ${lokasi} Hubungi ${showroom.nomor_telepon}.`,
-    facebook: `Dijual ${inti} Harga ${formatRupiah(car.harga)}.${kondisi} Silakan berkunjung ke ${lokasi} Telepon ${showroom.nomor_telepon}.${bot}`,
-    instagram: `${namaMobilPendek(car)} tersedia di ${showroom.nama}. ${inti} Harga ${formatRupiah(car.harga)}. Kunjungi kami di ${showroom.alamat}, ${showroom.kota}.${bot}\n\n#mobilbekas #${showroom.kota.toLowerCase().replace(/\s+/g, "")} #${showroom.nama.toLowerCase().replace(/\s+/g, "")}`,
+    facebook: `Dijual ${inti} Harga ${formatRupiah(car.harga)}.${kondisi} Silakan berkunjung ke ${lokasi} Telepon ${showroom.nomor_telepon}.`,
+    instagram: `${namaMobilPendek(car)} tersedia di ${showroom.nama}. ${inti} Harga ${formatRupiah(car.harga)}. Kunjungi kami di ${showroom.alamat}, ${showroom.kota}.\n\n#mobilbekas #${showroom.kota.toLowerCase().replace(/\s+/g, "")} #${showroom.nama.toLowerCase().replace(/\s+/g, "")}`,
     telegram: `${namaMobilPendek(car)}, ${transmisi}, ${car.jarak_tempuh_km.toLocaleString("id-ID")} km. Harga ${formatRupiah(car.harga)}. Lihat langsung di ${showroom.nama}, ${showroom.kota}.`,
   };
+  return sisipkanTautanBot(dasar, tautan);
 }
 
 /** Validasi ulang keluaran Copilot: teks layar ≤6 kata, gaya formal, harga sesuai data. */
@@ -119,6 +140,7 @@ export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCo
     const segmen = rencanakanSegmen(bahan);
     lapor(22, "Menulis teks iklan");
     const bot = getSetelan(sid, "telegram_bot_token", db) ? getSetelan(sid, "telegram_bot_username", db) : null;
+    const tautan = bot ? tautanBot(bot, car.id) : null;
     let teks = teksCadangan(car, showroom, bot);
     let mode: "copilot" | "cadangan" = "cadangan";
     if (!opsi.tanpaCopilot) {
@@ -129,9 +151,10 @@ export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCo
             pajak_berlaku_sampai: car.pajak_berlaku_sampai ? formatBulanTahun(car.pajak_berlaku_sampai) : null, kondisi: car.kondisi, kelengkapan: car.kelengkapan },
           showroom: { nama: showroom.nama, alamat: showroom.alamat, kota: showroom.kota, telepon: showroom.nomor_telepon, jam_buka: showroom.jam_buka },
           telegram_bot: bot ? `@${bot}` : null,
+          tautan_telegram: tautan,
         }, teksRaraSchema);
         const valid = teksRaraValid(hasil, car);
-        if (valid) { teks = valid; mode = "copilot"; }
+        if (valid) { teks = sisipkanTautanBot(valid, tautan); mode = "copilot"; }
       } catch { /* mode cadangan */ }
     }
     const byId = new Map(bahan.map((b) => [b.id, b]));

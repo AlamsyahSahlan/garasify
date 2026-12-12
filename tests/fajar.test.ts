@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bacaUangMuka, bulatkanRibuan, DISCLAIMER_FAJAR, hitungCicilan, tabelSimulasi, tabelTeks } from "@/agents/fajar";
+import { bacaUangMuka, bulatkanRibuan, DISCLAIMER_FAJAR, hitungCicilan, tabelSimulasi, tabelTeks, tombolUangMuka } from "@/agents/fajar";
 import type { Car } from "@/lib/types";
 
 const mobil = { id: 1, merek: "Mitsubishi", model: "Xpander", varian: null, tahun: 2019, transmisi: "otomatis", harga: 195_000_000 } as Car;
@@ -31,12 +31,19 @@ describe("Fajar: simulasi kredit bunga flat", () => {
     expect(() => hitungCicilan(100_000_000, 100_000_000, 5.5, 12)).toThrow();
   });
 
-  it("membaca uang muka dari pesan pembeli", () => {
+  it("membaca uang muka dari pesan pembeli (dengan atau tanpa kata kunci saat Fajar menunggu)", () => {
     expect(bacaUangMuka("Kalau DP 30% berapa cicilannya?", 195_000_000)).toBe(58_500_000);
     expect(bacaUangMuka("uang muka 50 juta bisa?", 195_000_000)).toBe(50_000_000);
+    expect(bacaUangMuka("uang muka 35%", 195_000_000)).toBe(68_250_000);
     expect(bacaUangMuka("dp 40jt", 195_000_000)).toBe(40_000_000);
     expect(bacaUangMuka("DP Rp 60.000.000", 195_000_000)).toBe(60_000_000);
     expect(bacaUangMuka("bisa kredit?", 195_000_000)).toBeNull();
+    expect(bacaUangMuka("35%", 195_000_000, false)).toBe(68_250_000);
+    expect(bacaUangMuka("50 juta", 195_000_000, false)).toBe(50_000_000);
+  });
+
+  it("tombol uang muka menawarkan pilihan 15%, 20%, 25%, dan 30%", () => {
+    expect(tombolUangMuka(7).map((t) => t.data)).toEqual(["dp:7:15", "dp:7:20", "dp:7:25", "dp:7:30", "ml"]);
   });
 
   it("tabel teks memuat semua tenor dan disclaimer tetap dipakai", () => {

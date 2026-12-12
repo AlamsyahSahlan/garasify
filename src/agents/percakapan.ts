@@ -1,19 +1,19 @@
 import { namaMobilPendek } from "@/lib/format";
-import type { Car, CarMedia, LabelKlip, Lead, Tombol } from "@/lib/types";
+import type { Car, CarMedia, LabelKlip, Lead, Showroom, Tombol } from "@/lib/types";
 import { LABEL_KLIP_TAMPIL } from "@/lib/types";
 import { lampiranLokasi } from "@/lib/peta";
-import { formatTanggalJam } from "@/lib/waktu";
+import { formatTanggalJam, salamWaktu } from "@/lib/waktu";
 import {
   type Bagian, detailMobil, INSTRUKSI_DIMAS, inputCopilotDimas, type JenisMedia, kenaliNiat, NAMA_BAGIAN, periksaJawabanCopilot, PESAN_PERLU_PEMILIK,
-  putuskanCadangan, TOMBOL_MOBIL_LAIN, tombolMobil,
+  pesanLokasi, putuskanCadangan, TOMBOL_MOBIL_LAIN, tombolMobil,
 } from "@/agents/dimas";
 import { bacaUangMuka, buatSimulasi, pesanTanyaUangMuka } from "@/agents/fajar";
-import { pesanKonfirmasi, pesanTawarJadwal, slotKunjungan, slotValid, tombolSlot } from "@/agents/sinta";
+import { bacaWaktuKunjungan, pesanKonfirmasi, pesanTawarJadwal, slotKunjungan, slotValid, tombolSlot } from "@/agents/sinta";
 import { copilotTeks } from "@/server/copilot";
 import { getDb, getSetelan, sekarangIso, type Db } from "@/server/db";
 import { gambarMobil, kolaseMobil, labelMobil } from "@/server/kolase";
 import {
-  ambilLead, ambilMobil, ambilShowroom, antrekanJob, asetTerbaru, catatAktivitas, cariMobilDariTeks, daftarMobil, pesanLead,
+  ambilLead, ambilMobil, ambilShowroom, antrekanJob, asetTerbaru, catatAktivitas, cariSemuaMobilDariTeks, daftarMobil, pesanLead,
   perbaruiLead, simpanPesanKeluar, type PesanKeluar,
 } from "@/server/repo";
 
@@ -46,6 +46,8 @@ function tandaiTertarik(lead: Lead, carId: number | null, db: Db) {
   if (Object.keys(data).length) perbaruiLead(lead.id, data, db);
 }
 
+export const MOBIL_PER_HALAMAN = 6;
+
 export function tombolPilihMobil(mobil: Car[], n = 3): Tombol[] {
   return mobil.slice(0, n).map((m) => ({ teks: labelMobil(m), data: `m:${m.id}` }));
 }
@@ -54,13 +56,40 @@ export function mobilTerbaru(sid: number, db: Db, n = 3): Car[] {
   return daftarMobil(sid, db).filter((m) => m.status === "tersedia").slice(0, n);
 }
 
-/** Pesan daftar mobil: satu gambar berisi foto setiap mobil, dengan nama yang sama seperti tulisan tombolnya. */
-export async function pesanDaftarMobil(sid: number, isi: string, n: number, db: Db): Promise<PesanKeluar> {
+/** Balasan jujur bila showroom belum punya unit tersedia: tawarkan kirim pertanyaan atau nomor telepon, tanpa tombol mobil kosong. */
+export function pesanStokKosong(pembuka?: string): PesanKeluar {
+  const inti = "Mohon maaf, Bapak/Ibu, saat ini stok mobil kami sedang diperbarui dan belum ada unit yang tersedia. " +
+    "Bapak/Ibu dapat menuliskan mobil yang sedang dicari atau membagikan nomor telepon agar pemilik showroom segera menghubungi saat unit tersedia.";
+  return {
+    pengirim: "dimas",
+    isi: pembuka ? `${pembuka}\n\n${inti}` : inti,
+    lampiran: null,
+    tombol: [{ teks: "Bagikan nomor telepon", data: "__kontak" }],
+  };
+}
+
+/**
+ * Pesan daftar mobil: satu gambar berisi foto setiap mobil, dengan nama yang sama seperti tulisan tombolnya.
+ * Mendukung halaman (6 mobil per halaman dengan tombol Halaman sebelumnya / Halaman berikutnya) dan kondisi stok kosong.
+ */
+export async function pesanDaftarMobil(sid: number, isi: string, n = MOBIL_PER_HALAMAN, db: Db = getDb(), halaman = 1): Promise<PesanKeluar> {
   const tersedia = mobilTerbaru(sid, db, Infinity);
-  const mobil = tersedia.slice(0, n);
+  if (!tersedia.length) return pesanStokKosong();
+  const totalHalaman = Math.max(1, Math.ceil(tersedia.length / n));
+  const hal = Math.min(Math.max(1, halaman), totalHalaman);
+  const awal = (hal - 1) * n;
+  const mobil = tersedia.slice(awal, awal + n);
   const tombol = tombolPilihMobil(mobil, n);
-  if (tersedia.length > n) tombol.push(TOMBOL_MOBIL_LAIN);
-  return { pengirim: "dimas", isi, lampiran: await kolaseMobil(mobil, db), tombol };
+  let teks = isi;
+  if (n < MOBIL_PER_HALAMAN) {
+    // Tampilan ringkas (misalnya /start 3 unit): tawarkan "Lihat mobil lain" bila stok lebih dari n.
+    if (tersedia.length > n) tombol.push(TOMBOL_MOBIL_LAIN);
+  } else {
+    if (hal > 1) tombol.push({ teks: "Halaman sebelumnya", data: `ml:${hal - 1}` });
+    if (hal < totalHalaman) tombol.push({ teks: "Halaman berikutnya", data: `ml:${hal + 1}` });
+    if (totalHalaman > 1) teks = `${isi}\n\nHalaman ${hal} dari ${totalHalaman} (${tersedia.length} mobil tersedia).`;
+  }
+  return { pengirim: "dimas", isi: teks, lampiran: await kolaseMobil(mobil, db), tombol };
 }
 
 /**
@@ -90,7 +119,7 @@ export function teruskanKePemilik(lead: Lead, teks: string, db: Db = getDb()) {
   const sid = lead.showroom_id;
   if (!getSetelan(sid, "telegram_owner_chat_id", db) || getSetelan(sid, "telegram_teruskan_chat", db) === "0") return;
   if (lead.agen_aktif === "pemilik") return; // saat diambil alih, pesan sudah diteruskan ke pemilik
-  const sumber = lead.sumber === "telegram" ? "Telegram" : "katalog";
+  const sumber = lead.sumber === "manual" ? "Manual" : "Telegram";
   antrekanJob(sid, "kirim_pemilik", {
     teks: `Chat dari ${lead.nama} (${sumber}):\n${teks.slice(0, 500)}`,
     tombol: [tombolBalas(lead)],
@@ -194,7 +223,7 @@ export async function kirimBagian(lead: Lead, car: Car, bagian: Bagian[], jenis:
     isi: `Mohon maaf, Bapak/Ibu, ${teksJenis(jenis)} bagian ${nama} ${namaMobilPendek(car)} belum tersedia.\n\nPemilik showroom akan segera mengirimkannya melalui chat ini.`,
   }, db);
   perbaruiLead(lead.id, { perlu_pemilik: 1 }, db);
-  const sumber = lead.sumber === "telegram" ? "Telegram" : "katalog";
+  const sumber = lead.sumber === "manual" ? "Manual" : "Telegram";
   antrekanJob(lead.showroom_id, "kirim_pemilik", {
     teks: `Permintaan dari ${lead.nama} (${sumber}):\n${teksJenis(jenis)} bagian ${nama} ${namaMobilPendek(car)} belum tersedia.\n\n` +
       "Tekan Kirim foto/video, lalu kirim dari HP Anda. Berkas akan diteruskan ke pembeli dan disimpan ke data mobil.",
@@ -209,7 +238,38 @@ export async function tawarkanJadwal(lead: Lead, car: Car | undefined, db: Db) {
   const slot = slotKunjungan(new Date(), showroom);
   simpanPesanKeluar(lead, { pengirim: "sinta", isi: pesanTawarJadwal(car, showroom), tombol: tombolSlot(slot, showroom.zona_waktu) }, db);
   perbaruiLead(lead.id, { agen_aktif: "sinta" }, db);
-  catatAktivitas(lead.showroom_id, { agen: "sinta", aksi: "tawarkan_jadwal", ringkasan: `Menawarkan 2 jadwal kunjungan kepada ${lead.nama}`, ref_id: lead.id }, db);
+  catatAktivitas(lead.showroom_id, { agen: "sinta", aksi: "tawarkan_jadwal", ringkasan: `Menawarkan ${slot.length} jadwal kunjungan kepada ${lead.nama}`, ref_id: lead.id }, db);
+}
+
+/** Mencatat jadwal kunjungan yang sudah valid (dari tombol slot maupun waktu bebas yang diketik pembeli). */
+function catatJadwal(lead: Lead, car: Car | undefined, waktu: Date, showroom: Showroom, db: Db) {
+  const ada = db.prepare("SELECT id FROM appointments WHERE lead_id = ? AND waktu_kunjungan = ? AND status = 'terjadwal'").get(lead.id, waktu.toISOString());
+  if (!ada) {
+    db.prepare("INSERT INTO appointments(showroom_id, lead_id, car_id, waktu_kunjungan, status, dibuat_pada) VALUES (?, ?, ?, ?, 'terjadwal', ?)")
+      .run(lead.showroom_id, lead.id, car?.id ?? null, waktu.toISOString(), sekarangIso());
+  }
+  perbaruiLead(lead.id, { status: "dijadwalkan", agen_aktif: "sinta", perlu_pemilik: 0 }, db);
+  simpanPesanKeluar(lead, { pengirim: "sinta", isi: pesanKonfirmasi(waktu, car, showroom), tombol: [TOMBOL_MOBIL_LAIN] }, db);
+  catatAktivitas(lead.showroom_id, { agen: "sinta", aksi: "jadwal_dibuat", ringkasan: `${lead.nama} dijadwalkan ${formatTanggalJam(waktu, showroom.zona_waktu)}`, ref_id: lead.id }, db);
+  antrekanJob(lead.showroom_id, "kirim_pemilik", { teks: `Jadwal kunjungan baru: ${lead.nama}, ${formatTanggalJam(waktu, showroom.zona_waktu)}${car ? `, ${namaMobilPendek(car)}` : ""}.` }, db);
+}
+
+/** Mencoba mengenali waktu kunjungan bebas yang diketik pembeli; mengembalikan true bila sudah ditangani. */
+function tanganiWaktuBebas(lead: Lead, car: Car | undefined, teks: string, showroom: Showroom, db: Db, sekarang = new Date()): boolean {
+  const hasil = bacaWaktuKunjungan(teks, sekarang, showroom);
+  if (hasil.status === "tidak_dikenali") return false;
+  if (hasil.status === "valid") {
+    catatJadwal(lead, car, hasil.waktu, showroom, db);
+    return true;
+  }
+  const slot = slotKunjungan(sekarang, showroom);
+  const alasan = hasil.status === "di_luar_jam_buka"
+    ? `Mohon maaf, Bapak/Ibu, waktu ${formatTanggalJam(hasil.waktu, showroom.zona_waktu)} berada di luar jam buka kami (${showroom.jam_buka}). Silakan pilih jadwal berikut atau tuliskan jam yang sesuai.`
+    : `Mohon maaf, Bapak/Ibu, waktu ${formatTanggalJam(hasil.waktu, showroom.zona_waktu)} sudah terlewat. Silakan pilih jadwal berikut atau tuliskan waktu lain.`;
+  perbaruiLead(lead.id, { agen_aktif: "sinta" }, db);
+  simpanPesanKeluar(lead, { pengirim: "sinta", isi: alasan, tombol: tombolSlot(slot, showroom.zona_waktu) }, db);
+  catatAktivitas(lead.showroom_id, { agen: "sinta", aksi: "waktu_tidak_valid", ringkasan: `${lead.nama} menyebut waktu ${hasil.status === "di_luar_jam_buka" ? "di luar jam buka" : "yang sudah lewat"}; Sinta menawarkan jadwal lain`, ref_id: lead.id }, db);
+  return true;
 }
 
 /** Balasan Dimas untuk pesan masuk (dijalankan worker). */
@@ -230,12 +290,32 @@ export async function balasPesan(leadId: number, db: Db = getDb()) {
   }
   const showroom = ambilShowroom(lead.showroom_id, db);
   const semuaMobil = daftarMobil(lead.showroom_id, db);
+  const stokAktif = semuaMobil.filter((c) => c.status === "tersedia" || c.status === "dipesan");
   const teks = terakhir.isi;
-  const disebut = cariMobilDariTeks(teks, semuaMobil);
-  const car = disebut ?? (lead.car_id_diminati ? ambilMobil(lead.car_id_diminati, db) : undefined);
-  const keputusan = putuskanCadangan(teks, { car, showroom });
-  if (car && kenaliNiat(teks).some((n) => n !== "salam" && n !== "lokasi")) tandaiTertarik(lead, car.id, db);
+  const mobilDisebut = cariSemuaMobilDariTeks(teks, semuaMobil);
+  const car = mobilDisebut.length === 1
+    ? mobilDisebut[0]
+    : mobilDisebut.length === 0 && lead.car_id_diminati
+      ? ambilMobil(lead.car_id_diminati, db)
+      : undefined;
+  const niat = kenaliNiat(teks);
+  const keputusan = putuskanCadangan(teks, { car, showroom, stok: stokAktif, mobilDisebut });
+  if (car && keputusan.jenis !== "rekomendasi" && niat.some((n) => n !== "salam" && n !== "lokasi")) tandaiTertarik(lead, car.id, db);
   const leadKini = ambilLead(leadId, db)!;
+
+  // Pembeli membalas langsung pertanyaan uang muka Fajar (misalnya "50 juta" atau "35%").
+  if (lead.agen_aktif === "fajar" && car && !niat.includes("nego") && !niat.includes("jadwal") && !niat.includes("lokasi")) {
+    const dpLangsung = bacaUangMuka(teks, car.harga, false);
+    if (dpLangsung != null) {
+      await buatSimulasi(leadKini, car, dpLangsung, showroom, db);
+      return;
+    }
+  }
+
+  // Pembeli mengetik waktu kunjungan sendiri saat Sinta aktif (misalnya "besok jam 3 sore" atau "hari ini jam 15.00").
+  if (lead.agen_aktif === "sinta" && !niat.includes("nego") && !niat.includes("kredit") && !niat.includes("lokasi") && keputusan.jenis !== "rekomendasi") {
+    if (tanganiWaktuBebas(leadKini, car, teks, showroom, db)) return;
+  }
 
   switch (keputusan.jenis) {
     case "tolak_nego":
@@ -257,6 +337,7 @@ export async function balasPesan(leadId: number, db: Db = getDb()) {
       return;
     }
     case "ke_sinta":
+      if (tanganiWaktuBebas(leadKini, car, teks, showroom, db)) return;
       await tawarkanJadwal(leadKini, car, db);
       return;
     case "lokasi":
@@ -270,19 +351,44 @@ export async function balasPesan(leadId: number, db: Db = getDb()) {
     case "media_bagian":
       await kirimBagian(leadKini, car!, keputusan.bagian, keputusan.media, db);
       return;
-    case "pilih_mobil":
-      simpanPesanKeluar(leadKini, await pesanDaftarMobil(lead.showroom_id, `${keputusan.pesan}\n\nNama dan harga di gambar sama dengan tulisan di tombol.`, 3, db), db);
+    case "pilih_mobil": {
+      const daftar = await pesanDaftarMobil(lead.showroom_id, `${keputusan.pesan}\n\nNama dan harga di gambar sama dengan tulisan di tombol.`, 3, db);
+      simpanPesanKeluar(leadKini, daftar, db);
       catatAktivitas(lead.showroom_id, { agen: "dimas", aksi: "balas_chat", ringkasan: `Meminta ${lead.nama} memilih mobil`, mode: null, ref_id: lead.id }, db);
       return;
+    }
+    case "rekomendasi": {
+      let pesan = keputusan.pesan;
+      let mode: "copilot" | "cadangan" = "cadangan";
+      if (stokAktif.length) {
+        try {
+          const jawaban = await copilotTeks(INSTRUKSI_DIMAS, inputCopilotDimas(teks, car, showroom, lead,
+            riwayat.slice(-7, -1).map((m) => ({ dari: m.arah === "masuk" ? "pembeli" : m.pengirim, isi: m.isi.slice(0, 300) })),
+            getSetelan(lead.showroom_id, "dimas_catatan", db), stokAktif));
+          const cek = periksaJawabanCopilot(jawaban, car, semuaMobil);
+          if (cek.ok) { pesan = cek.pesan; mode = "copilot"; }
+        } catch { /* mode cadangan */ }
+      }
+      const disebutBalasan = cariSemuaMobilDariTeks(pesan, stokAktif);
+      const kandidat = disebutBalasan.length ? disebutBalasan : keputusan.mobilCocok;
+      const adaTersedia = stokAktif.some((c) => c.status === "tersedia");
+      const tombol: Tombol[] = adaTersedia
+        ? [...tombolPilihMobil(kandidat, 4), TOMBOL_MOBIL_LAIN]
+        : [{ teks: "Bagikan nomor telepon", data: "__kontak" }];
+      simpanPesanKeluar(leadKini, { pengirim: "dimas", isi: pesan, tombol }, db);
+      catatAktivitas(lead.showroom_id, { agen: "dimas", aksi: "rekomendasi", ringkasan: `Merekomendasikan ${kandidat.length} mobil untuk ${lead.nama}`, mode, ref_id: lead.id }, db);
+      return;
+    }
     default: {
-      // Pertanyaan informasi: Copilot menulis jawaban dari data mobil; cadangan memakai templat.
+      // Pertanyaan informasi: Copilot menulis jawaban dari seluruh data stok; cadangan memakai templat.
       let pesan: string | null = null;
       let mode: "copilot" | "cadangan" = "cadangan";
       let perluPemilik = keputusan.jenis === "pemilik";
       try {
         const jawaban = await copilotTeks(INSTRUKSI_DIMAS, inputCopilotDimas(teks, car, showroom, lead,
-          riwayat.slice(-7, -1).map((m) => ({ dari: m.arah === "masuk" ? "pembeli" : m.pengirim, isi: m.isi.slice(0, 300) })), getSetelan(lead.showroom_id, "dimas_catatan", db)));
-        const cek = periksaJawabanCopilot(jawaban, car);
+          riwayat.slice(-7, -1).map((m) => ({ dari: m.arah === "masuk" ? "pembeli" : m.pengirim, isi: m.isi.slice(0, 300) })),
+          getSetelan(lead.showroom_id, "dimas_catatan", db), stokAktif));
+        const cek = periksaJawabanCopilot(jawaban, car, semuaMobil);
         if (cek.ok) { pesan = cek.pesan; mode = "copilot"; perluPemilik = false; }
         else if (cek.perluPemilik) { perluPemilik = true; mode = "copilot"; }
       } catch { /* mode cadangan */ }
@@ -297,7 +403,9 @@ export async function balasPesan(leadId: number, db: Db = getDb()) {
       const video = car ? videoDisetujui(car.id, db) : undefined;
       const lampiran = car && video && !sudahDikirim(lead.id, video.path_atau_isi, db) && keputusan.jenis === "jawab" && keputusan.butuhMobil
         ? video.path_atau_isi : null;
-      simpanPesanKeluar(leadKini, { pengirim: "dimas", isi: pesan, lampiran, tombol: car ? tombolMobil(car) : [TOMBOL_MOBIL_LAIN] }, db);
+      const cocokBalasan = !car ? cariSemuaMobilDariTeks(pesan, stokAktif) : [];
+      const tombolBalasan = car ? tombolMobil(car) : [...tombolPilihMobil(cocokBalasan, 4), TOMBOL_MOBIL_LAIN];
+      simpanPesanKeluar(leadKini, { pengirim: "dimas", isi: pesan, lampiran, tombol: tombolBalasan }, db);
       catatAktivitas(lead.showroom_id, { agen: "dimas", aksi: "balas_chat", ringkasan: `Membalas ${lead.nama}${car ? ` tentang ${namaMobilPendek(car)}` : ""}${lampiran ? " beserta video" : ""}`, mode, ref_id: lead.id }, db);
     }
   }
@@ -310,38 +418,56 @@ export function labelAksi(data: string, tombol: Tombol[] = [], zona?: string): s
   if (data.startsWith("v:")) return "Lihat video";
   if (data.startsWith("k:")) return "Simulasi kredit";
   if (data.startsWith("j:")) return "Jadwalkan kunjungan";
+  if (data.startsWith("bg:")) return "Foto/video dalam & mesin";
   if (data.startsWith("dp:")) return `Uang muka ${data.split(":")[2]}%`;
   if (data.startsWith("m:")) return "Memilih mobil";
   if (data.startsWith("s:")) return `Memilih jadwal ${formatTanggalJam(Number(data.slice(2)) * 60000, zona)}`;
   if (data === "sl") return "Pilih waktu lain";
+  if (data === "lok") return "Alamat showroom";
   if (data === "ml") return "Lihat mobil lain";
+  if (data.startsWith("ml:")) return `Daftar mobil halaman ${data.slice(3)}`;
   return data;
 }
 
-export const POLA_AKSI = /^(v|k|j|m):\d{1,9}$|^dp:\d{1,9}:(20|30)$|^s:\d{6,10}$|^sl$|^ml$/;
+export const POLA_AKSI = /^(v|k|j|m|bg):\d{1,9}$|^dp:\d{1,9}:(15|20|25|30)$|^s:\d{6,10}$|^sl$|^lok$|^ml(?::\d{1,4})?$/;
 
 export function pesanDetailMobil(car: Car): string {
   return `Baik, Bapak/Ibu. Berikut informasi mobil pilihan Bapak/Ibu.\n\n${detailMobil(car)}\n\nSilakan pilih langkah berikutnya melalui tombol di bawah.`;
 }
 
-/** Menjalankan aksi tombol Telegram atau tombol di widget katalog. */
+/** Menjalankan aksi tombol Telegram. */
 export async function jalankanAksi(leadId: number, data: string, db: Db = getDb()) {
   const lead = ambilLead(leadId, db);
   if (!lead || !POLA_AKSI.test(data)) return;
   const showroom = ambilShowroom(lead.showroom_id, db);
-  if (data === "ml") {
-    const daftar = await pesanDaftarMobil(lead.showroom_id, "Baik, Bapak/Ibu. Berikut mobil yang tersedia di showroom kami. Silakan pilih salah satu melalui tombol di bawah untuk melihat rinciannya.", 8, db);
-    simpanPesanKeluar(lead, { ...daftar, tombol: daftar.tombol?.filter((t) => t.data !== "ml") }, db); // daftar ini sudah menu utamanya
-    catatAktivitas(lead.showroom_id, { agen: "dimas", aksi: "daftar_mobil", ringkasan: `Mengirim daftar mobil tersedia kepada ${lead.nama}`, ref_id: lead.id }, db);
+  if (data === "ml" || data.startsWith("ml:")) {
+    const halaman = data.startsWith("ml:") ? Number(data.slice(3)) || 1 : 1;
+    const daftar = await pesanDaftarMobil(
+      lead.showroom_id,
+      "Baik, Bapak/Ibu. Berikut mobil yang tersedia di showroom kami. Silakan pilih salah satu melalui tombol di bawah untuk melihat rinciannya.",
+      MOBIL_PER_HALAMAN,
+      db,
+      halaman,
+    );
+    simpanPesanKeluar(lead, { ...daftar, tombol: daftar.tombol?.filter((t) => t.data !== "ml") }, db);
+    catatAktivitas(lead.showroom_id, { agen: "dimas", aksi: "daftar_mobil", ringkasan: `Mengirim daftar mobil tersedia (halaman ${halaman}) kepada ${lead.nama}`, ref_id: lead.id }, db);
+    return;
+  }
+  if (data === "lok") {
+    const car = lead.car_id_diminati ? ambilMobil(lead.car_id_diminati, db) : undefined;
+    const isi = pesanLokasi(showroom, salamWaktu(Date.now(), showroom.zona_waktu));
+    simpanPesanKeluar(lead, { pengirim: "dimas", isi, lampiran: lampiranLokasi(showroom), tombol: car ? tombolMobil(car) : [TOMBOL_MOBIL_LAIN] }, db);
+    catatAktivitas(lead.showroom_id, { agen: "dimas", aksi: "kirim_lokasi", ringkasan: `Mengirim alamat dan peta lokasi showroom kepada ${lead.nama}`, ref_id: lead.id }, db);
     return;
   }
   const [jenis, a, b] = data.split(":");
-  if (jenis === "v" || jenis === "k" || jenis === "j" || jenis === "m" || jenis === "dp") {
+  if (jenis === "v" || jenis === "k" || jenis === "j" || jenis === "m" || jenis === "dp" || jenis === "bg") {
     const car = ambilMobil(Number(a), db);
     if (!car || car.showroom_id !== lead.showroom_id) return;
     tandaiTertarik(lead, car.id, db);
     const kini = ambilLead(leadId, db)!;
     if (jenis === "v") await kirimVideo(kini, car, db);
+    if (jenis === "bg") await kirimBagian(kini, car, ["interior", "mesin"], "semua", db);
     if (jenis === "m") {
       // Selalu sertakan video iklan (atau foto) agar pembeli melihat mobil yang dipilihnya.
       const video = videoDisetujui(car.id, db);
@@ -368,20 +494,12 @@ export async function jalankanAksi(leadId: number, data: string, db: Db = getDb(
       simpanPesanKeluar(lead, { pengirim: "sinta", isi: "Mohon maaf, Bapak/Ibu, waktu tersebut sudah tidak tersedia. Silakan pilih waktu berikut.", tombol: tombolSlot(slotKunjungan(new Date(), showroom), showroom.zona_waktu) }, db);
       return;
     }
-    const ada = db.prepare("SELECT id FROM appointments WHERE lead_id = ? AND waktu_kunjungan = ? AND status = 'terjadwal'").get(lead.id, waktu.toISOString());
-    if (!ada) {
-      db.prepare("INSERT INTO appointments(showroom_id, lead_id, car_id, waktu_kunjungan, status, dibuat_pada) VALUES (?, ?, ?, ?, 'terjadwal', ?)")
-        .run(lead.showroom_id, lead.id, car?.id ?? null, waktu.toISOString(), sekarangIso());
-    }
-    perbaruiLead(lead.id, { status: "dijadwalkan", agen_aktif: "sinta" }, db);
-    simpanPesanKeluar(lead, { pengirim: "sinta", isi: pesanKonfirmasi(waktu, car, showroom), tombol: [TOMBOL_MOBIL_LAIN] }, db);
-    catatAktivitas(lead.showroom_id, { agen: "sinta", aksi: "jadwal_dibuat", ringkasan: `${lead.nama} dijadwalkan ${formatTanggalJam(waktu, showroom.zona_waktu)}`, ref_id: lead.id }, db);
-    antrekanJob(lead.showroom_id, "kirim_pemilik", { teks: `Jadwal kunjungan baru: ${lead.nama}, ${formatTanggalJam(waktu, showroom.zona_waktu)}${car ? `, ${namaMobilPendek(car)}` : ""}.` }, db);
+    catatJadwal(lead, car, waktu, showroom, db);
     return;
   }
   if (jenis === "sl") {
-    perbaruiLead(lead.id, { perlu_pemilik: 1, catatan: [lead.catatan, "Meminta waktu kunjungan lain."].filter(Boolean).join(" ") }, db);
-    simpanPesanKeluar(lead, { pengirim: "sinta", isi: "Baik, Bapak/Ibu. Silakan tuliskan hari dan jam yang Bapak/Ibu inginkan. Pemilik showroom akan mengonfirmasi jadwal tersebut.", tombol: [TOMBOL_MOBIL_LAIN] }, db);
+    perbaruiLead(lead.id, { agen_aktif: "sinta", perlu_pemilik: 1, catatan: [lead.catatan, "Meminta waktu kunjungan lain."].filter(Boolean).join(" ") }, db);
+    simpanPesanKeluar(lead, { pengirim: "sinta", isi: "Baik, Bapak/Ibu. Silakan tuliskan hari dan jam yang Bapak/Ibu inginkan (misalnya \"besok jam 3 sore\" atau \"hari ini jam 15.00\").", tombol: [TOMBOL_MOBIL_LAIN] }, db);
     beriTahuPemilik(lead, "Pembeli meminta waktu kunjungan lain.", db);
     catatAktivitas(lead.showroom_id, { agen: "sinta", aksi: "waktu_lain", ringkasan: `${lead.nama} meminta waktu kunjungan lain`, ref_id: lead.id }, db);
   }

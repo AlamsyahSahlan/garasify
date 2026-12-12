@@ -92,7 +92,7 @@ export function saranCadangan(d: DataLaporan): string[] {
   if (d.tidak_ditanyakan.length) saran.push(`Perbarui foto dan buat ulang video iklan ${d.tidak_ditanyakan[0].nama} karena belum ditanyakan selama 7 hari.`);
   if (d.paling_diminati) saran.push(`Utamakan iklan ${d.paling_diminati.nama} di Facebook Marketplace dan OLX karena paling banyak ditanyakan.`);
   saran.push("Hubungi calon pembeli yang sudah meminta simulasi kredit tetapi belum memilih jadwal kunjungan.");
-  saran.push("Unggah satu mobil baru beserta video agar katalog tetap terlihat aktif.");
+  saran.push("Unggah satu mobil baru beserta video agar promosi showroom tetap aktif.");
   return saran.slice(0, 3);
 }
 
