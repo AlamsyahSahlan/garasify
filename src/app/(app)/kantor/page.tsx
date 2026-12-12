@@ -188,11 +188,11 @@ export default async function HalamanKantor({ searchParams }: { searchParams: Pr
       <div className={`grid gap-5 ${dipilih ? "xl:grid-cols-[1fr_400px]" : ""}`}>
         <div className="space-y-5">
           <LangkahAwal slug={showroom.slug} />
-          <section aria-label="Denah kantor" className="rounded-k border border-dashed border-[#CFCBC1] bg-[#F4F3EE] p-3 sm:p-4">
+          <section aria-label="Denah kantor" className="rounded-k border border-dashed border-[#CBD2E1] bg-[#EFF2F8] p-3 sm:p-4">
             <p className="judul-bagian mb-3">Denah kantor · {showroom.nama}</p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {meja.map((m, i) => <Meja key={m.kode} m={m} nomor={i + 1} dipilih={m.kode === dipilih} />)}
-              <div className="hidden rounded-k border border-dashed border-[#CFCBC1] p-4 text-xs text-samar lg:block">
+              <div className="hidden rounded-k border border-dashed border-[#CBD2E1] p-4 text-xs text-samar lg:block">
                 <p className="font-semibold text-redup">Ruang pemilik</p>
                 <p className="mt-1">{pengguna.nama} menerima laporan Lia dan pertanyaan yang perlu dijawab langsung.</p>
               </div>

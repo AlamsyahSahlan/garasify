@@ -26,8 +26,8 @@ export function NavSamping({ perluPemilik }: { perluPemilik: number }) {
         const a = aktif(pathname, href);
         return (
           <Link key={href} href={href} aria-current={a ? "page" : undefined}
-            className={`flex items-center gap-2.5 rounded-k px-2.5 py-2 text-sm font-semibold ${a ? "bg-utama-muda text-utama" : "text-redup hover:bg-netral hover:text-teks"}`}>
-            <Ikon size={17} strokeWidth={2} aria-hidden="true" />
+            className={`flex items-center gap-2.5 rounded-k px-3 py-2 text-sm font-semibold transition-colors ${a ? "bg-white/10 text-white shadow-[inset_3px_0_0_#6D8BFF]" : "text-slate-300 hover:bg-white/5 hover:text-white"}`}>
+            <Ikon size={17} strokeWidth={2} aria-hidden="true" className={a ? "text-[#A9B8FF]" : ""} />
             <span className="flex-1">{label}</span>
             {href === "/pembeli" && perluPemilik > 0 && (
               <span className="rounded-k bg-aksen px-1.5 text-xs font-bold text-white" title="Perlu jawaban pemilik">{perluPemilik}</span>

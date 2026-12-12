@@ -4,6 +4,7 @@ import { dirname } from "node:path";
 import { namaMobilPendek } from "@/lib/format";
 import type { Car, Lead, Tombol } from "@/lib/types";
 import { salamWaktu } from "@/lib/waktu";
+import { NAMA_APLIKASI } from "@/lib/merek";
 import { bacaPemilik, bacaStart, kodePemilikBaru, type MasukanTelegram } from "@/lib/telegram-aturan";
 import { type Bagian, detailMobil, NAMA_BAGIAN, TOMBOL_MOBIL_LAIN, tombolMobil } from "@/agents/dimas";
 import { sapaNama } from "@/agents/gaya";
@@ -99,7 +100,7 @@ export async function prosesMasukan(m: MasukanTelegram, db: Db, kirim: KirimLang
         setSetting("telegram_owner_link_code", kodePemilikBaru(), db);
         await kirim(m.chatId, `Akun Telegram Anda telah tertaut sebagai pemilik ${showroom.nama}. Laporan harian dan pemberitahuan pembeli akan dikirim ke sini.`);
       } else {
-        await kirim(m.chatId, "Kode pemilik tidak sesuai. Periksa kode di halaman Pengaturan Kemudi.");
+        await kirim(m.chatId, `Kode pemilik tidak sesuai. Periksa kode di halaman Pengaturan ${NAMA_APLIKASI}.`);
       }
       return;
     }

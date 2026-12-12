@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { NAMA_APLIKASI } from "@/lib/merek";
 import { getDb, getSetting, setSetting } from "@/server/db";
 import { periksaCopilot } from "@/server/copilot";
 import { jalankanProses, pathFfmpeg, pathFfprobe } from "@/server/video";
@@ -65,7 +66,7 @@ export async function periksaSemua(): Promise<HasilPeriksa[]> {
 }
 
 export function cetakPeriksa(hasil: HasilPeriksa[], log: (s: string) => void = console.log) {
-  log("Pemeriksaan sistem Kemudi:");
+  log(`Pemeriksaan sistem ${NAMA_APLIKASI}:`);
   for (const h of hasil) {
     log(`  [${h.ok ? "OK" : "PERLU PERHATIAN"}] ${h.nama}: ${h.pesan}`);
     if (!h.ok && h.perbaikan) log(`      Cara memperbaiki: ${h.perbaikan}`);

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { CopilotClient, CopilotClientOptions, CopilotSession, SessionConfig } from "@github/copilot-sdk";
 import { z } from "zod";
+import { NAMA_APLIKASI } from "@/lib/merek";
 import { getDb, getSetting, setSetting } from "@/server/db";
 
 export class CopilotGagal extends Error {
@@ -52,9 +53,9 @@ export function copilotSessionConfig(directory: string, instructions: string, mo
     enforceManagedModelDefaults: true,
     systemMessage: { mode: "replace", content: instructions },
     modelCapabilities: { limits: { max_output_tokens: 1200 } },
-    onPermissionRequest: () => ({ kind: "reject", feedback: "Kemudi tidak mengizinkan alat atau akses host." }),
+    onPermissionRequest: () => ({ kind: "reject", feedback: `${NAMA_APLIKASI} tidak mengizinkan alat atau akses host.` }),
     hooks: {
-      onPreToolUse: () => ({ permissionDecision: "deny", permissionDecisionReason: "Agen Kemudi tidak memakai alat." }),
+      onPreToolUse: () => ({ permissionDecision: "deny", permissionDecisionReason: `Agen ${NAMA_APLIKASI} tidak memakai alat.` }),
       onErrorOccurred: () => ({ errorHandling: "abort", retryCount: 0 }),
     },
     streaming: true, includeSubAgentStreamingEvents: false,

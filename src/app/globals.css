@@ -1,18 +1,24 @@
 @import "tailwindcss";
 
 @theme {
-  --color-latar: #FAFAF7;
-  --color-teks: #1C1C1A;
-  --color-redup: #5E5C55;
-  --color-samar: #8A877F;
-  --color-utama: #1F5F4A;
-  --color-utama-muda: #E7F0EC;
+  --color-latar: #F5F7FB;
+  --color-teks: #0E1424;
+  --color-redup: #4A5468;
+  --color-samar: #8590A3;
+  --color-utama: #2B50E8;
+  --color-utama-tua: #1F3CC4;
+  --color-utama-muda: #EBF0FF;
+  --color-utama-garis: #C9D5FF;
+  --color-ungu: #6D4BFF;
   --color-aksen: #C2571A;
-  --color-aksen-muda: #FBEFE6;
-  --color-garis: #E4E2DC;
+  --color-aksen-muda: #FDF1E8;
+  --color-aksen-garis: #F0CDB4;
+  --color-garis: #E2E6EF;
   --color-panel: #FFFFFF;
-  --color-netral: #EFEDE7;
-  --radius-k: 6px;
+  --color-netral: #EEF1F7;
+  --color-gelap: #0B1022;
+  --color-gelap-2: #151C36;
+  --radius-k: 10px;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -37,6 +43,7 @@ body {
     background: var(--color-panel);
     border: 1px solid var(--color-garis);
     border-radius: var(--radius-k);
+    box-shadow: 0 1px 2px rgba(14, 20, 36, 0.04), 0 2px 8px rgba(14, 20, 36, 0.04);
   }
   .tombol {
     display: inline-flex;
@@ -46,12 +53,13 @@ body {
     border-radius: var(--radius-k);
     border: 1px solid var(--color-garis);
     background: var(--color-panel);
-    padding: 0.45rem 0.8rem;
+    padding: 0.5rem 0.85rem;
     font-size: 0.875rem;
     font-weight: 600;
     line-height: 1.25rem;
     color: var(--color-teks);
     white-space: nowrap;
+    transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
   }
   .tombol:hover {
     background: var(--color-netral);
@@ -64,9 +72,11 @@ body {
     background: var(--color-utama);
     border-color: var(--color-utama);
     color: #fff;
+    box-shadow: 0 1px 2px rgba(43, 80, 232, 0.25), 0 4px 12px rgba(43, 80, 232, 0.18);
   }
   .tombol-utama:hover {
-    background: #194E3D;
+    background: var(--color-utama-tua);
+    border-color: var(--color-utama-tua);
   }
   .tombol-aksen {
     background: var(--color-aksen);
@@ -81,14 +91,15 @@ body {
     border-radius: var(--radius-k);
     border: 1px solid var(--color-garis);
     background: #fff;
-    padding: 0.45rem 0.65rem;
+    padding: 0.55rem 0.75rem;
     font-size: 0.9rem;
     color: var(--color-teks);
+    transition: border-color 0.15s, box-shadow 0.15s;
   }
   .masukan:focus {
-    outline: 2px solid var(--color-utama);
-    outline-offset: 0;
+    outline: none;
     border-color: var(--color-utama);
+    box-shadow: 0 0 0 3px rgba(43, 80, 232, 0.18);
   }
   .label {
     display: block;

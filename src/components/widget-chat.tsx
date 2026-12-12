@@ -88,7 +88,7 @@ export function WidgetChat({ carId, namaShowroom, saran }: { carId?: number | nu
             )}
             {pesan.map((p) => (
               <li key={p.id} className={`flex ${p.arah === "masuk" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[88%] rounded-k border px-3 py-2 text-sm ${p.arah === "masuk" ? "border-[#BFD6CC] bg-utama-muda" : "border-garis bg-panel"}`}>
+                <div className={`max-w-[88%] rounded-k border px-3 py-2 text-sm ${p.arah === "masuk" ? "border-utama-garis bg-utama-muda" : "border-garis bg-panel"}`}>
                   <p className="mb-0.5 text-[11px] font-bold text-redup">{p.pengirim}</p>
                   <IsiPesan isi={p.isi} lampiran={p.lampiran?.startsWith("lokasi:") ? p.lampiran : p.lampiran ? `${p.lampiran}` : null} />
                   {p.tombol.length > 0 && (

@@ -71,7 +71,7 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
         </section>
       )}
       {!job && terakhir?.status === "gagal" && (
-        <p role="alert" className="mb-5 rounded-k border border-[#EBC7AE] bg-aksen-muda px-3 py-2 text-sm text-aksen">Pembuatan video terakhir gagal: {terakhir.error}</p>
+        <p role="alert" className="mb-5 rounded-k border border-aksen-garis bg-aksen-muda px-3 py-2 text-sm text-aksen">Pembuatan video terakhir gagal: {terakhir.error}</p>
       )}
 
       <div className="grid gap-5 xl:grid-cols-[1fr_380px]">

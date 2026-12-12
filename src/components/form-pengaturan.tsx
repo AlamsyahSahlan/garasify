@@ -8,7 +8,7 @@ import type { Showroom } from "@/lib/types";
 function Pesan({ hasil }: { hasil: HasilAksi }) {
   if (!hasil) return null;
   return (
-    <p role="status" className={`rounded-k border px-3 py-2 text-sm ${hasil.ok ? "border-[#BFD6CC] bg-utama-muda text-utama" : "border-[#EBC7AE] bg-aksen-muda text-aksen"}`}>{hasil.pesan}</p>
+    <p role="status" className={`rounded-k border px-3 py-2 text-sm ${hasil.ok ? "border-utama-garis bg-utama-muda text-utama" : "border-aksen-garis bg-aksen-muda text-aksen"}`}>{hasil.pesan}</p>
   );
 }
 

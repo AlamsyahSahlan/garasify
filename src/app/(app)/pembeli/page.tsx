@@ -81,7 +81,7 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
                   const tombol = m.tombol_json ? (JSON.parse(m.tombol_json) as Tombol[]).filter((t) => !t.data.startsWith("__")) : [];
                   return (
                     <li key={m.id} className={`flex ${keluar ? "justify-end" : "justify-start"}`}>
-                      <div className={`max-w-[85%] rounded-k border px-3 py-2 text-sm ${keluar ? (m.pengirim === "pemilik" ? "border-[#EBC7AE] bg-aksen-muda" : "border-[#BFD6CC] bg-utama-muda") : "border-garis bg-panel"}`}>
+                      <div className={`max-w-[85%] rounded-k border px-3 py-2 text-sm ${keluar ? (m.pengirim === "pemilik" ? "border-aksen-garis bg-aksen-muda" : "border-utama-garis bg-utama-muda") : "border-garis bg-panel"}`}>
                         <p className="mb-1 text-[11px] font-bold text-redup">{keluar ? LABEL_PENGIRIM[m.pengirim] : lead.nama}</p>
                         <IsiPesan isi={m.isi} lampiran={m.lampiran_path} />
                         {tombol.length > 0 && (

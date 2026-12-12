@@ -11,6 +11,7 @@ import { getSetting, migrasi, sekarangIso, setSetting, type Db } from "@/server/
 import { MEDIA_DIR, PUBLIC_DIR } from "@/server/media";
 import { antrekanJob } from "@/server/repo";
 import { kodePemilikBaru } from "@/lib/telegram-aturan";
+import { AKUN_CONTOH } from "@/lib/merek";
 import { tabelSimulasi, tabelTeks } from "@/agents/fajar";
 
 const JAM = 3600_000;
@@ -198,8 +199,8 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
   db.prepare(`INSERT INTO showroom(nama, slug, alamat, kota, nomor_telepon, jam_buka, jam_buka_mulai, jam_buka_selesai, warna_utama, logo_path,
     bunga_flat_per_tahun, batas_pengingat, lat, lng) VALUES ('Jaya Mobil', 'jaya-mobil', 'Jalan Perintis Kemerdekaan', 'Makassar', '0411-000-000',
     '08.00–17.00 WITA', 8, 17, '#1F5F4A', NULL, 5.5, 3, -5.1352, 119.4883)`).run();
-  if (!db.prepare("SELECT 1 FROM users WHERE email = 'demo@kemudi.id'").get()) {
-    db.prepare("INSERT INTO users(email, nama, password_hash) VALUES ('demo@kemudi.id', 'Anwar', ?)").run(hashSandi("demo123"));
+  if (!db.prepare("SELECT 1 FROM users WHERE email = ?").get(AKUN_CONTOH.email)) {
+    db.prepare("INSERT INTO users(email, nama, password_hash) VALUES (?, ?, ?)").run(AKUN_CONTOH.email, AKUN_CONTOH.nama, hashSandi(AKUN_CONTOH.sandi));
   }
   if (!getSetting("telegram_owner_link_code", db)) setSetting("telegram_owner_link_code", kodePemilikBaru(), db);
   const tokenEnv = process.env.TELEGRAM_BOT_TOKEN?.trim();
@@ -307,7 +308,7 @@ async function bersihkanData(db: Db) {
   await rm(join(MEDIA_DIR, "kerja"), { recursive: true, force: true });
 }
 
-/** demo:reset — mengisi ulang data contoh (showroom Jaya Mobil, akun demo@kemudi.id) tanpa menghapus token bot dan akun lain. */
+/** demo:reset — mengisi ulang data contoh (showroom Jaya Mobil, akun demo@otopilot.id) tanpa menghapus token bot dan akun lain. */
 export async function resetDemo(db: Db, opsi: { log?: (s: string) => void } = {}) {
   await bersihkanData(db);
   await isiDataContoh(db, opsi);

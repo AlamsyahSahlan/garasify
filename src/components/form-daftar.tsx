@@ -41,7 +41,7 @@ export function FormDaftar() {
         <input type="checkbox" name="contoh" value="1" className="mt-1" checked={contoh} onChange={(e) => setContoh(e.target.checked)} />
         <span>Tambahkan 8 mobil contoh untuk percobaan. Rara langsung membuatkan video iklannya.</span>
       </label>
-      {hasil && !hasil.ok && <p role="alert" className="rounded-k border border-[#EBC7AE] bg-aksen-muda px-3 py-2 text-sm text-aksen">{hasil.pesan}</p>}
+      {hasil && !hasil.ok && <p role="alert" className="rounded-k border border-aksen-garis bg-aksen-muda px-3 py-2 text-sm text-aksen">{hasil.pesan}</p>}
       <TombolKirim className="tombol tombol-utama w-full" proses="Mendaftarkan...">Daftar dan masuk</TombolKirim>
     </form>
   );

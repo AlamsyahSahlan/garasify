@@ -34,7 +34,7 @@ export const LABEL_STATUS_LEAD: Record<StatusLead, string> = {
 export const WARNA_STATUS_LEAD: Record<StatusLead, string> = {
   baru: "bg-sky-50 text-sky-800 border-sky-200",
   tertarik: "bg-amber-50 text-amber-800 border-amber-200",
-  dijadwalkan: "bg-utama-muda text-utama border-[#BFD6CC]",
+  dijadwalkan: "bg-utama-muda text-utama border-utama-garis",
   datang: "bg-emerald-50 text-emerald-800 border-emerald-200",
   membeli: "bg-utama text-white border-utama",
   batal: "bg-netral text-redup border-garis",

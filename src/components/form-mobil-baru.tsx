@@ -129,7 +129,7 @@ export function FormMobilBaru() {
         <label className="mt-1 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={contoh} onChange={(e) => setContoh(e.target.checked)} />
           <span>Tanpa unggahan: pakai 5 klip contoh Toyota Voxy hitam dari folder demo</span></label>
         <div className="mt-auto pt-4">
-          {galat && <p role="alert" className="mb-2 rounded-k border border-[#EBC7AE] bg-aksen-muda px-3 py-2 text-sm text-aksen">{galat}</p>}
+          {galat && <p role="alert" className="mb-2 rounded-k border border-aksen-garis bg-aksen-muda px-3 py-2 text-sm text-aksen">{galat}</p>}
           {progres !== null && (
             <div className="mb-2" aria-live="polite">
               <div className="h-2 overflow-hidden rounded-k bg-netral"><div className="h-full bg-utama" style={{ width: `${progres}%` }} /></div>

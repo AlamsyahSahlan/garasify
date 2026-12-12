@@ -1,6 +1,7 @@
 import { namaMobilPendek, formatRupiah } from "@/lib/format";
 import type { Agen, Job, Message, Tombol } from "@/lib/types";
 import { bagianWita, tanggalWita } from "@/lib/waktu";
+import { NAMA_APLIKASI } from "@/lib/merek";
 import { balasPesan, jalankanAksi } from "@/agents/percakapan";
 import { jalankanRara } from "@/agents/rara";
 import { jalankanLia, jalankanSinta } from "@/agents/tugas";
@@ -149,7 +150,7 @@ export async function mulaiWorker() {
   const berhenti = () => hentikan.nilai;
   db.prepare("UPDATE jobs SET status = CASE WHEN percobaan >= 3 THEN 'gagal' ELSE 'antre' END WHERE status = 'berjalan'").run();
   db.prepare("UPDATE agent_activity SET status = 'gagal', ringkasan = ringkasan || ' (terhenti)' WHERE status = 'berjalan'").run();
-  log("Pekerja latar Kemudi berjalan: antrean, Telegram, penjadwal.");
+  log(`Pekerja latar ${NAMA_APLIKASI} berjalan: antrean, Telegram, penjadwal.`);
   setSetting("worker_detak", sekarangIso(), db);
 
   const telegram = new PengelolaTelegram(db, log);
