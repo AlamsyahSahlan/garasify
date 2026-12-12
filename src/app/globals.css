@@ -51,6 +51,27 @@ nextjs-portal {
   display: none !important;
 }
 
+@keyframes muncul-halus {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animasi-muncul {
+  animation: muncul-halus 0.24s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animasi-muncul {
+    animation: none;
+  }
+}
+
 @layer components {
   .kartu {
     background: var(--color-panel);

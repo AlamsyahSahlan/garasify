@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { formatRupiah, namaMobilPendek, persen } from "@/lib/format";
+import { bulatkanRibuan, hitungCicilan, tabelSimulasi, TENOR_TAHUN } from "@/lib/kredit";
 import type { Car, Lead, Showroom, Tombol } from "@/lib/types";
 import { copilotTeks } from "@/server/copilot";
 import { getDb, sekarangIso, type Db } from "@/server/db";
@@ -7,31 +8,14 @@ import { catatAktivitas, simpanPesanKeluar, type PesanKeluar } from "@/server/re
 import { bersihkanTeksAgen, lolosGayaFormal } from "@/agents/gaya";
 import { TOMBOL_MOBIL_LAIN } from "@/agents/dimas";
 
+export { bulatkanRibuan, hitungCicilan, tabelSimulasi, TENOR_TAHUN };
+
 export const INSTRUKSI_FAJAR = `Anda adalah Fajar, petugas simulasi kredit di showroom mobil bekas.
 Tulis SATU kalimat pembuka formal, sopan, dan singkat dalam Bahasa Indonesia baku untuk mengantar rincian simulasi kredit (jangan menyebut kata "tabel").
 Sapa dengan "Bapak/Ibu". Jangan menulis angka, jangan menyebut bunga atau cicilan, jangan menjanjikan persetujuan kredit.
 Tanpa emoji, tanpa bahasa gaul, tanpa singkatan. Maksimal 25 kata. Jawab hanya kalimatnya saja.`;
 
 export const DISCLAIMER_FAJAR = "Simulasi ini merupakan perkiraan. Angka pasti ditentukan oleh perusahaan pembiayaan.";
-
-export const TENOR_TAHUN = [1, 2, 3, 4, 5] as const;
-
-export function bulatkanRibuan(n: number): number {
-  return Math.round(n / 1000) * 1000;
-}
-
-/** Bunga flat: pokok = harga - DP; total = pokok x (1 + bunga x tenor_tahun); cicilan = total / tenor_bulan. */
-export function hitungCicilan(harga: number, uangMuka: number, bungaPersenPerTahun: number, tenorBulan: number) {
-  if (tenorBulan < 12 || tenorBulan > 60) throw new Error("Tenor harus 1 sampai 5 tahun.");
-  if (uangMuka < 0 || uangMuka >= harga) throw new Error("Uang muka harus lebih kecil dari harga.");
-  const pokok = harga - uangMuka;
-  const total = pokok * (1 + (bungaPersenPerTahun / 100) * (tenorBulan / 12));
-  return { pokok, total: Math.round(total), cicilan: bulatkanRibuan(total / tenorBulan) };
-}
-
-export function tabelSimulasi(harga: number, uangMuka: number, bunga: number) {
-  return TENOR_TAHUN.map((tahun) => ({ tahun, bulan: tahun * 12, ...hitungCicilan(harga, uangMuka, bunga, tahun * 12) }));
-}
 
 /** Mengenali uang muka: "dp 30%", "uang muka 50 juta", "DP 100.000.000", "dp 75jt". */
 export function bacaUangMuka(teks: string, harga: number): number | null {

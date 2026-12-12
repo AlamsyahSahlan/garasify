@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -14,31 +13,46 @@ import {
   Clapperboard,
   Clock,
   MessagesSquare,
+  Search,
   Sparkles,
   UserPlus,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { PratinjauBeranda } from "@/components/pratinjau-beranda";
 import { NAMA_APLIKASI, SLOGAN_AWAL, SLOGAN_SOROT } from "@/lib/merek";
 import { adaAkun } from "@/server/auth";
 import { getDb } from "@/server/db";
 
-const AGEN_BERANDA = [
-  { nomor: "01", nama: "Rara", peran: "Promosi", Ikon: Clapperboard, warna: "bg-[#F3EFFC] text-[#5B3EB8]", isi: "Merakit video iklan 20–30 detik serta teks iklan OLX, Facebook, dan Instagram dari foto atau klip HP." },
-  { nomor: "02", nama: "Dimas", peran: "Layanan Pembeli", Ikon: MessagesSquare, warna: "bg-utama-muda text-utama", isi: "Membalas chat Telegram dan katalog 24 jam, lengkap dengan video dan foto unit yang diminati." },
-  { nomor: "03", nama: "Fajar", peran: "Simulasi Kredit", Ikon: Calculator, warna: "bg-emas-muda text-[#995C16]", isi: "Menghitung cicilan 1–5 tahun secara otomatis sesuai uang muka pilihan pembeli." },
-  { nomor: "04", nama: "Sinta", peran: "Tindak Lanjut", Ikon: CalendarCheck, warna: "bg-[#E8F6F4] text-[#0E6E64]", isi: "Mengingatkan calon pembeli yang sempat diam dan menjadwalkan kunjungan ke showroom." },
-  { nomor: "05", nama: "Lia", peran: "Laporan Harian", Ikon: BarChart3, warna: "bg-[#FBF0F4] text-[#9E2B57]", isi: "Merangkum performa harian dan mengirim laporan beserta saran ke Telegram pemilik." },
-];
-
 const LANGKAH = [
-  { judul: "Daftarkan showroom", isi: "Isi akun pemilik dan profil showroom satu kali. Selesai dalam satu menit.", Ikon: UserPlus },
-  { judul: "Tambah unit mobil", isi: "Masukkan data mobil dan unggah foto atau klip HP. Rara langsung menyusun video iklannya.", Ikon: CarFront },
-  { judul: "Pantau di Kantor 3D", isi: "Bagikan katalog dan bot Telegram. Kelima agen bekerja 24 jam dan bisa Anda temui langsung di ruangannya.", Ikon: Building2 },
+  { judul: "Daftarkan showroom", isi: "Isi akun pemilik dan profil showroom satu kali. Langsung siap dipakai tanpa pengaturan rumit.", Ikon: UserPlus },
+  { judul: "Tambah unit mobil", isi: "Masukkan data mobil dan unggah foto atau klip HP. Rara langsung merakit video tegak, video mendatar, dan teks iklannya.", Ikon: CarFront },
+  { judul: "Kendalikan dari Dasbor & Kantor 3D", isi: "Bagikan katalog dan bot Telegram. Pantau nilai stok, tren chat, kalkulator cepat, dan lima agen yang bekerja 24 jam.", Ikon: Building2 },
 ];
 
 const PAKET = [
-  { nama: "Dasar", keterangan: "Untuk showroom yang ingin membalas chat dan kredit lebih cepat.", harga: "Rp 299.000", isi: ["Dimas: balas chat Telegram dan katalog 24 jam", "Fajar: simulasi kredit otomatis", "Katalog publik dengan kode QR", "Kotak masuk calon pembeli terpusat"] },
-  { nama: "Lengkap", keterangan: "Otomatisasi penuh dari video iklan hingga laporan harian.", harga: "Rp 699.000", isi: ["Semua fitur paket Dasar", "Rara: video iklan tegak dan mendatar", "Sinta: tindak lanjut dan jadwal kunjungan", "Lia: laporan harian ke Telegram pemilik"], utama: true },
+  {
+    nama: "Dasar",
+    keterangan: "Untuk showroom yang ingin membalas chat pembeli dan menghitung cicilan lebih cepat.",
+    harga: "Rp 299.000",
+    isi: [
+      "Dimas: balas chat Telegram dan katalog 24 jam",
+      "Fajar: simulasi kredit otomatis tenor 1–5 tahun",
+      "Katalog publik showroom lengkap dengan kode QR",
+      "Dasbor eksekutif dan pencarian cepat Ctrl+K",
+    ],
+  },
+  {
+    nama: "Lengkap",
+    keterangan: "Otomatisasi menyeluruh dari video iklan hingga laporan harian ke Telegram pemilik.",
+    harga: "Rp 699.000",
+    isi: [
+      "Semua fitur paket Dasar",
+      "Rara: video iklan tegak (9:16), mendatar (16:9), dan 4 teks iklan",
+      "Sinta: pengingat pembeli diam dan penjadwalan kunjungan",
+      "Lia: laporan harian otomatis dan saran tindakan ke Telegram pemilik",
+    ],
+    utama: true,
+  },
 ];
 
 const KEUNGGULAN_HERO = [
@@ -70,35 +84,40 @@ export default async function Beranda() {
         </div>
       </header>
 
-      <section className="relative overflow-hidden border-b border-garis bg-[radial-gradient(64rem_36rem_at_85%_-10%,rgba(20,83,62,0.08),transparent_60%),radial-gradient(42rem_28rem_at_0%_100%,rgba(201,125,40,0.08),transparent_60%)]">
-        <div className="mx-auto grid max-w-6xl gap-12 px-4 pb-16 pt-12 sm:px-6 lg:grid-cols-[1.02fr_1.18fr] lg:items-center lg:pb-24 lg:pt-20">
+      {/* Hero dengan Panggung Pratinjau Interaktif 3 Tab */}
+      <section className="relative overflow-hidden border-b border-garis bg-[radial-gradient(64rem_38rem_at_88%_-8%,rgba(20,83,62,0.09),transparent_60%),radial-gradient(46rem_30rem_at_0%_100%,rgba(201,125,40,0.09),transparent_60%)]">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[0.94fr_1.26fr] lg:items-center lg:pb-22 lg:pt-16">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-utama-garis bg-utama-muda/90 px-3.5 py-1.5 text-xs font-semibold text-utama">
               <Sparkles size={13} aria-hidden="true" />
               Platform 5 agen kecerdasan buatan untuk showroom mobil bekas
             </p>
-            <h1 className="mt-6 text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] text-teks sm:text-5xl lg:text-[3.35rem]">
+            <h1 className="mt-5 text-4xl font-extrabold leading-[1.06] tracking-[-0.03em] text-teks sm:text-5xl lg:text-[3.25rem]">
               {SLOGAN_AWAL}{" "}
               <span className="text-utama">{SLOGAN_SOROT}</span>
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-redup sm:text-lg">
-              {NAMA_APLIKASI} merakit video iklan dari foto dan klip ponsel, membalas pertanyaan pembeli 24 jam, menghitung simulasi kredit, hingga mengatur jadwal kunjungan di satu kantor virtual 3D.
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-redup">
+              {NAMA_APLIKASI} merakit video iklan dari foto dan klip ponsel, membalas pertanyaan pembeli 24 jam, menghitung simulasi kredit, dan menampilkan seluruh aktivitas di Dasbor Eksekutif serta Kantor Virtual 3D.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link href={ajakan.href} className="tombol tombol-utama px-6 py-3 text-sm sm:text-base">
                 {ajakan.teks}
                 <ArrowRight size={17} aria-hidden="true" />
               </Link>
-              {showroom && (
+              {showroom ? (
                 <Link href={`/katalog/${showroom.slug}`} className="tombol px-5 py-3 text-sm sm:text-base">
                   Lihat katalog mobil
                 </Link>
+              ) : (
+                <a href="#agen" className="tombol px-5 py-3 text-sm sm:text-base">
+                  Kenali 5 agen
+                </a>
               )}
             </div>
-            <dl className="mt-10 grid max-w-lg grid-cols-3 gap-5 border-t border-garis pt-6">
+            <dl className="mt-9 grid max-w-md grid-cols-3 gap-4 border-t border-garis pt-6">
               {KEUNGGULAN_HERO.map(({ nilai, ket, Ikon }) => (
                 <div key={ket} className="space-y-1">
-                  <dt className="flex items-center gap-1.5 text-xs font-medium text-samar">
+                  <dt className="flex items-center gap-1.5 text-[11px] font-medium text-samar">
                     <Ikon size={13} aria-hidden="true" className="text-utama" />
                     {ket}
                   </dt>
@@ -108,64 +127,134 @@ export default async function Beranda() {
             </dl>
           </div>
 
-          <div className="relative">
-            <figure className="overflow-hidden rounded-2xl border border-garis bg-panel shadow-[0_24px_60px_-18px_rgba(16,36,29,0.18)]">
-              <div className="flex items-center justify-between border-b border-garis bg-latar/80 px-4 py-2.5">
-                <div className="flex items-center gap-1.5" aria-hidden="true">
-                  <span className="size-2.5 rounded-full bg-[#D8D3C8]" />
-                  <span className="size-2.5 rounded-full bg-[#D8D3C8]" />
-                  <span className="size-2.5 rounded-full bg-[#D8D3C8]" />
-                </div>
-                <span className="text-[11px] font-semibold text-samar">Kantor Virtual 3D · {NAMA_APLIKASI}</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-utama-muda px-2.5 py-0.5 text-[11px] font-semibold text-utama">
-                  <span className="size-1.5 rounded-full bg-utama" aria-hidden="true" />
-                  5 agen aktif
-                </span>
-              </div>
-              {adaTangkapan ? (
-                <Image
-                  src="/demo/kantor-virtual.png"
-                  alt={`Tangkapan layar Kantor Virtual 3D ${NAMA_APLIKASI}: lima ruangan agen dan aula showroom mobil`}
-                  width={1440}
-                  height={900}
-                  priority
-                  className="h-auto w-full"
-                />
-              ) : (
-                <div className="flex aspect-[16/10] items-center justify-center bg-netral text-sm text-samar">
-                  Tangkapan layar Kantor Virtual 3D
-                </div>
-              )}
-              <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-garis bg-panel px-4 py-2.5 text-xs text-redup">
-                <span>Jalan dengan tombol WASD atau klik lantai, dekati ruangan agen untuk menyapa dan memberi perintah.</span>
-              </figcaption>
-            </figure>
-          </div>
+          <PratinjauBeranda adaTangkapan={adaTangkapan} />
         </div>
       </section>
 
       <main>
+        {/* Bagian 5 Agen dalam Susunan Bento Grid Modern */}
         <section id="agen" className="scroll-mt-16 bg-panel">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-            <div className="max-w-2xl">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-utama">Tim Virtual Anda</p>
-              <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-teks sm:text-4xl">Lima agen spesialis, bekerja serempak untuk showroom Anda.</h2>
-              <p className="mt-3 text-base text-redup">Setiap agen memiliki ruang kerja sendiri di Kantor Virtual 3D dan catatan aktivitas yang bisa Anda pantau kapan saja.</p>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="max-w-2xl">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-utama">Tim Virtual Anda</p>
+                <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-teks sm:text-4xl">Lima agen spesialis dalam satu ruang kerja modern.</h2>
+                <p className="mt-2.5 text-base text-redup">Bukan sekadar daftar fitur: setiap agen memiliki ruangan sendiri di Kantor 3D, catatan kerja nyata, dan hasil langsung yang bisa Anda periksa.</p>
+              </div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-garis bg-latar px-3.5 py-1.5 text-xs font-semibold text-redup">
+                <Search size={13} className="text-utama" aria-hidden="true" />
+                Dilengkapi Pencarian Cepat Ctrl+K
+              </span>
             </div>
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              {AGEN_BERANDA.map(({ nomor, nama, peran, Ikon, warna, isi }) => (
-                <article key={nama} className="group flex flex-col rounded-2xl border border-garis bg-latar/60 p-5 transition-all hover:-translate-y-0.5 hover:border-utama-garis hover:bg-panel hover:shadow-md">
-                  <div className="flex items-center justify-between">
-                    <span className={`inline-flex size-10 items-center justify-center rounded-xl ${warna}`}>
-                      <Ikon size={19} aria-hidden="true" />
+
+            <div className="mt-10 grid gap-4 lg:grid-cols-12">
+              {/* Rara — Bento lebar (7 kolom) */}
+              <article className="group flex flex-col justify-between rounded-2xl border border-garis bg-latar/55 p-6 transition-all hover:border-utama-garis hover:bg-panel hover:shadow-md lg:col-span-7">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="inline-flex size-10 items-center justify-center rounded-xl bg-[#F3EFFC] text-[#5B3EB8]">
+                      <Clapperboard size={19} aria-hidden="true" />
                     </span>
-                    <span className="font-mono text-xs font-semibold text-samar">{nomor}</span>
+                    <h3 className="mt-4 text-xl font-extrabold text-teks">Rara · Promosi &amp; Video Iklan</h3>
+                    <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-redup">
+                      Mengubah 4–5 klip atau foto ponsel menjadi video iklan 20–30 detik (tegak 9:16 dan mendatar 16:9) sekaligus 4 teks iklan siap tempel.
+                    </p>
                   </div>
-                  <h3 className="mt-5 text-lg font-extrabold tracking-tight text-teks">{nama}</h3>
-                  <p className="text-xs font-semibold text-utama">{peran}</p>
-                  <p className="mt-2.5 text-sm leading-relaxed text-redup">{isi}</p>
-                </article>
-              ))}
+                  <span className="font-mono text-xs font-bold text-samar">01</span>
+                </div>
+                <div className="mt-6 grid grid-cols-3 gap-2.5">
+                  {[
+                    { judul: "Tegak 9:16", ket: "Reels & TikTok", warna: "bg-[#14533E] text-white" },
+                    { judul: "Mendatar 16:9", ket: "YouTube & FB", warna: "bg-panel text-teks border border-garis" },
+                    { judul: "4 Teks Iklan", ket: "OLX, IG, FB, TG", warna: "bg-panel text-teks border border-garis" },
+                  ].map((item) => (
+                    <div key={item.judul} className={`rounded-xl p-3 ${item.warna}`}>
+                      <p className="text-xs font-extrabold">{item.judul}</p>
+                      <p className="mt-0.5 text-[11px] opacity-80">{item.ket}</p>
+                    </div>
+                  ))}
+                </div>
+              </article>
+
+              {/* Dimas — Bento chat (5 kolom) */}
+              <article className="group flex flex-col justify-between rounded-2xl border border-garis bg-latar/55 p-6 transition-all hover:border-utama-garis hover:bg-panel hover:shadow-md lg:col-span-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="inline-flex size-10 items-center justify-center rounded-xl bg-utama-muda text-utama">
+                      <MessagesSquare size={19} aria-hidden="true" />
+                    </span>
+                    <h3 className="mt-4 text-xl font-extrabold text-teks">Dimas · Layanan Pembeli 24 Jam</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-redup">
+                      Membalas chat Telegram dan katalog secara formal berdasarkan stok asli, termasuk mengirim foto/video bagian mobil yang diminta.
+                    </p>
+                  </div>
+                  <span className="font-mono text-xs font-bold text-samar">02</span>
+                </div>
+                <div className="mt-5 space-y-2 rounded-xl border border-garis bg-panel p-3 text-xs">
+                  <p className="rounded-lg bg-latar px-2.5 py-1.5 text-redup"><strong className="text-teks">Pembeli:</strong> Brio 2020 masih tersedia?</p>
+                  <p className="rounded-lg bg-utama-muda/80 px-2.5 py-1.5 text-teks"><strong className="text-utama">Dimas:</strong> Masih tersedia, Bapak/Ibu. Berikut video unitnya.</p>
+                </div>
+              </article>
+
+              {/* Fajar — Bento kredit (4 kolom) */}
+              <article className="group flex flex-col justify-between rounded-2xl border border-garis bg-latar/55 p-6 transition-all hover:border-utama-garis hover:bg-panel hover:shadow-md lg:col-span-4">
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex size-10 items-center justify-center rounded-xl bg-emas-muda text-[#995C16]">
+                      <Calculator size={19} aria-hidden="true" />
+                    </span>
+                    <span className="font-mono text-xs font-bold text-samar">03</span>
+                  </div>
+                  <h3 className="mt-4 text-lg font-extrabold text-teks">Fajar · Simulasi Kredit</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-redup">
+                    Menghitung cicilan bunga flat 1–5 tahun secara otomatis di chat pembeli maupun di kalkulator cepat Dasbor.
+                  </p>
+                </div>
+                <div className="mt-5 flex items-center justify-between rounded-xl border border-garis bg-panel px-3.5 py-2.5 text-xs">
+                  <span className="font-semibold text-redup">Uang muka 20%</span>
+                  <span className="font-extrabold text-utama">Mulai Rp 3,1 jt/bln</span>
+                </div>
+              </article>
+
+              {/* Sinta — Bento jadwal (4 kolom) */}
+              <article className="group flex flex-col justify-between rounded-2xl border border-garis bg-latar/55 p-6 transition-all hover:border-utama-garis hover:bg-panel hover:shadow-md lg:col-span-4">
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex size-10 items-center justify-center rounded-xl bg-[#E8F6F4] text-[#0E6E64]">
+                      <CalendarCheck size={19} aria-hidden="true" />
+                    </span>
+                    <span className="font-mono text-xs font-bold text-samar">04</span>
+                  </div>
+                  <h3 className="mt-4 text-lg font-extrabold text-teks">Sinta · Tindak Lanjut</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-redup">
+                    Menyapa kembali calon pembeli yang sempat diam dan mengunci jadwal kunjungan lengkap dengan pengingat H-1.
+                  </p>
+                </div>
+                <div className="mt-5 flex items-center justify-between rounded-xl border border-garis bg-panel px-3.5 py-2.5 text-xs">
+                  <span className="font-semibold text-teks">Besok · 10.00 WITA</span>
+                  <span className="rounded-full bg-utama-muda px-2 py-0.5 text-[10px] font-bold text-utama">Terjadwal</span>
+                </div>
+              </article>
+
+              {/* Lia — Bento laporan (4 kolom) */}
+              <article className="group flex flex-col justify-between rounded-2xl border border-garis bg-latar/55 p-6 transition-all hover:border-utama-garis hover:bg-panel hover:shadow-md lg:col-span-4">
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex size-10 items-center justify-center rounded-xl bg-[#FBF0F4] text-[#9E2B57]">
+                      <BarChart3 size={19} aria-hidden="true" />
+                    </span>
+                    <span className="font-mono text-xs font-bold text-samar">05</span>
+                  </div>
+                  <h3 className="mt-4 text-lg font-extrabold text-teks">Lia · Laporan &amp; Saran</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-redup">
+                    Merangkum angka harian, mobil terlaris, dan saran tindakan setiap pukul 20.00 WITA langsung ke Telegram pemilik.
+                  </p>
+                </div>
+                <div className="mt-5 flex items-center justify-between rounded-xl border border-garis bg-panel px-3.5 py-2.5 text-xs">
+                  <span className="font-semibold text-redup">Laporan 20.00 WITA</span>
+                  <span className="font-bold text-utama">Terkirim otomatis</span>
+                </div>
+              </article>
             </div>
           </div>
         </section>
@@ -178,7 +267,7 @@ export default async function Beranda() {
             </div>
             <ol className="mt-10 grid gap-5 md:grid-cols-3">
               {LANGKAH.map(({ judul, isi, Ikon }, i) => (
-                <li key={judul} className="kartu relative flex flex-col p-6">
+                <li key={judul} className="kartu relative flex flex-col p-6 transition-all hover:-translate-y-0.5 hover:border-utama-garis hover:shadow-md">
                   <div className="flex items-center justify-between">
                     <span className="inline-flex size-9 items-center justify-center rounded-full bg-utama-muda font-mono text-sm font-bold text-utama">
                       0{i + 1}
@@ -205,10 +294,10 @@ export default async function Beranda() {
               {PAKET.map((p) => (
                 <div
                   key={p.nama}
-                  className={`relative flex flex-col rounded-2xl p-7 ${
+                  className={`relative flex flex-col rounded-2xl p-7 transition-all ${
                     p.utama
                       ? "border-2 border-utama bg-panel shadow-[0_18px_40px_-20px_rgba(20,83,62,0.28)]"
-                      : "border border-garis bg-latar/60"
+                      : "border border-garis bg-latar/60 hover:border-garis-kuat"
                   }`}
                 >
                   {p.utama && (
@@ -248,7 +337,7 @@ export default async function Beranda() {
               <div className="max-w-xl">
                 <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#F2C374]">Siap mulai hari ini</p>
                 <h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Jalankan operasional showroom Anda lebih rapi dan otomatis.</h2>
-                <p className="mt-2.5 text-sm leading-relaxed text-white/80 sm:text-base">Daftar sekali, masukkan unit pertama, lalu pantau lima agen bekerja dari Kantor Virtual 3D.</p>
+                <p className="mt-2.5 text-sm leading-relaxed text-white/80 sm:text-base">Daftar sekali, masukkan unit pertama, lalu pantau Dasbor Eksekutif dan lima agen di Kantor Virtual 3D.</p>
               </div>
               <Link href={ajakan.href} className="inline-flex items-center gap-2 rounded-xl bg-[#E8A449] px-6 py-3.5 text-sm font-bold text-[#10241D] shadow-md transition-colors hover:bg-[#F2B560] sm:text-base">
                 {ajakan.teks}

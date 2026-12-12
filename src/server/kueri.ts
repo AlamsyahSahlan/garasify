@@ -1,6 +1,8 @@
-import type { AgentActivity, Agen, Appointment, Car, DailyReport, Job, Lead } from "@/lib/types";
+import type { AgentActivity, Agen, Appointment, Car, DailyReport, Job, Lead, StatusLead } from "@/lib/types";
+import { LABEL_STATUS_LEAD } from "@/lib/agen";
+import { namaMobilPendek } from "@/lib/format";
 import { awalHariWita, tambahHari, tanggalWita } from "@/lib/waktu";
-import { getDb, getSetting } from "@/server/db";
+import { getDb, getSetting, type Db } from "@/server/db";
 import { fotoUtama } from "@/server/repo";
 
 export function rentangHariIni() {
@@ -146,4 +148,151 @@ export function workerHidup(): boolean {
 
 export function tanggalHariIni() {
   return tanggalWita();
+}
+
+export type TitikTrenHarian = { tanggal: string; chat: number; lead: number };
+export type TahapCorong = { status: StatusLead; label: string; jumlah: number };
+export type MobilKalkulator = { id: number; nama: string; harga: number; warna: string; transmisi: string };
+
+/** Kumpulan angka analitik langsung dari SQLite untuk Dasbor Eksekutif Showroom. */
+export function ringkasanDasborEksekutif(db: Db = getDb()) {
+  const hariIni = tanggalWita();
+  const satu = (sql: string, ...p: (string | number)[]) => (db.prepare(sql).get(...p) as { n: number } | undefined)?.n ?? 0;
+
+  const nilaiStok = satu("SELECT COALESCE(SUM(harga), 0) AS n FROM cars WHERE status IN ('tersedia', 'dipesan')");
+  const jumlahTersedia = satu("SELECT COUNT(*) AS n FROM cars WHERE status = 'tersedia'");
+  const jumlahDipesan = satu("SELECT COUNT(*) AS n FROM cars WHERE status = 'dipesan'");
+  const jumlahTerjual = satu("SELECT COUNT(*) AS n FROM cars WHERE status = 'terjual'");
+
+  const tren7Hari: TitikTrenHarian[] = Array.from({ length: 7 }, (_, i) => tambahHari(hariIni, i - 6)).map((tgl) => {
+    const mulai = awalHariWita(tgl).toISOString();
+    const selesai = awalHariWita(tambahHari(tgl, 1)).toISOString();
+    return {
+      tanggal: tgl,
+      chat: satu("SELECT COUNT(*) AS n FROM messages WHERE arah = 'masuk' AND waktu >= ? AND waktu < ?", mulai, selesai),
+      lead: satu("SELECT COUNT(*) AS n FROM leads WHERE dibuat_pada >= ? AND dibuat_pada < ?", mulai, selesai),
+    };
+  });
+  const totalChat7Hari = tren7Hari.reduce((a, b) => a + b.chat, 0);
+  const totalLead7Hari = tren7Hari.reduce((a, b) => a + b.lead, 0);
+
+  const tahapUrut: StatusLead[] = ["baru", "tertarik", "dijadwalkan", "datang", "membeli"];
+  const hitungStatus = new Map(
+    (db.prepare("SELECT status, COUNT(*) AS n FROM leads GROUP BY status").all() as { status: string; n: number }[]).map((r) => [r.status, r.n]),
+  );
+  const corong: TahapCorong[] = tahapUrut.map((status) => ({
+    status,
+    label: LABEL_STATUS_LEAD[status],
+    jumlah: hitungStatus.get(status) ?? 0,
+  }));
+  const totalLeadAktif = corong.reduce((a, b) => a + b.jumlah, 0);
+
+  const mulaiHariIni = awalHariWita(hariIni).toISOString();
+  const tujuhHariKedepan = awalHariWita(tambahHari(hariIni, 8)).toISOString();
+  const kunjunganMendatang = db
+    .prepare(
+      `SELECT a.*, l.nama, l.status AS lead_status, l.nomor_telepon, c.merek, c.model, c.tahun
+       FROM appointments a JOIN leads l ON l.id = a.lead_id LEFT JOIN cars c ON c.id = a.car_id
+       WHERE a.waktu_kunjungan >= ? AND a.waktu_kunjungan < ? AND a.status != 'batal'
+       ORDER BY a.waktu_kunjungan LIMIT 6`,
+    )
+    .all(mulaiHariIni, tujuhHariKedepan) as JanjiLengkap[];
+
+  const rowsMobil = db
+    .prepare(
+      `SELECT c.*,
+        (SELECT status FROM ad_assets a WHERE a.car_id = c.id AND a.jenis = 'video_tegak' ORDER BY a.id DESC LIMIT 1) AS video_status,
+        (SELECT path_atau_isi FROM ad_assets a WHERE a.car_id = c.id AND a.jenis = 'video_tegak' AND a.status != 'ditolak' ORDER BY a.id DESC LIMIT 1) AS video_path,
+        (SELECT COUNT(*) FROM leads l WHERE l.car_id_diminati = c.id) AS jumlah_lead
+       FROM cars c WHERE c.status IN ('tersedia', 'dipesan')
+       ORDER BY jumlah_lead DESC, c.dibuat_pada DESC, c.id DESC`,
+    )
+    .all() as (Car & { video_status: string | null; video_path: string | null; jumlah_lead: number })[];
+
+  const mobilPopuler: MobilDaftar[] = rowsMobil.slice(0, 4).map((r) => ({
+    ...r,
+    foto: fotoUtama(r.id, db),
+    poster: r.video_path ? r.video_path.replace(/\.mp4$/, ".jpg") : null,
+  }));
+
+  const mobilKalkulator: MobilKalkulator[] = rowsMobil.map((c) => ({
+    id: c.id,
+    nama: namaMobilPendek(c),
+    harga: c.harga,
+    warna: c.warna,
+    transmisi: c.transmisi,
+  }));
+
+  const iklanMenunggu = db
+    .prepare(
+      `SELECT a.car_id, c.merek, c.model, c.tahun, COUNT(*) AS jumlah, MAX(a.dibuat_pada) AS dibuat_pada
+       FROM ad_assets a JOIN cars c ON c.id = a.car_id WHERE a.status = 'draf'
+       GROUP BY a.car_id ORDER BY dibuat_pada DESC`,
+    )
+    .all() as AsetMenunggu[];
+
+  const laporanTerakhir = (db.prepare("SELECT * FROM daily_reports ORDER BY tanggal DESC LIMIT 1").get() as DailyReport | undefined) ?? null;
+
+  return {
+    nilaiStok,
+    jumlahTersedia,
+    jumlahDipesan,
+    jumlahTerjual,
+    tren7Hari,
+    totalChat7Hari,
+    totalLead7Hari,
+    corong,
+    totalLeadAktif,
+    kunjunganMendatang,
+    mobilPopuler,
+    mobilKalkulator,
+    iklanMenunggu,
+    laporanTerakhir,
+  };
+}
+
+export type HasilCariCepat = {
+  mobil: { id: number; nama: string; harga: number; status: string; warna: string }[];
+  pembeli: { id: number; nama: string; status: StatusLead; perlu_pemilik: number; car_nama: string | null }[];
+};
+
+/** Pencarian cepat untuk Bilah Perintah (Ctrl+K): mencari unit mobil dan calon pembeli. */
+export function cariCepat(q: string, db: Db = getDb()): HasilCariCepat {
+  const bersih = q.trim().slice(0, 60);
+  const pola = `%${bersih}%`;
+  const mobilRows = (
+    bersih
+      ? db
+          .prepare(
+            `SELECT id, merek, model, varian, tahun, harga, status, warna FROM cars
+             WHERE (merek || ' ' || model || ' ' || COALESCE(varian, '') || ' ' || tahun || ' ' || warna) LIKE ?
+             ORDER BY dibuat_pada DESC LIMIT 6`,
+          )
+          .all(pola)
+      : db.prepare("SELECT id, merek, model, varian, tahun, harga, status, warna FROM cars ORDER BY dibuat_pada DESC LIMIT 5").all()
+  ) as (Pick<Car, "id" | "merek" | "model" | "varian" | "tahun" | "harga" | "status" | "warna">)[];
+
+  const pembeli = (
+    bersih
+      ? db
+          .prepare(
+            `SELECT l.id, l.nama, l.status, l.perlu_pemilik, (c.merek || ' ' || c.model || ' ' || c.tahun) AS car_nama
+             FROM leads l LEFT JOIN cars c ON c.id = l.car_id_diminati
+             WHERE (l.nama || ' ' || COALESCE(l.nomor_telepon, '') || ' ' || COALESCE(l.telegram_username, '')) LIKE ?
+             ORDER BY l.perlu_pemilik DESC, l.id DESC LIMIT 6`,
+          )
+          .all(pola)
+      : db
+          .prepare(
+            `SELECT l.id, l.nama, l.status, l.perlu_pemilik, (c.merek || ' ' || c.model || ' ' || c.tahun) AS car_nama
+             FROM leads l LEFT JOIN cars c ON c.id = l.car_id_diminati
+             ORDER BY l.perlu_pemilik DESC, l.id DESC LIMIT 5`,
+          )
+          .all()
+  ) as HasilCariCepat["pembeli"];
+
+  return {
+    mobil: mobilRows.map((c) => ({ id: c.id, nama: namaMobilPendek(c), harga: c.harga, status: c.status, warna: c.warna })),
+    pembeli,
+  };
 }

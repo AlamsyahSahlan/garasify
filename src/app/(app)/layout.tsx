@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { LogOut } from "lucide-react";
 import { aksiKeluar } from "@/app/aksi";
+import { BilahPerintah } from "@/components/bilah-perintah";
 import { Logo } from "@/components/logo";
 import { NavBawah, NavSamping } from "@/components/nav";
 import { Titik } from "@/components/ui";
@@ -39,6 +40,7 @@ export default async function LayoutAplikasi({ children }: { children: React.Rea
       <div className="flex min-w-0 flex-col pb-20 lg:pb-0">
         <header className="sticky top-0 z-20 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-garis bg-panel/90 px-4 py-2.5 backdrop-blur lg:px-6">
           <Link href="/kantor" className="lg:hidden"><Logo ukuran={24} /></Link>
+          <BilahPerintah slugShowroom={showroom.slug} />
           <div className="ml-auto flex flex-wrap items-center gap-2 text-xs font-medium">
             <Link href="/pengaturan" className="inline-flex items-center gap-1.5 rounded-full border border-garis bg-latar px-3 py-1 text-redup transition-colors hover:border-garis-kuat hover:text-teks">
               <Titik warna={tg.tersambung ? "hijau" : "abu"} />
