@@ -5,18 +5,16 @@ muatEnv();
 
 async function utama() {
   const { getDb } = await import("../src/server/db");
-  const { isiDataContoh, sudahDiisi } = await import("../src/server/seed");
+  const { adaAkun } = await import("../src/server/auth");
   if (dibuat) console.log("File .env.local dibuat dari .env.example (semua nilai bawaan).");
   const db = getDb();
-  if (!sudahDiisi(db)) {
-    console.log("Pertama kali dijalankan: membuat database dan mengisi data contoh...");
-    await isiDataContoh(db, { log: (s) => console.log(s) });
-    console.log("Data contoh siap.");
-  }
+  const terdaftar = adaAkun(db);
   db.close();
   console.log("");
   console.log("  Kemudi siap. Buka http://localhost:3000");
-  console.log("  Login demo: demo@kemudi.id / demo123 (tombol \"Masuk sebagai demo\")");
+  console.log(terdaftar
+    ? "  Masuk dengan email dan kata sandi akun pemilik."
+    : "  Belum ada akun: tekan Daftar untuk mendaftarkan akun pemilik dan showroom.");
   console.log("");
 }
 

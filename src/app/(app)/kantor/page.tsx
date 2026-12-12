@@ -9,8 +9,10 @@ import { AGEN, infoAgen } from "@/lib/agen";
 import { namaMobilPendek, persen } from "@/lib/format";
 import type { Agen, AgentActivity } from "@/lib/types";
 import { relatif } from "@/lib/waktu";
-import { aktivitasTerbaru, asetMenunggu, daftarLead, statusMeja, type StatusMeja } from "@/server/kueri";
+import { aktivitasTerbaru, asetMenunggu, daftarLead, statusMeja, statusTelegram, type StatusMeja } from "@/server/kueri";
+import { getDb, getSetting } from "@/server/db";
 import { ambilShowroom, daftarMobil } from "@/server/repo";
+import { wajibMasuk } from "@/server/sesi";
 
 export const metadata = { title: "Kantor Virtual" };
 
@@ -73,6 +75,47 @@ function BarisAktivitas({ a }: { a: AgentActivity }) {
   );
 }
 
+type Langkah = { judul: string; isi: string; selesai: boolean; href: string; tombol: string; tabBaru?: boolean };
+
+/** Panduan untuk pemilik baru: hilang sendiri setelah Telegram tersambung, ada mobil, dan ada video yang disetujui. */
+function LangkahAwal({ slug }: { slug: string }) {
+  const db = getDb();
+  const tg = statusTelegram();
+  const telegramSiap = tg.tersambung && !!getSetting("telegram_owner_chat_id", db);
+  const adaMobil = !!db.prepare("SELECT 1 FROM cars LIMIT 1").get();
+  const adaVideo = !!db.prepare("SELECT 1 FROM ad_assets WHERE jenis = 'video_tegak' AND status = 'disetujui' LIMIT 1").get();
+  const menunggu = asetMenunggu()[0];
+  if (telegramSiap && adaMobil && adaVideo) return null;
+  const langkah: Langkah[] = [
+    { judul: "Sambungkan Telegram", isi: "Supaya pembeli bisa chat dengan bot, dan Anda menerima pemberitahuan di HP.", selesai: telegramSiap, href: "/pengaturan#j-telegram", tombol: "Buka Pengaturan" },
+    { judul: "Tambah mobil", isi: "Isi data mobil, lalu unggah foto dan video mobil dari HP.", selesai: adaMobil, href: "/mobil/baru", tombol: "Tambah mobil" },
+    { judul: "Setujui video iklan", isi: "Rara membuat video pendek dan teks iklan. Periksa, lalu tekan Setujui.", selesai: adaVideo, href: menunggu ? `/mobil/${menunggu.car_id}` : "/mobil", tombol: "Lihat video" },
+    { judul: "Bagikan katalog", isi: "Kirim tautan katalog atau bot Telegram ke calon pembeli. Agen menjawab chat 24 jam.", selesai: false, href: `/katalog/${slug}`, tombol: "Buka katalog", tabBaru: true },
+  ];
+  return (
+    <section className="kartu" aria-labelledby="judul-langkah">
+      <div className="border-b border-garis px-4 py-3">
+        <h2 id="judul-langkah" className="font-extrabold">Langkah awal</h2>
+        <p className="text-sm text-redup">Ikuti urutan ini untuk mulai menjual mobil.</p>
+      </div>
+      <ol className="divide-y divide-garis">
+        {langkah.map((l, i) => (
+          <li key={l.judul} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${l.selesai ? "bg-utama text-white" : "bg-netral text-redup"}`} aria-hidden="true">
+              {l.selesai ? "✓" : i + 1}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{l.judul}{l.selesai && <span className="ml-2 text-xs font-semibold text-utama">Selesai</span>}</p>
+              <p className="text-sm text-redup">{l.isi}</p>
+            </div>
+            {!l.selesai && <Link href={l.href} className="tombol" target={l.tabBaru ? "_blank" : undefined}>{l.tombol}</Link>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 function PanelAgen({ kode }: { kode: Agen }) {
   const info = infoAgen(kode)!;
   const riwayat = aktivitasTerbaru(15, kode);
@@ -130,6 +173,7 @@ function PanelAgen({ kode }: { kode: Agen }) {
 
 export default async function HalamanKantor({ searchParams }: { searchParams: Promise<{ agen?: string }> }) {
   await connection();
+  const pengguna = await wajibMasuk();
   const { agen } = await searchParams;
   const dipilih = AGEN.find((a) => a.kode === agen)?.kode;
   const meja = statusMeja();
@@ -143,13 +187,14 @@ export default async function HalamanKantor({ searchParams }: { searchParams: Pr
       <JudulHalaman judul="Kantor Virtual" keterangan={`Lima agen bekerja untuk ${showroom.nama}. Klik meja untuk melihat riwayat dan memberi perintah.`} />
       <div className={`grid gap-5 ${dipilih ? "xl:grid-cols-[1fr_400px]" : ""}`}>
         <div className="space-y-5">
+          <LangkahAwal slug={showroom.slug} />
           <section aria-label="Denah kantor" className="rounded-k border border-dashed border-[#CFCBC1] bg-[#F4F3EE] p-3 sm:p-4">
             <p className="judul-bagian mb-3">Denah kantor · {showroom.nama}</p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {meja.map((m, i) => <Meja key={m.kode} m={m} nomor={i + 1} dipilih={m.kode === dipilih} />)}
               <div className="hidden rounded-k border border-dashed border-[#CFCBC1] p-4 text-xs text-samar lg:block">
                 <p className="font-semibold text-redup">Ruang pemilik</p>
-                <p className="mt-1">Pak Anwar menerima laporan Lia dan pertanyaan yang perlu dijawab langsung.</p>
+                <p className="mt-1">{pengguna.nama} menerima laporan Lia dan pertanyaan yang perlu dijawab langsung.</p>
               </div>
             </div>
           </section>

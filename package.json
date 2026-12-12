@@ -15,7 +15,8 @@
     "start": "next start -p 3000",
     "test": "vitest run",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "mulai-baru": "tsx scripts/seed.ts --baru"
   },
   "dependencies": {
     "@github/copilot-sdk": "1.0.22",

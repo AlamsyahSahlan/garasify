@@ -6,28 +6,53 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AGEN } from "@/lib/agen";
 import { formatTokenValid, kodePemilikBaru } from "@/lib/telegram-aturan";
-import { keluar, masuk, NAMA_COOKIE, UMUR_SESI_DETIK } from "@/server/auth";
+import { daftarAkun, keluar, masuk, NAMA_COOKIE, UMUR_SESI_DETIK } from "@/server/auth";
 import { getDb, getSetting, sekarangIso, setSetting } from "@/server/db";
 import { ambilLead, antrekanJob, catatAktivitas, perbaruiLead, simpanPesanKeluar } from "@/server/repo";
+import { antrekanVideoContoh, isiMobilContoh } from "@/server/seed";
 import { wajibMasukApi } from "@/server/sesi";
 
 export type HasilAksi = { ok: boolean; pesan: string } | null;
 
 const masukSchema = z.object({ email: z.string().trim().email().max(120), sandi: z.string().min(1).max(200) });
 
+function setCookieSesi(toko: Awaited<ReturnType<typeof cookies>>, token: string) {
+  toko.set(NAMA_COOKIE, token, { httpOnly: true, sameSite: "lax", path: "/", maxAge: UMUR_SESI_DETIK, secure: process.env.NODE_ENV === "production" && process.env.KEMUDI_BASE_URL?.startsWith("https") === true });
+}
+
 export async function aksiMasuk(_: HasilAksi, form: FormData): Promise<HasilAksi> {
   const data = masukSchema.safeParse({ email: form.get("email"), sandi: form.get("sandi") });
   if (!data.success) return { ok: false, pesan: "Isi email dan kata sandi dengan benar." };
   const token = masuk(data.data.email, data.data.sandi);
   if (!token) return { ok: false, pesan: "Email atau kata sandi salah." };
-  (await cookies()).set(NAMA_COOKIE, token, { httpOnly: true, sameSite: "lax", path: "/", maxAge: UMUR_SESI_DETIK, secure: process.env.NODE_ENV === "production" && process.env.KEMUDI_BASE_URL?.startsWith("https") === true });
+  setCookieSesi(await cookies(), token);
   redirect("/kantor");
 }
 
-export async function aksiMasukDemo() {
-  const token = masuk("demo@kemudi.id", "demo123");
-  if (!token) redirect("/masuk?galat=demo");
-  (await cookies()).set(NAMA_COOKIE, token, { httpOnly: true, sameSite: "lax", path: "/", maxAge: UMUR_SESI_DETIK });
+const daftarSchema = z.object({
+  nama: z.string().trim().min(2, "Nama lengkap minimal 2 huruf.").max(60, "Nama lengkap terlalu panjang."),
+  email: z.string().trim().email("Format email tidak benar, contoh: anwar@gmail.com.").max(120, "Email terlalu panjang."),
+  sandi: z.string().min(6, "Kata sandi minimal 6 karakter.").max(200, "Kata sandi terlalu panjang."),
+  sandi_ulang: z.string(),
+  nama_showroom: z.string().trim().min(2, "Nama showroom minimal 2 huruf.").max(80, "Nama showroom terlalu panjang."),
+  nomor_telepon: z.string().trim().min(5, "Nomor telepon minimal 5 angka.").max(30, "Nomor telepon terlalu panjang."),
+  alamat: z.string().trim().min(5, "Alamat minimal 5 huruf.").max(160, "Alamat terlalu panjang."),
+  kota: z.string().trim().min(2, "Kota minimal 2 huruf.").max(60, "Nama kota terlalu panjang."),
+});
+
+export async function aksiDaftar(_: HasilAksi, form: FormData): Promise<HasilAksi> {
+  const data = daftarSchema.safeParse(Object.fromEntries(form));
+  if (!data.success) return { ok: false, pesan: data.error.issues[0]?.message ?? "Periksa kembali isian." };
+  const d = data.data;
+  if (d.sandi !== d.sandi_ulang) return { ok: false, pesan: "Ulangi kata sandi dengan isi yang sama." };
+  const db = getDb();
+  const hasil = daftarAkun({ nama: d.nama, email: d.email, sandi: d.sandi, showroom: { nama: d.nama_showroom, nomor_telepon: d.nomor_telepon, alamat: d.alamat, kota: d.kota } }, db);
+  if (!hasil.ok) return hasil;
+  if (form.get("contoh") === "1") {
+    isiMobilContoh(db);
+    antrekanVideoContoh(db);
+  }
+  setCookieSesi(await cookies(), hasil.token);
   redirect("/kantor");
 }
 

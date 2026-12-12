@@ -1,5 +1,5 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import { getDb, type Db } from "@/server/db";
+import { getDb, transaksi, type Db } from "@/server/db";
 
 export const NAMA_COOKIE = "kemudi_sesi";
 export const UMUR_SESI_DETIK = 7 * 24 * 60 * 60;
@@ -23,6 +23,43 @@ function hashToken(token: string) {
 }
 
 export type Pengguna = { id: number; email: string; nama: string };
+
+export function adaAkun(db: Db = getDb()): boolean {
+  return !!db.prepare("SELECT 1 FROM users LIMIT 1").get();
+}
+
+export function slugDari(nama: string): string {
+  return nama.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "showroom";
+}
+
+export type DataDaftar = {
+  nama: string; email: string; sandi: string;
+  showroom: { nama: string; nomor_telepon: string; alamat: string; kota: string };
+};
+
+/**
+ * Satu website Kemudi untuk satu showroom: pendaftaran pertama membuat akun pemilik dan profil showroom.
+ * Setelah ada akun, pendaftaran ditutup dan pemilik cukup masuk.
+ */
+export function daftarAkun(d: DataDaftar, db: Db = getDb()): { ok: true; token: string } | { ok: false; pesan: string } {
+  const email = d.email.trim().toLowerCase();
+  const s = d.showroom;
+  const hasil = transaksi(db, () => {
+    if (adaAkun(db)) return false;
+    const ada = db.prepare("SELECT id FROM showroom ORDER BY id LIMIT 1").get() as { id: number } | undefined;
+    if (ada) {
+      db.prepare("UPDATE showroom SET nama = ?, slug = ?, nomor_telepon = ?, alamat = ?, kota = ? WHERE id = ?")
+        .run(s.nama, slugDari(s.nama), s.nomor_telepon, s.alamat, s.kota, ada.id);
+    } else {
+      db.prepare("INSERT INTO showroom(nama, slug, nomor_telepon, alamat, kota, jam_buka) VALUES (?, ?, ?, ?, ?, '08.00–17.00 WITA')")
+        .run(s.nama, slugDari(s.nama), s.nomor_telepon, s.alamat, s.kota);
+    }
+    db.prepare("INSERT INTO users(email, nama, password_hash) VALUES (?, ?, ?)").run(email, d.nama.trim(), hashSandi(d.sandi));
+    return true;
+  });
+  if (!hasil) return { ok: false, pesan: "Showroom sudah terdaftar. Silakan masuk dengan akun pemilik." };
+  return { ok: true, token: masuk(email, d.sandi, db)! };
+}
 
 export function masuk(email: string, sandi: string, db: Db = getDb()): string | null {
   const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email.trim().toLowerCase()) as (Pengguna & { password_hash: string }) | undefined;

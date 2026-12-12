@@ -161,21 +161,8 @@ export function sudahDiisi(db: Db) {
   return row.n > 0;
 }
 
-/** Mengisi data contoh. Video Rara untuk mobil demo dirender saat seed (mode cadangan, tanpa Copilot). */
-export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: (s: string) => void } = {}) {
-  const log = opsi.log ?? (() => undefined);
-  migrasi(db);
-  const now = Date.now();
-  db.prepare(`INSERT INTO showroom(nama, slug, alamat, kota, nomor_telepon, jam_buka, jam_buka_mulai, jam_buka_selesai, warna_utama, logo_path,
-    bunga_flat_per_tahun, batas_pengingat, lat, lng) VALUES ('Jaya Mobil', 'jaya-mobil', 'Jalan Perintis Kemerdekaan', 'Makassar', '0411-000-000',
-    '08.00–17.00 WITA', 8, 17, '#1F5F4A', NULL, 5.5, 3, -5.1352, 119.4883)`).run();
-  if (!db.prepare("SELECT 1 FROM users WHERE email = 'demo@kemudi.id'").get()) {
-    db.prepare("INSERT INTO users(email, nama, password_hash) VALUES ('demo@kemudi.id', 'Anwar', ?)").run(hashSandi("demo123"));
-  }
-  if (!getSetting("telegram_owner_link_code", db)) setSetting("telegram_owner_link_code", kodePemilikBaru(), db);
-  const tokenEnv = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  if (tokenEnv && !getSetting("telegram_bot_token", db)) setSetting("telegram_bot_token", tokenEnv, db);
-
+/** Mobil contoh beserta foto/klipnya. Mengembalikan id mobil per kunci (misalnya "voxy"). */
+export function isiMobilContoh(db: Db, now = Date.now()): Map<string, number> {
   const idMobil = new Map<string, number>();
   const simpanMobil = db.prepare(`INSERT INTO cars(merek, model, varian, tahun, transmisi, bahan_bakar, warna, jarak_tempuh_km, harga,
     pajak_berlaku_sampai, kondisi, kelengkapan, status, terjual_pada, dibuat_pada) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
@@ -191,6 +178,34 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
       if (existsSync(join(PUBLIC_DIR, v.file))) simpanMedia.run(id, "video", v.label, v.file, null, i);
     });
   }
+  return idMobil;
+}
+
+/** Rara membuat video untuk mobil contoh di pekerja latar (langsung disetujui, tanpa Copilot agar cepat). */
+export function antrekanVideoContoh(db: Db, kecuali: number[] = []): number {
+  const mobil = (db.prepare(`SELECT c.id FROM cars c WHERE c.status != 'terjual'
+    AND EXISTS (SELECT 1 FROM car_media m WHERE m.car_id = c.id) ORDER BY c.dibuat_pada DESC`).all() as { id: number }[])
+    .filter((c) => !kecuali.includes(c.id));
+  for (const { id } of mobil) antrekanJob("rara", { car_id: id, setujui: true, tanpaCopilot: true }, db);
+  return mobil.length;
+}
+
+/** Mengisi data contoh. Video Rara untuk mobil demo dirender saat seed (mode cadangan, tanpa Copilot). */
+export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: (s: string) => void } = {}) {
+  const log = opsi.log ?? (() => undefined);
+  migrasi(db);
+  const now = Date.now();
+  db.prepare(`INSERT INTO showroom(nama, slug, alamat, kota, nomor_telepon, jam_buka, jam_buka_mulai, jam_buka_selesai, warna_utama, logo_path,
+    bunga_flat_per_tahun, batas_pengingat, lat, lng) VALUES ('Jaya Mobil', 'jaya-mobil', 'Jalan Perintis Kemerdekaan', 'Makassar', '0411-000-000',
+    '08.00–17.00 WITA', 8, 17, '#1F5F4A', NULL, 5.5, 3, -5.1352, 119.4883)`).run();
+  if (!db.prepare("SELECT 1 FROM users WHERE email = 'demo@kemudi.id'").get()) {
+    db.prepare("INSERT INTO users(email, nama, password_hash) VALUES ('demo@kemudi.id', 'Anwar', ?)").run(hashSandi("demo123"));
+  }
+  if (!getSetting("telegram_owner_link_code", db)) setSetting("telegram_owner_link_code", kodePemilikBaru(), db);
+  const tokenEnv = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (tokenEnv && !getSetting("telegram_bot_token", db)) setSetting("telegram_bot_token", tokenEnv, db);
+
+  const idMobil = isiMobilContoh(db, now);
 
   const simpanLead = db.prepare(`INSERT INTO leads(nama, telegram_chat_id, telegram_username, nomor_telepon, car_id_diminati, sumber, status, agen_aktif,
     perlu_pemilik, jumlah_pengingat, terakhir_pesan_masuk, terakhir_dihubungi, catatan, dibuat_pada) VALUES (?, NULL, ?, ?, ?, ?, ?, 'dimas', ?, ?, ?, ?, ?, ?)`);
@@ -272,10 +287,8 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
       }
     }
     // Mobil contoh lain hanya punya foto: Rara membuat videonya di pekerja latar setelah demo berjalan.
-    const tanpaVideo = db.prepare(`SELECT c.id FROM cars c WHERE c.id != ? AND c.status != 'terjual'
-      AND EXISTS (SELECT 1 FROM car_media m WHERE m.car_id = c.id) ORDER BY c.dibuat_pada DESC`).all(voxy) as { id: number }[];
-    for (const { id } of tanpaVideo) antrekanJob("rara", { car_id: id, setujui: true, tanpaCopilot: true }, db);
-    if (tanpaVideo.length) log(`Rara akan membuat video untuk ${tanpaVideo.length} mobil contoh lain dari fotonya setelah demo berjalan.`);
+    const jumlah = antrekanVideoContoh(db, [voxy]);
+    if (jumlah) log(`Rara akan membuat video untuk ${jumlah} mobil contoh lain dari fotonya setelah demo berjalan.`);
   }
 }
 
@@ -284,13 +297,26 @@ function awal(tanggal: string) {
   return dariWita(t, b, h).getTime();
 }
 
-/** demo:reset — menghapus data demo tanpa menghapus token bot, akun pemilik, dan akun login. */
-export async function resetDemo(db: Db, opsi: { log?: (s: string) => void } = {}) {
+/** Menghapus data showroom, mobil, pembeli, dan media buatan; token bot Telegram dan tautan akun pemilik tetap disimpan. */
+async function bersihkanData(db: Db) {
   hapusData(db);
   db.prepare("DELETE FROM settings WHERE key NOT LIKE 'telegram_%' AND key != 'versi_skema'").run();
   db.prepare("DELETE FROM settings WHERE key IN ('telegram_owner_balas_lead', 'telegram_owner_kirim_media')").run();
   await rm(join(MEDIA_DIR, "iklan"), { recursive: true, force: true });
   await rm(join(MEDIA_DIR, "unggahan"), { recursive: true, force: true });
   await rm(join(MEDIA_DIR, "kerja"), { recursive: true, force: true });
+}
+
+/** demo:reset — mengisi ulang data contoh (showroom Jaya Mobil, akun demo@kemudi.id) tanpa menghapus token bot dan akun lain. */
+export async function resetDemo(db: Db, opsi: { log?: (s: string) => void } = {}) {
+  await bersihkanData(db);
   await isiDataContoh(db, opsi);
+}
+
+/** mulai-baru — website kosong tanpa akun: pemilik mendaftar dari awal di halaman Daftar. */
+export async function mulaiBaru(db: Db) {
+  await bersihkanData(db);
+  db.exec("DELETE FROM sessions");
+  db.exec("DELETE FROM users");
+  if (!getSetting("telegram_owner_link_code", db)) setSetting("telegram_owner_link_code", kodePemilikBaru(), db);
 }

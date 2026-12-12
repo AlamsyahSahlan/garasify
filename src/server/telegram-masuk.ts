@@ -11,7 +11,7 @@ import { cekBatasPesan, cocokkanTombol, leadDariKode, PESAN_BATAS, pesanDaftarMo
 import { getSetting, sekarangIso, setSetting, type Db } from "@/server/db";
 import { gambarMobil } from "@/server/kolase";
 import { pathDisk, pathRelatifMedia } from "@/server/media";
-import { ambilLead, ambilMobil, ambilShowroom, antrekanJob, asetTerbaru, catatAktivitas, perbaruiLead, setujuiIklanTerbaru, simpanPesanKeluar, simpanPesanMasuk } from "@/server/repo";
+import { adaShowroom, ambilLead, ambilMobil, ambilShowroom, antrekanJob, asetTerbaru, catatAktivitas, perbaruiLead, setujuiIklanTerbaru, simpanPesanKeluar, simpanPesanMasuk } from "@/server/repo";
 import { durasiMedia } from "@/server/video";
 
 export type KirimLangsung = (chatId: string, teks: string, tombol?: Tombol[]) => Promise<void>;
@@ -82,6 +82,10 @@ async function teruskanMediaPemilik(m: Extract<MasukanTelegram, { jenis: "media"
 
 /** Menangani satu masukan Telegram yang sudah disaring. Balasan ke pembeli lewat antrean pesan; balasan ke pemilik langsung. */
 export async function prosesMasukan(m: MasukanTelegram, db: Db, kirim: KirimLangsung, opsi: OpsiMasukan = {}): Promise<void> {
+  if (!adaShowroom(db)) {
+    if (m.jenis === "pesan" || m.jenis === "tombol") await kirim(m.chatId, "Mohon maaf, layanan showroom ini belum aktif. Silakan coba lagi nanti.");
+    return;
+  }
   const pemilik = getSetting("telegram_owner_chat_id", db);
   const showroom = ambilShowroom(db);
 

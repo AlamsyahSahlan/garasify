@@ -6,7 +6,7 @@ import { jalankanRara } from "@/agents/rara";
 import { jalankanLia, jalankanSinta } from "@/agents/tugas";
 import { bacaUangMuka, tabelTeks } from "@/agents/fajar";
 import { getDb, getSetting, sekarangIso, setSetting, type Db } from "@/server/db";
-import { antrekanJob, ambilShowroom, catatAktivitas, cariMobilDariTeks, daftarMobil } from "@/server/repo";
+import { adaShowroom, antrekanJob, ambilShowroom, catatAktivitas, cariMobilDariTeks, daftarMobil } from "@/server/repo";
 import { cetakPeriksa, periksaSemua } from "@/server/periksa";
 import { PengelolaTelegram } from "@/worker/telegram";
 
@@ -130,6 +130,7 @@ function adaJobAntre(db: Db, jenis: string) {
 
 /** Penjadwal tiap menit: Sinta otomatis dan laporan Lia pukul 20.00 WITA. */
 export function tikPenjadwal(db: Db, sekarang = new Date()) {
+  if (!adaShowroom(db)) return; // belum ada pemilik yang mendaftar
   if (!adaJobAntre(db, "sinta")) {
     const leads = db.prepare("SELECT COUNT(*) AS n FROM leads WHERE status = 'tertarik'").get() as { n: number };
     const janji = db.prepare("SELECT COUNT(*) AS n FROM appointments WHERE status = 'terjadwal' AND pengingat_terkirim = 0").get() as { n: number };

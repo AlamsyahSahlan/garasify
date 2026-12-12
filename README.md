@@ -12,7 +12,7 @@ Kemudi berisi lima agen yang membantu showroom melayani calon pembeli, dari ikla
 | Fajar | Simulasi Kredit | Menghitung cicilan bunga flat tenor 1–5 tahun |
 | Lia | Laporan | Laporan harian pukul 20.00 WITA, dikirim ke Telegram pemilik bila tertaut |
 
-Data contoh: showroom **Jaya Mobil**, Jalan Perintis Kemerdekaan, Makassar.
+Satu website Kemudi dipakai untuk satu showroom. Pemilik mendaftar sekali, lalu masuk dengan email dan kata sandinya.
 
 ## Menjalankan
 
@@ -24,27 +24,35 @@ npm install
 npm run demo
 ```
 
-Buka <http://localhost:3000>, tekan **Coba demo**, lalu **Masuk sebagai demo** (akun `demo@kemudi.id` / `demo123` sudah terisi).
+Buka <http://localhost:3000>, lalu ikuti alurnya:
 
-Saat pertama kali dijalankan, `npm run demo` otomatis:
+1. **Daftar** (hanya sekali): isi nama, email, kata sandi, serta nama showroom, nomor telepon, alamat, dan kota. Centang **Tambahkan 8 mobil contoh** bila ingin katalog langsung terisi untuk percobaan.
+2. Setelah mendaftar, Anda langsung masuk ke **Kantor Virtual**. Kartu **Langkah awal** menunjukkan urutan berikutnya: sambungkan Telegram, tambah mobil, setujui video iklan, bagikan katalog.
+3. Berikutnya cukup **Masuk** dengan email dan kata sandi yang didaftarkan. Setelah ada akun, halaman Daftar ditutup.
+
+`npm run demo` otomatis:
 
 1. membuat `.env.local` dari `.env.example` (semua nilai punya bawaan, tidak perlu diedit);
-2. membuat database `./data/kemudi.sqlite` dan mengisi data contoh (8 mobil, 6 calon pembeli dengan riwayat chat, 2 jadwal kunjungan, laporan 7 hari);
-3. meminta Rara membuat video iklan contoh Toyota Voxy (sekitar 1–2 menit), lalu video untuk mobil contoh lain dari fotonya di pekerja latar setelah demo berjalan;
-4. menjalankan web (Next.js) dan pekerja latar (antrean agen, bot Telegram, penjadwal) bersamaan;
-5. memeriksa Copilot, FFmpeg, Telegram, dan database, lalu menampilkan hasil serta cara memperbaikinya di terminal dan di halaman **Pengaturan**.
+2. membuat database `./data/kemudi.sqlite` (kosong, menunggu pendaftaran);
+3. menjalankan web (Next.js) dan pekerja latar (antrean agen, bot Telegram, penjadwal) bersamaan;
+4. memeriksa Copilot, FFmpeg, Telegram, dan database, lalu menampilkan hasil serta cara memperbaikinya di terminal dan di halaman **Pengaturan**.
+
+**Data contoh lengkap** (showroom Jaya Mobil, Makassar: 8 mobil, 6 calon pembeli dengan riwayat chat, 2 jadwal kunjungan, laporan 7 hari): jalankan `npm run demo:reset`, lalu masuk dengan akun contoh `demo@kemudi.id` / `demo123`.
 
 ### Skrip npm
 
 | Perintah | Fungsi |
 | --- | --- |
-| `npm run demo` | Siapkan data bila perlu, lalu jalankan web + pekerja latar |
+| `npm run demo` | Siapkan database, lalu jalankan web + pekerja latar |
 | `npm run dev` | Hanya web (Next.js dev) |
 | `npm run worker` | Hanya pekerja latar |
+| `npm run mulai-baru` | Kosongkan website (akun, mobil, chat, video) agar bisa daftar dari awal. Token bot Telegram dan akun Telegram pemilik tetap tersimpan |
 | `npm run seed` | Isi data contoh (termasuk video Rara) bila database masih kosong |
-| `npm run demo:reset` | Isi ulang semua data demo. Token bot Telegram dan akun pemilik tetap tersimpan |
+| `npm run demo:reset` | Isi ulang semua data contoh Jaya Mobil dengan akun `demo@kemudi.id` / `demo123`. Token bot Telegram dan akun lain tetap tersimpan |
 | `npm run test` | Tes Vitest (Copilot dan Telegram dipalsukan) |
 | `npm run lint` / `npm run typecheck` / `npm run build` | Pemeriksaan kode dan build produksi |
+
+Hentikan `npm run demo` (Ctrl+C) sebelum menjalankan `mulai-baru` atau `demo:reset`.
 
 ### Kecerdasan buatan (GitHub Copilot)
 
@@ -101,14 +109,15 @@ Catatan: bot hanya bisa mengirim pesan lebih dulu kepada orang yang pernah menek
 
 ## Naskah demo 5 menit
 
-1. **Kantor Virtual** (`/kantor`, 30 detik). Tunjukkan lima meja: status langsung, pekerjaan terakhir, jumlah tugas hari ini. Klik meja Dimas untuk melihat riwayat dan kolom **Beri perintah**.
-2. **Tambah mobil + klip** (`/mobil/baru`, 1 menit). Tekan **Isi data contoh**, unggah 4–5 klip (misalnya file di `public\demo\videos`) dengan label, atau centang **pakai 5 klip contoh**. Tekan **Simpan dan buat video iklan**. Halaman mobil menampilkan progres Rara, misalnya "Memotong klip 2 dari 5 (45%)".
-3. **Video tegak dan mendatar** (1 menit). Putar kedua video, salin teks OLX, lalu tekan **Setujui semua**.
-4. **Pembeli bertanya** (1 menit). Buka katalog publik (`/katalog/jaya-mobil`), pilih mobil, isi nama, kirim **"Apakah mobil ini masih tersedia?"** (atau dari Telegram). Dimas menjawab formal beserta video tegak.
-5. **Simulasi kredit**. Tekan **Simulasi kredit**, pilih **Uang muka 20%**. Fajar mengirim tabel cicilan 1–5 tahun.
-6. **Tindak lanjut** (30 detik). Di Kantor Virtual, klik meja Sinta, tekan **Jalankan sekarang**. Di widget katalog muncul pengingat dengan 2 tombol jadwal. Pilih salah satu: jadwal muncul di **Jadwal**.
-7. **Laporan** (30 detik). Klik meja Lia atau buka **Laporan**, tekan **Buat laporan sekarang**. Laporan muncul dengan grafik 7 hari (dan terkirim ke Telegram pemilik bila tertaut).
-8. Tutup dengan **Pembeli**: semua percakapan berlabel pengirim, tombol **Ambil alih** dan balasan manual.
+1. **Daftar** (`/daftar`, 30 detik). Sebelumnya jalankan `npm run mulai-baru`. Isi akun pemilik dan data showroom, centang **Tambahkan 8 mobil contoh**, lalu tekan **Daftar dan masuk**.
+2. **Kantor Virtual** (`/kantor`, 30 detik). Tunjukkan kartu **Langkah awal** dan lima meja: status langsung, pekerjaan terakhir, jumlah tugas hari ini. Klik meja Dimas untuk melihat riwayat dan kolom **Beri perintah**.
+3. **Tambah mobil + klip** (`/mobil/baru`, 1 menit). Isi data mobil, unggah 4–5 klip atau foto dengan label (atau centang **pakai 5 klip contoh**). Tekan **Simpan dan buat video iklan**. Halaman mobil menampilkan progres Rara, misalnya "Memotong klip 2 dari 5 (45%)".
+4. **Video tegak dan mendatar** (1 menit). Putar kedua video, salin teks OLX, lalu tekan **Setujui semua**.
+5. **Pembeli bertanya** (1 menit). Buka katalog publik (menu **Buka katalog publik**), pilih mobil, isi nama, kirim **"Apakah mobil ini masih tersedia?"** (atau dari Telegram). Dimas menjawab formal beserta video tegak.
+6. **Simulasi kredit**. Tekan **Simulasi kredit**, pilih **Uang muka 20%**. Fajar mengirim cicilan 1–5 tahun.
+7. **Tindak lanjut** (30 detik). Di Kantor Virtual, klik meja Sinta, tekan **Jalankan sekarang**. Di widget katalog muncul pengingat dengan 2 tombol jadwal. Pilih salah satu: jadwal muncul di **Jadwal**.
+8. **Laporan** (30 detik). Klik meja Lia atau buka **Laporan**, tekan **Buat laporan sekarang**. Laporan muncul (dan terkirim ke Telegram pemilik bila tertaut).
+9. Tutup dengan **Pembeli**: semua percakapan berlabel pengirim, tombol **Ambil alih** dan balasan manual.
 
 ## Struktur singkat
 

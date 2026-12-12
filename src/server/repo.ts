@@ -3,9 +3,14 @@ import { getDb, sekarangIso, type Db } from "@/server/db";
 
 export function ambilShowroom(db: Db = getDb()): Showroom {
   const row = db.prepare("SELECT * FROM showroom ORDER BY id LIMIT 1").get() as Showroom | undefined;
-  if (!row) throw new Error("Data showroom belum ada. Jalankan npm run seed.");
+  if (!row) throw new Error("Showroom belum terdaftar. Buka website lalu tekan Daftar.");
   // Baris node:sqlite berprototipe null; salin agar aman dikirim ke Client Component.
   return { ...row };
+}
+
+/** Sebelum pemilik mendaftar, website belum punya showroom. */
+export function adaShowroom(db: Db = getDb()): boolean {
+  return !!db.prepare("SELECT 1 FROM showroom LIMIT 1").get();
 }
 
 export function ambilMobil(id: number, db: Db = getDb()): Car | undefined {
