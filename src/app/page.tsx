@@ -20,7 +20,7 @@ import { NAMA_APLIKASI, SLOGAN_AWAL, SLOGAN_SOROT } from "@/lib/merek";
 import type { Agen } from "@/lib/types";
 
 const PENJELASAN_AGEN: Record<Agen, { isi: string; Ikon: LucideIcon }> = {
-  rara: { isi: "Membuat video iklan pendek dan teks iklan dari foto atau klip HP Anda.", Ikon: Clapperboard },
+  rara: { isi: "Membuat video iklan pendek dan teks iklan dari foto atau video HP Anda.", Ikon: Clapperboard },
   dimas: { isi: "Membalas chat calon pembeli secara otomatis di Telegram dan katalog.", Ikon: MessagesSquare },
   sinta: { isi: "Mengingatkan calon pembeli dan mengatur jadwal kunjungan ke showroom.", Ikon: CalendarCheck },
   fajar: { isi: "Menghitung simulasi kredit dan cicilan bulanan untuk calon pembeli.", Ikon: Calculator },
@@ -29,7 +29,7 @@ const PENJELASAN_AGEN: Record<Agen, { isi: string; Ikon: LucideIcon }> = {
 
 const LANGKAH = [
   { judul: "Daftarkan showroom", isi: "Buat akun pemilik dan isi profil showroom Anda satu kali saja.", Ikon: UserPlus },
-  { judul: "Masukkan mobil", isi: "Tambahkan data mobil beserta foto atau klip HP. Rara langsung membuat video iklannya.", Ikon: CarFront },
+  { judul: "Masukkan mobil", isi: "Tambahkan data mobil beserta foto atau video dari HP. Rara langsung membuat video iklannya.", Ikon: CarFront },
   { judul: "Bagikan dan pantau", isi: "Bagikan katalog dan bot Telegram. Agen melayani pembeli, Anda cukup memantau dari Dasbor.", Ikon: Share2 },
 ];
 
@@ -67,7 +67,7 @@ const TAUTAN_NAV = [
 const SOROTAN = [
   { nilai: "5", label: "Agen AI bekerja bersamaan" },
   { nilai: "24 jam", label: "Chat pembeli dibalas otomatis" },
-  { nilai: "30 detik", label: "Video iklan siap unggah" },
+  { nilai: "± 1 menit", label: "Video iklan siap unggah" },
 ];
 
 function JudulBagian({ label, judul, isi, gelap = false }: { label: string; judul: string; isi?: string; gelap?: boolean }) {
@@ -207,7 +207,7 @@ export default function Beranda() {
               </p>
               <h2 id="j-harga" className="mt-3 text-balance text-3xl font-extrabold tracking-tight text-teks sm:text-4xl">Semua paket sudah termasuk kelima agen.</h2>
               <p className="mt-3 text-base leading-relaxed text-redup sm:text-lg">
-                Rara, Dimas, Sinta, Fajar, dan Lia aktif di setiap paket. Bedanya hanya pada batas mobil, video iklan, dan jumlah akun.
+                Rara, Dimas, Fajar, Sinta, dan Lia aktif di setiap paket. Bedanya hanya pada batas mobil, video iklan, dan jumlah akun.
               </p>
             </div>
 

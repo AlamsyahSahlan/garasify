@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { aksiMasukAdmin, aksiPutuskanPembayaran } from "@/app/aksi";
+import { aksiAdminResetSandi, aksiMasukAdmin, aksiPutuskanPembayaran } from "@/app/aksi";
 import { TombolKirim } from "@/components/tombol-kirim";
 
 function Pesan({ hasil }: { hasil: { ok: boolean; pesan: string } | null }) {
@@ -50,5 +50,20 @@ export function FormKeputusanBayar({ id }: { id: number }) {
       )}
       <Pesan hasil={hasil} />
     </div>
+  );
+}
+
+/** Admin membuat kata sandi sementara untuk akun mana pun yang lupa sandi (misalnya pemilik tanpa Telegram). */
+export function FormResetSandiAdmin() {
+  const [hasil, aksi] = useActionState(aksiAdminResetSandi, null);
+  return (
+    <form action={aksi} className="space-y-3 p-4">
+      <div className="flex flex-wrap gap-2">
+        <label className="sr-only" htmlFor="email_reset">Email akun</label>
+        <input id="email_reset" name="email" type="email" required maxLength={120} autoComplete="off" className="masukan min-w-0 flex-1" placeholder="Email akun yang lupa kata sandi" />
+        <TombolKirim className="tombol tombol-utama" proses="Membuat...">Buat kata sandi sementara</TombolKirim>
+      </div>
+      <Pesan hasil={hasil} />
+    </form>
   );
 }

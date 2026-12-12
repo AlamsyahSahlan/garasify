@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("node:fs/promises", async (asli) => ({ ...(await asli<typeof import("node:fs/promises")>()), rm: vi.fn(async () => undefined) }));
 
 import {
-  adaAkun, daftarAkun, gantiSandi, hapusKaryawan, masuk, mintaKodeReset, penggunaDariToken, resetDenganKode, resetSandiLangsung, tambahKaryawan,
-  ubahStatusKaryawan, type DataDaftar,
+  adaAkun, aturUlangSandiKaryawan, daftarAkun, gantiSandi, hapusKaryawan, masuk, mintaKodeReset, penggunaDariToken, resetDenganKode, resetSandiLangsung,
+  tambahKaryawan, ubahStatusKaryawan, type DataDaftar,
 } from "@/server/auth";
 import { bukaDb, getSetelan, getSetting, migrasi, setDb, setSetelan, setSetting, type Db } from "@/server/db";
 import { adaShowroom, ambilShowroom } from "@/server/repo";
@@ -119,6 +119,25 @@ describe("Akun karyawan dan hak akses", () => {
     expect(masuk("rudi@contoh.id", "rahasia1", db)).toBeTruthy();
     expect(hapusKaryawan(sid, rudi, db).ok).toBe(true);
     expect(masuk("rudi@contoh.id", "rahasia1", db)).toBeNull();
+  });
+
+  it("pemilik membuat kata sandi baru untuk karyawan yang lupa; hanya karyawan showroom sendiri", () => {
+    const { showroomId: sid } = daftar();
+    const lain = daftar({ ...data, email: "lain@contoh.id" });
+    paketPro(sid);
+    tambahKaryawan(sid, { nama: "Rudi", email: "rudi@contoh.id", sandi: "rahasia1" }, db);
+    const rudi = (db.prepare("SELECT id FROM users WHERE email = 'rudi@contoh.id'").get() as { id: number }).id;
+    const pemilik = (db.prepare("SELECT id FROM users WHERE email = 'alam@contoh.id'").get() as { id: number }).id;
+    const token = masuk("rudi@contoh.id", "rahasia1", db);
+    expect(aturUlangSandiKaryawan(lain.showroomId, rudi, db).ok).toBe(false);
+    expect(aturUlangSandiKaryawan(sid, pemilik, db).ok).toBe(false);
+    const hasil = aturUlangSandiKaryawan(sid, rudi, db);
+    expect(hasil.ok).toBe(true);
+    expect(hasil.sandi).toMatch(/^Mobil-[a-z]{4}\d{4}$/);
+    expect(hasil.pesan).toContain(hasil.sandi);
+    expect(penggunaDariToken(token, db)).toBeNull();
+    expect(masuk("rudi@contoh.id", "rahasia1", db)).toBeNull();
+    expect(masuk("rudi@contoh.id", hasil.sandi!, db)).toBeTruthy();
   });
 });
 

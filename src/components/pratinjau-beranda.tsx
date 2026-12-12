@@ -266,7 +266,7 @@ function Ponsel() {
 
           <div className="max-w-[90%] self-start rounded-2xl rounded-bl-md border border-garis bg-panel px-3 py-2 shadow-[0_1px_1px_rgba(20,32,27,0.04)]">
             <p className="text-[10px] font-bold text-utama">Dimas · Layanan Pembeli</p>
-            <p className="mt-0.5 text-[12px] leading-snug text-teks">Masih ada, Kak. Berikut detail unitnya:</p>
+            <p className="mt-0.5 text-[12px] leading-snug text-teks">Masih tersedia, Bapak/Ibu. Berikut detail unitnya:</p>
             <div className="mt-2 rounded-xl border border-garis bg-latar p-2">
               <div className="flex items-center gap-2">
                 <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-utama-muda text-utama">

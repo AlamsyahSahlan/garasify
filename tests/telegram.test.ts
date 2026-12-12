@@ -60,6 +60,11 @@ describe("Telegram: penyaring update", () => {
     expect(bacaPemilik("/pemilik 123456")).toBe("123456");
     expect(bacaPemilik("/pemilik 12345")).toBeNull();
     expect(bacaPemilik("/pemilik abcdef")).toBeNull();
+    // Tautan sekali ketuk dari Pengaturan: t.me/<bot>?start=pemilik_<kode>
+    expect(bacaPemilik("/start pemilik_654321")).toBe("654321");
+    expect(bacaPemilik("/start@JayaMotorDemoBot pemilik_654321")).toBe("654321");
+    expect(bacaPemilik("/start pemilik_12")).toBeNull();
+    expect(bacaPemilik("/start mobil_12")).toBeNull();
   });
 
   it("blok tabel menjadi <pre> dan karakter HTML di-escape", () => {

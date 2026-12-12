@@ -154,6 +154,8 @@ export function migrasi(db: Db) {
   tambahKolom(db, "users", "peran", "TEXT NOT NULL DEFAULT 'pemilik'");
   tambahKolom(db, "users", "status", "TEXT NOT NULL DEFAULT 'aktif'");
   tambahKolom(db, "users", "dibuat_pada", "TEXT");
+  // Waktu terakhir pemilik/karyawan membuka chat pembeli di web, untuk tanda chat belum dibaca.
+  tambahKolom(db, "leads", "dibaca_pada", "TEXT");
   db.exec(SKEMA_V2);
   if (Number(getSetting("versi_skema", db) ?? "1") < 2) {
     // Data lama (satu showroom) menjadi milik showroom pertama agar tetap terbaca.

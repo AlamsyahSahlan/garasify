@@ -239,8 +239,11 @@ export async function balasPesan(leadId: number, db: Db = getDb()) {
 
   switch (keputusan.jenis) {
     case "tolak_nego":
+      // Tawar-menawar adalah keputusan pemilik: tandai "perlu pemilik" dan kirim pemberitahuan agar tidak terlewat.
+      perbaruiLead(lead.id, { perlu_pemilik: 1 }, db);
       simpanPesanKeluar(leadKini, { pengirim: "dimas", isi: keputusan.pesan, tombol: car ? [{ teks: "Jadwalkan kunjungan", data: `j:${car.id}` }, TOMBOL_MOBIL_LAIN] : [TOMBOL_MOBIL_LAIN] }, db);
-      catatAktivitas(lead.showroom_id, { agen: "dimas", aksi: "tolak_nego", ringkasan: `Menjelaskan kepada ${lead.nama} bahwa harga dibicarakan langsung dengan pemilik`, ref_id: lead.id }, db);
+      beriTahuPemilik(leadKini, car ? `(menawar harga ${namaMobilPendek(car)}) ${teks}` : `(menawar harga) ${teks}`, db);
+      catatAktivitas(lead.showroom_id, { agen: "dimas", aksi: "tolak_nego", ringkasan: `${lead.nama} menawar harga${car ? ` ${namaMobilPendek(car)}` : ""}; diteruskan ke pemilik`, ref_id: lead.id }, db);
       return;
     case "ke_fajar": {
       const uangMuka = bacaUangMuka(teks, car!.harga);

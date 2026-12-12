@@ -43,8 +43,14 @@ function akhiran(pola: RegExp): RegExp {
 
 export const PESAN_PERLU_PEMILIK = "Baik, Bapak/Ibu. Pertanyaan ini akan dijawab langsung oleh pemilik showroom.";
 
-export function pesanTolakNego(): string {
-  return "Mohon maaf, Bapak/Ibu, kami tidak dapat memberikan potongan harga melalui pesan. Pembicaraan mengenai harga dapat dilakukan langsung dengan pemilik showroom saat Bapak/Ibu berkunjung.";
+/**
+ * Balasan saat pembeli menawar. Dimas tidak memberi potongan, tetapi tetap menjawab ketersediaan mobil
+ * dan menyampaikan bahwa pemilik akan menghubungi (pemilik diberi tahu di percakapan.ts).
+ */
+export function pesanTolakNego(car?: Car): string {
+  const status = car ? `${kalimatStatus(car)} ` : "";
+  return `${status}Mohon maaf, Bapak/Ibu, kami tidak dapat memberikan potongan harga melalui pesan. ` +
+    "Permintaan Bapak/Ibu sudah kami teruskan kepada pemilik showroom, yang akan membalas langsung di chat ini.";
 }
 
 export function pajakHidup(car: Car, sekarang = new Date()): boolean {
@@ -140,7 +146,7 @@ export function pesanLokasi(showroom: Showroom, salam: string): string {
 export function putuskanCadangan(teks: string, { car, showroom, waktu = new Date() }: Konteks): KeputusanDimas {
   const niat = kenaliNiat(teks);
   const salam = salamWaktu(waktu, showroom.zona_waktu);
-  if (niat.includes("nego")) return { jenis: "tolak_nego", pesan: pesanTolakNego() };
+  if (niat.includes("nego")) return { jenis: "tolak_nego", pesan: pesanTolakNego(car) };
   if (niat.includes("kredit")) return car ? { jenis: "ke_fajar" } : { jenis: "pilih_mobil", pesan: "Baik, Bapak/Ibu. Mohon pilih mobil yang ingin dihitung simulasi kreditnya." };
   const bagian = niat.includes("video") ? kenaliBagian(teks) : [];
   if (bagian.length) {

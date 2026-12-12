@@ -11,9 +11,9 @@ import { wajibMasuk } from "@/server/sesi";
 
 export const metadata = { title: "Mobil" };
 
-const LABEL_VIDEO: Record<string, { teks: string; nada: "utama" | "aksen" | "netral" }> = {
-  disetujui: { teks: "Video disetujui", nada: "utama" },
-  draf: { teks: "Video menunggu persetujuan", nada: "aksen" },
+const LABEL_VIDEO: Record<string, { teks: string; nada: "utama" | "aksen" | "netral" | "kuning" }> = {
+  disetujui: { teks: "Iklan disetujui", nada: "utama" },
+  draf: { teks: "Iklan menunggu persetujuan Anda", nada: "kuning" },
   ditolak: { teks: "Video ditolak", nada: "netral" },
 };
 

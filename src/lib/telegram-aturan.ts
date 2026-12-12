@@ -81,9 +81,9 @@ export function bacaStart(teks: string): { start: boolean; carId: number | null 
   return { start: true, carId: payload ? Number(payload[1]) : null };
 }
 
-/** "/pemilik 123456" → "123456". */
+/** "/pemilik 123456" atau tautan sekali ketuk t.me/bot?start=pemilik_123456 → "123456". */
 export function bacaPemilik(teks: string): string | null {
-  const m = teks.trim().match(/^\/pemilik(?:@\w+)?\s+(\d{6})$/i);
+  const m = teks.trim().match(/^\/pemilik(?:@\w+)?\s+(\d{6})$/i) ?? teks.trim().match(/^\/start(?:@\w+)?\s+pemilik_(\d{6})$/i);
   return m ? m[1] : null;
 }
 

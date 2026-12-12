@@ -9,8 +9,8 @@ import { formatTokenValid, kodePemilikBaru } from "@/lib/telegram-aturan";
 import { teksJamBuka, zonaValid } from "@/lib/waktu";
 import { COOKIE_ADMIN, cocokKunciAdmin, adminMasuk, kunciAdmin, tandaAdmin, UMUR_SESI_ADMIN_DETIK } from "@/server/admin";
 import {
-  alasanGagalMasuk, daftarAkun, gantiSandi, hapusKaryawan, keluar, masuk, mintaKodeReset, NAMA_COOKIE, resetDenganKode, tambahKaryawan,
-  ubahStatusKaryawan, UMUR_SESI_DETIK, type Pengguna,
+  alasanGagalMasuk, aturUlangSandiKaryawan, daftarAkun, gantiSandi, hapusKaryawan, keluar, masuk, mintaKodeReset, NAMA_COOKIE, resetDenganKode,
+  resetSandiLangsung, sandiSementara, tambahKaryawan, ubahStatusKaryawan, UMUR_SESI_DETIK, type Pengguna,
 } from "@/server/auth";
 import { getDb, getSetelan, sekarangIso, setSetelan } from "@/server/db";
 import { tambahJadwalManual, ubahJadwal } from "@/server/jadwal";
@@ -54,7 +54,7 @@ export async function aksiMasuk(_: HasilAksi, form: FormData): Promise<HasilAksi
   const token = masuk(data.data.email, data.data.sandi);
   if (!token) return { ok: false, pesan: alasanGagalMasuk(data.data.email, data.data.sandi) };
   setCookieSesi(await cookies(), token);
-  redirect("/kantor");
+  redirect("/dasbor");
 }
 
 const daftarSchema = z.object({
@@ -85,7 +85,7 @@ export async function aksiDaftar(_: HasilAksi, form: FormData): Promise<HasilAks
     antrekanVideoContoh(hasil.showroomId, db);
   }
   setCookieSesi(await cookies(), hasil.token);
-  redirect("/kantor");
+  redirect("/dasbor");
 }
 
 export async function aksiKeluar() {
@@ -157,6 +157,15 @@ export async function aksiStatusKaryawan(form: FormData) {
   const p = await wajibPemilikApi();
   ubahStatusKaryawan(p.showroom_id, idSchema.parse(form.get("user_id")), form.get("status") === "aktif" ? "aktif" : "nonaktif");
   revalidatePath("/pengaturan");
+}
+
+export async function aksiResetSandiKaryawan(_: HasilAksi, form: FormData): Promise<HasilAksi> {
+  const p = await pemilikAtauPesan();
+  if (!adalahPengguna(p)) return p;
+  const id = idSchema.safeParse(form.get("user_id"));
+  if (!id.success) return { ok: false, pesan: "Akun tidak ditemukan." };
+  const { ok, pesan } = aturUlangSandiKaryawan(p.showroom_id, id.data);
+  return { ok, pesan };
 }
 
 export async function aksiHapusKaryawan(form: FormData) {
@@ -241,7 +250,7 @@ export async function aksiBalasManual(form: FormData) {
   const lead = leadShowroom(sid, data.data.lead_id);
   if (!lead) return;
   simpanPesanKeluar(lead, { pengirim: "pemilik", isi: data.data.isi });
-  perbaruiLead(lead.id, { perlu_pemilik: 0 });
+  perbaruiLead(lead.id, { perlu_pemilik: 0, dibaca_pada: new Date().toISOString() });
   revalidatePath("/pembeli");
 }
 
@@ -430,6 +439,15 @@ export async function aksiMasukAdmin(_: HasilAksi, form: FormData): Promise<Hasi
 export async function aksiKeluarAdmin() {
   (await cookies()).delete(COOKIE_ADMIN);
   redirect("/admin");
+}
+
+export async function aksiAdminResetSandi(_: HasilAksi, form: FormData): Promise<HasilAksi> {
+  if (!(await adminMasuk())) return { ok: false, pesan: "Sesi admin berakhir. Masuk lagi dengan kunci admin." };
+  const email = z.string().trim().email().max(120).safeParse(form.get("email"));
+  if (!email.success) return { ok: false, pesan: "Isi email akun dengan benar." };
+  const sandi = sandiSementara();
+  const hasil = resetSandiLangsung(email.data, sandi);
+  return hasil.ok ? { ok: true, pesan: `${hasil.pesan} Kata sandi sementara: ${sandi}. Sampaikan kepada pemilik akun dan minta ia menggantinya.` } : hasil;
 }
 
 export async function aksiPutuskanPembayaran(_: HasilAksi, form: FormData): Promise<HasilAksi> {

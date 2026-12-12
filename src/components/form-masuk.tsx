@@ -11,7 +11,7 @@ export function FormMasuk() {
     <form action={aksi} className="space-y-3">
       <div>
         <label className="label" htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" required autoComplete="username" className="masukan" placeholder="anwar@gmail.com" />
+        <input id="email" name="email" type="email" required autoComplete="username" className="masukan" placeholder="contoh: anwar@gmail.com" />
       </div>
       <div>
         <div className="flex items-baseline justify-between gap-2">

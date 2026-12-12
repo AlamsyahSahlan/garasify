@@ -4,7 +4,7 @@ import { Logo, OrnamenMobil } from "@/components/logo";
 import { NAMA_APLIKASI } from "@/lib/merek";
 
 const KEUNGGULAN = [
-  { teks: "Video iklan otomatis dari foto dan klip HP", Ikon: Clapperboard },
+  { teks: "Video iklan otomatis dari foto dan video HP", Ikon: Clapperboard },
   { teks: "Chat calon pembeli dibalas 24 jam", Ikon: MessagesSquare },
   { teks: "Jadwal kunjungan dan laporan harian rapi", Ikon: CalendarCheck },
 ];

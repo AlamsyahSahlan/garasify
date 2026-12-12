@@ -9,7 +9,7 @@ export const metadata = { title: "Daftar" };
 
 export default async function HalamanDaftar() {
   await connection();
-  if (await penggunaSaatIni()) redirect("/kantor");
+  if (await penggunaSaatIni()) redirect("/dasbor");
   return (
     <TataLetakAkun lebar="max-w-lg">
       <h1 className="text-2xl font-extrabold tracking-tight">Daftarkan showroom Anda</h1>

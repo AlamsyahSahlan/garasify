@@ -8,8 +8,8 @@ import type { Peran } from "@/lib/types";
 type ItemMenu = { href: string; label: string; pendek: string; Ikon: typeof Building2; hanyaPemilik?: boolean; tanpaBawah?: boolean };
 
 export const MENU: ItemMenu[] = [
-  { href: "/kantor", label: "Kantor Virtual", pendek: "Kantor", Ikon: Building2 },
   { href: "/dasbor", label: "Dasbor", pendek: "Dasbor", Ikon: LayoutDashboard },
+  { href: "/kantor", label: "Kantor Virtual", pendek: "Kantor", Ikon: Building2 },
   { href: "/pembeli", label: "Pembeli", pendek: "Pembeli", Ikon: MessagesSquare },
   { href: "/mobil", label: "Mobil", pendek: "Mobil", Ikon: CarFront },
   { href: "/jadwal", label: "Jadwal", pendek: "Jadwal", Ikon: CalendarDays },
@@ -27,7 +27,7 @@ function aktif(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function NavSamping({ perluPemilik, peran }: { perluPemilik: number; peran: Peran }) {
+export function NavSamping({ perluPemilik, chatBaru, peran }: { perluPemilik: number; chatBaru: number; peran: Peran }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Menu utama" className="flex flex-col gap-0.5">
@@ -46,10 +46,18 @@ export function NavSamping({ perluPemilik, peran }: { perluPemilik: number; pera
           >
             <Ikon size={18} strokeWidth={a ? 2.2 : 1.8} aria-hidden="true" className={a ? "text-emas-terang" : "text-white/35"} />
             <span className="flex-1">{label}</span>
+            {href === "/pembeli" && chatBaru > 0 && (
+              <span
+                className="inline-flex min-w-5 items-center justify-center rounded-full bg-emas px-1.5 py-0.5 text-[11px] font-bold leading-none text-[#141518]"
+                title="Chat baru belum dibuka"
+              >
+                {chatBaru}
+              </span>
+            )}
             {href === "/pembeli" && perluPemilik > 0 && (
               <span
                 className="inline-flex min-w-5 items-center justify-center rounded-full bg-aksen px-1.5 py-0.5 text-[11px] font-bold leading-none text-white"
-                title="Perlu jawaban pemilik"
+                title="Perlu dijawab pemilik"
               >
                 {perluPemilik}
               </span>
@@ -61,7 +69,7 @@ export function NavSamping({ perluPemilik, peran }: { perluPemilik: number; pera
   );
 }
 
-export function NavBawah({ peran }: { peran: Peran }) {
+export function NavBawah({ peran, chatBaru = 0 }: { peran: Peran; chatBaru?: number }) {
   const pathname = usePathname();
   const menu = menuUntuk(peran, true);
   return (
@@ -76,8 +84,13 @@ export function NavBawah({ peran }: { peran: Peran }) {
                 aria-current={a ? "page" : undefined}
                 className={`flex flex-col items-center gap-1 py-2 text-[10px] font-semibold transition-colors ${a ? "text-emas-terang" : "text-white/45 hover:text-white"}`}
               >
-                <span className={`inline-flex h-6 w-10 items-center justify-center rounded-full ${a ? "bg-emas/15" : ""}`}>
+                <span className={`relative inline-flex h-6 w-10 items-center justify-center rounded-full ${a ? "bg-emas/15" : ""}`}>
                   <Ikon size={18} strokeWidth={a ? 2.2 : 1.8} aria-hidden="true" />
+                  {href === "/pembeli" && chatBaru > 0 && (
+                    <span className="absolute -right-0.5 -top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-emas px-1 text-[9px] font-bold leading-4 text-[#141518]">
+                      {chatBaru}
+                    </span>
+                  )}
                 </span>
                 {pendek}
               </Link>

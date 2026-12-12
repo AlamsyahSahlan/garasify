@@ -62,7 +62,12 @@ export async function GET(request: Request) {
 
 const slug = z.string().trim().min(1).max(80);
 const bodySchema = z.discriminatedUnion("aksi", [
-  z.object({ aksi: z.literal("mulai"), slug, nama: z.string().trim().min(2).max(60), car_id: z.number().int().positive().nullable().optional() }),
+  z.object({
+    aksi: z.literal("mulai"), slug, nama: z.string().trim().min(2).max(60), car_id: z.number().int().positive().nullable().optional(),
+    // Nomor WhatsApp/HP boleh kosong; bila diisi harus wajar (8–15 angka) agar pemilik bisa menghubungi balik.
+    telepon: z.string().trim().max(30).optional().transform((t) => (t ? t.replace(/[^\d+]/g, "") : ""))
+      .refine((t) => !t || /^\+?\d{8,15}$/.test(t), "Nomor WhatsApp tidak valid. Contoh: 0812-3456-7890."),
+  }),
   z.object({ aksi: z.literal("pesan"), slug, teks: z.string().trim().min(1).max(1000), car_id: z.number().int().positive().nullable().optional() }),
   z.object({ aksi: z.literal("tombol"), slug, data: z.string().regex(POLA_AKSI) }),
 ]);
@@ -71,8 +76,9 @@ export async function POST(request: Request) {
   let body: z.infer<typeof bodySchema>;
   try {
     body = bodySchema.parse(await request.json());
-  } catch {
-    return NextResponse.json({ ok: false, pesan: "Permintaan tidak valid." }, { status: 400 });
+  } catch (e) {
+    const pesan = e instanceof z.ZodError ? e.issues.find((i) => i.path[0] === "telepon")?.message : undefined;
+    return NextResponse.json({ ok: false, pesan: pesan ?? "Permintaan tidak valid." }, { status: 400 });
   }
   const db = getDb();
   const showroom = showroomDariSlug(body.slug, db);
@@ -89,13 +95,15 @@ export async function POST(request: Request) {
       if (riwayat.length >= 20) return NextResponse.json({ ok: false, pesan: "Mohon maaf, terlalu banyak percakapan baru. Silakan coba beberapa menit lagi." }, { status: 429 });
       pembuatanLead.set(ip, [...riwayat, kini]);
       const car = body.car_id ? mobilShowroom(sid, body.car_id, db) : undefined;
-      const hasil = db.prepare(`INSERT INTO leads(showroom_id, nama, car_id_diminati, sumber, status, agen_aktif, kunci_pengunjung, dibuat_pada)
-        VALUES (?, ?, ?, 'katalog', 'baru', 'dimas', ?, ?)`).run(sid, body.nama, car?.id ?? null, kunci, sekarangIso());
+      const hasil = db.prepare(`INSERT INTO leads(showroom_id, nama, nomor_telepon, car_id_diminati, sumber, status, agen_aktif, kunci_pengunjung, dibuat_pada)
+        VALUES (?, ?, ?, ?, 'katalog', 'baru', 'dimas', ?, ?)`).run(sid, body.nama, body.telepon || null, car?.id ?? null, kunci, sekarangIso());
       lead = ambilLead(Number(hasil.lastInsertRowid))!;
       catatAktivitas(sid, { agen: "dimas", aksi: "lead_baru", ringkasan: `Calon pembeli baru dari katalog: ${body.nama}`, ref_id: lead.id });
-      teruskanKePemilik(lead, car ? `Memulai chat di katalog, halaman ${car.merek} ${car.model} ${car.tahun}.` : "Memulai chat di katalog.");
-    } else if (lead.nama !== body.nama) {
-      perbaruiLead(lead.id, { nama: body.nama });
+      const kontak = body.telepon ? ` Nomor WhatsApp: ${body.telepon}.` : "";
+      teruskanKePemilik(lead, (car ? `Memulai chat di katalog, halaman ${car.merek} ${car.model} ${car.tahun}.` : "Memulai chat di katalog.") + kontak);
+    } else {
+      if (lead.nama !== body.nama) perbaruiLead(lead.id, { nama: body.nama });
+      if (body.telepon && lead.nomor_telepon !== body.telepon) perbaruiLead(lead.id, { nomor_telepon: body.telepon });
     }
     return NextResponse.json({ ok: true, lead: { nama: body.nama } });
   }

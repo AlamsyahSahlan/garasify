@@ -17,7 +17,16 @@ export const metadata = { title: "Langganan" };
 
 function Pemakaian({ label, nilai, maks, keterangan }: { label: string; nilai: number; maks: number | null; keterangan: string }) {
   const rasio = maks === null ? 0 : Math.min(1, nilai / Math.max(1, maks));
-  const penuh = maks !== null && nilai >= maks;
+  const penuh = maks !== null && maks > 0 && nilai >= maks;
+  if (maks === 0) {
+    return (
+      <div className="rounded-k border border-dashed border-garis p-4">
+        <p className="text-xs font-semibold text-redup">{label}</p>
+        <p className="mt-1 text-base font-bold text-samar">Tidak termasuk paket ini</p>
+        <p className="mt-1.5 text-xs text-samar">Tersedia di Paket Starter dan Pro.</p>
+      </div>
+    );
+  }
   return (
     <div className="rounded-k border border-garis p-4">
       <p className="text-xs font-semibold text-redup">{label}</p>
@@ -27,7 +36,7 @@ function Pemakaian({ label, nilai, maks, keterangan }: { label: string; nilai: n
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-netral" aria-hidden="true">
         <div className={`h-full rounded-full ${penuh ? "bg-aksen" : "bg-utama"}`} style={{ width: `${maks === null ? 8 : Math.max(4, rasio * 100)}%` }} />
       </div>
-      <p className={`mt-1.5 text-xs ${penuh ? "font-semibold text-aksen" : "text-samar"}`}>{penuh ? "Batas tercapai" : keterangan}</p>
+      <p className={`mt-1.5 text-xs ${penuh ? "font-semibold text-aksen" : "text-samar"}`}>{penuh ? "Batas tercapai. Naikkan paket untuk menambah." : keterangan}</p>
     </div>
   );
 }
@@ -48,7 +57,7 @@ export default async function HalamanLangganan() {
   return (
     <>
       <Penyegar detik={15} />
-      <JudulHalaman judul="Langganan & Pembayaran" keterangan="Semua paket mendapat 5 agen lengkap (Rara, Dimas, Sinta, Fajar, Lia). Bedanya hanya batas pemakaian." />
+      <JudulHalaman judul="Langganan & Pembayaran" keterangan="Semua paket mendapat 5 agen lengkap (Rara, Dimas, Fajar, Sinta, Lia). Bedanya hanya batas pemakaian." />
 
       <section className="kartu mb-5 p-5" aria-labelledby="j-paket">
         <div className="flex flex-wrap items-start gap-4">

@@ -38,12 +38,23 @@ export function aktivitasTerbaru(sid: number, batas = 20, agen?: Agen, db: Db = 
   return db.prepare("SELECT * FROM agent_activity WHERE showroom_id = ? ORDER BY waktu DESC, id DESC LIMIT ?").all(sid, batas) as AgentActivity[];
 }
 
-export type LeadRingkas = Lead & { car_nama: string | null; pesan_terakhir: string | null; waktu_terakhir: string | null };
+export type LeadRingkas = Lead & { car_nama: string | null; pesan_terakhir: string | null; waktu_terakhir: string | null; belum_dibaca: number };
+
+const SQL_BELUM_DIBACA = "(l.terakhir_pesan_masuk IS NOT NULL AND l.terakhir_pesan_masuk > COALESCE(l.dibaca_pada, ''))";
+
+/** Jumlah pembeli yang mengirim chat baru sejak terakhir dibuka di web. */
+export function jumlahChatBelumDibaca(sid: number, db: Db = getDb()): number {
+  return (db.prepare(`SELECT COUNT(*) AS n FROM leads l WHERE l.showroom_id = ? AND ${SQL_BELUM_DIBACA}`).get(sid) as { n: number }).n;
+}
+
+export function tandaiChatDibaca(sid: number, leadId: number, db: Db = getDb()) {
+  db.prepare("UPDATE leads SET dibaca_pada = ? WHERE id = ? AND showroom_id = ?").run(new Date().toISOString(), leadId, sid);
+}
 
 /** Penyaring halaman Pembeli. status bisa status lead, "perlu_pemilik", atau "diambil_alih". */
 export type FilterLead = { q?: string; status?: string; sumber?: string };
 
-export const FILTER_STATUS_KHUSUS = { perlu_pemilik: "Perlu pemilik", diambil_alih: "Diambil alih" } as const;
+export const FILTER_STATUS_KHUSUS = { belum_dibaca: "Chat baru", perlu_pemilik: "Perlu dijawab pemilik", diambil_alih: "Dibalas pemilik" } as const;
 
 export function daftarLead(sid: number, filter: FilterLead = {}, db: Db = getDb()): LeadRingkas[] {
   const syarat = ["l.showroom_id = ?"];
@@ -55,9 +66,10 @@ export function daftarLead(sid: number, filter: FilterLead = {}, db: Db = getDb(
   }
   if (filter.status === "perlu_pemilik") syarat.push("l.perlu_pemilik = 1");
   else if (filter.status === "diambil_alih") syarat.push("l.agen_aktif = 'pemilik'");
+  else if (filter.status === "belum_dibaca") syarat.push(SQL_BELUM_DIBACA);
   else if (filter.status && filter.status in LABEL_STATUS_LEAD) { syarat.push("l.status = ?"); nilai.push(filter.status); }
   if (filter.sumber === "telegram" || filter.sumber === "katalog") { syarat.push("l.sumber = ?"); nilai.push(filter.sumber); }
-  return db.prepare(`SELECT l.*, (c.merek || ' ' || c.model || ' ' || c.tahun) AS car_nama,
+  return db.prepare(`SELECT l.*, (c.merek || ' ' || c.model || ' ' || c.tahun) AS car_nama, ${SQL_BELUM_DIBACA} AS belum_dibaca,
     (SELECT isi FROM messages m WHERE m.lead_id = l.id ORDER BY m.id DESC LIMIT 1) AS pesan_terakhir,
     (SELECT waktu FROM messages m WHERE m.lead_id = l.id ORDER BY m.id DESC LIMIT 1) AS waktu_terakhir
     FROM leads l LEFT JOIN cars c ON c.id = l.car_id_diminati
@@ -75,7 +87,7 @@ export function statusMeja(sid: number, db: Db = getDb()): StatusMeja[] {
   const jobs = db.prepare("SELECT * FROM jobs WHERE showroom_id = ? AND status IN ('antre', 'berjalan') ORDER BY id").all(sid) as Job[];
   const hitungJob = (jenis: string[]) => jobs.filter((j) => jenis.includes(j.jenis)).length;
   const hasil: StatusMeja[] = [];
-  for (const kode of ["rara", "dimas", "sinta", "fajar", "lia"] as Agen[]) {
+  for (const kode of ["rara", "dimas", "fajar", "sinta", "lia"] as Agen[]) {
     const terakhir = (db.prepare("SELECT * FROM agent_activity WHERE showroom_id = ? AND agen = ? ORDER BY waktu DESC, id DESC LIMIT 1").get(sid, kode) as AgentActivity | undefined) ?? null;
     const berjalan = db.prepare("SELECT * FROM agent_activity WHERE showroom_id = ? AND agen = ? AND status = 'berjalan' ORDER BY id DESC LIMIT 1").get(sid, kode) as AgentActivity | undefined;
     const modeRow = db.prepare("SELECT mode FROM agent_activity WHERE showroom_id = ? AND agen = ? AND mode IS NOT NULL ORDER BY waktu DESC, id DESC LIMIT 1").get(sid, kode) as { mode: "copilot" | "cadangan" } | undefined;

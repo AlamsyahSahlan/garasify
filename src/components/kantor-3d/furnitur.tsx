@@ -370,8 +370,10 @@ function MobilPajangan({
         <ringGeometry args={[RADIUS_PANGGUNG - 0.1, RADIUS_PANGGUNG, 36]} />
         <meshBasicMaterial color={sorot ? EMAS : EMERALD} />
       </mesh>
+      {/* Panggung tanpa mobil showroom tetap tampil kosong agar sesuai stok sebenarnya. */}
       <group
         ref={ref}
+        visible={!!data}
         position={[0, 0.12, 0]}
         rotation-y={putar}
         onPointerDown={(e) => e.stopPropagation()}
@@ -584,7 +586,7 @@ export function FurniturShowroom({
         );
       })}
       {PANGGUNG_MOBIL.map((m, i) => (
-        <MobilPajangan key={i} posisi={m.posisi} putar={m.putar} warna={m.warna} data={mobil[i]} onPilih={onPilihMobil} />
+        <MobilPajangan key={i} posisi={m.posisi} putar={m.putar} warna={mobil[i]?.warna ?? m.warna} data={mobil[i]} onPilih={onPilihMobil} />
       ))}
       <DekorasiStatis namaShowroom={namaShowroom} onFokus={onFokus} />
       <PapanTugasDinding tugas={tugas} onFokus={onFokus} />

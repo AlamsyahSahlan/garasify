@@ -42,7 +42,7 @@ export default async function HalamanLaporan() {
                   <span className="text-sm text-redup">{d.chat_masuk} chat · {d.lead_baru} pembeli baru · {d.kunjungan_besok} kunjungan besok</span>
                   <span className="ml-auto flex gap-1.5">
                     {l.terkirim_telegram ? <Lencana nada="utama">Terkirim ke Telegram pemilik</Lencana> : null}
-                    {l.mode === "cadangan" ? <Lencana nada="aksen">Mode cadangan</Lencana> : l.mode === "copilot" ? <Lencana>Copilot</Lencana> : null}
+                    {l.mode === "copilot" ? <Lencana>Ditulis dengan AI</Lencana> : null}
                   </span>
                 </summary>
                 <div className="grid gap-4 border-t border-garis p-4 md:grid-cols-2">

@@ -33,7 +33,7 @@ export function FormLupaSandi() {
         <p className="judul-bagian">Langkah 1 · Minta kode</p>
         <div>
           <label className="label" htmlFor="email-lupa">Email akun</label>
-          <input id="email-lupa" name="email" type="email" required autoComplete="username" defaultValue={email} className="masukan" placeholder="anwar@gmail.com" />
+          <input id="email-lupa" name="email" type="email" required autoComplete="username" defaultValue={email} className="masukan" placeholder="contoh: anwar@gmail.com" />
         </div>
         {minta && <Pesan ok={minta.ok} pesan={minta.pesan} />}
         <TombolKirim className="tombol w-full" proses="Mengirim kode...">{minta?.ok ? "Kirim ulang kode" : "Kirim kode ke Telegram pemilik"}</TombolKirim>

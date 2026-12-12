@@ -3,8 +3,8 @@ import type { Agen, Pengirim, StatusLead } from "@/lib/types";
 export const AGEN: { kode: Agen; nama: string; peran: string; inisial: string; tugas: string }[] = [
   { kode: "rara", nama: "Rara", peran: "Promosi", inisial: "R", tugas: "Membuat video iklan dan teks iklan" },
   { kode: "dimas", nama: "Dimas", peran: "Layanan Pembeli", inisial: "D", tugas: "Membalas chat calon pembeli 24 jam" },
-  { kode: "sinta", nama: "Sinta", peran: "Tindak Lanjut", inisial: "S", tugas: "Mengingatkan pembeli dan mengatur jadwal kunjungan" },
   { kode: "fajar", nama: "Fajar", peran: "Simulasi Kredit", inisial: "F", tugas: "Menghitung simulasi cicilan" },
+  { kode: "sinta", nama: "Sinta", peran: "Tindak Lanjut", inisial: "S", tugas: "Mengingatkan pembeli dan mengatur jadwal kunjungan" },
   { kode: "lia", nama: "Lia", peran: "Laporan", inisial: "L", tugas: "Menyusun laporan harian untuk pemilik" },
 ];
 

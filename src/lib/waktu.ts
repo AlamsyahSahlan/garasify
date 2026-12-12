@@ -13,6 +13,36 @@ export function zonaValid(zona: unknown): zona is ZonaWaktu {
   return DAFTAR_ZONA.some((z) => z.kode === zona);
 }
 
+const KATA_ZONA: [ZonaWaktu, string[]][] = [
+  ["Asia/Jayapura", ["papua", "jayapura", "merauke", "sorong", "manokwari", "timika", "biak", "nabire", "wamena", "fakfak", "kaimana", "raja ampat",
+    "maluku", "ambon", "ternate", "tidore", "tual", "sofifi", "masohi", "halmahera"]],
+  ["Asia/Makassar", ["bali", "denpasar", "badung", "gianyar", "tabanan", "buleleng", "singaraja", "klungkung", "ntb", "ntt", "nusa tenggara", "lombok",
+    "mataram", "sumbawa", "bima", "dompu", "kupang", "flores", "ende", "maumere", "labuan bajo", "sumba", "waingapu", "atambua",
+    "kalimantan selatan", "kalsel", "banjarmasin", "banjarbaru", "martapura", "kotabaru", "kalimantan timur", "kaltim", "samarinda",
+    "balikpapan", "bontang", "tenggarong", "kalimantan utara", "kaltara", "tarakan", "tanjung selor", "nunukan",
+    "sulawesi", "sulsel", "sulut", "sulteng", "sultra", "sulbar", "makassar", "gowa", "maros", "parepare", "pare pare", "bone", "palopo",
+    "bulukumba", "manado", "bitung", "tomohon", "kotamobagu", "gorontalo", "palu", "poso", "luwuk", "kendari", "baubau", "kolaka",
+    "mamuju", "majene", "polewali"]],
+  ["Asia/Jakarta", ["jakarta", "bogor", "depok", "tangerang", "bekasi", "bandung", "cimahi", "cirebon", "tasikmalaya", "sukabumi", "karawang",
+    "purwakarta", "garut", "serang", "cilegon", "banten", "semarang", "solo", "surakarta", "yogyakarta", "jogja", "yogya", "magelang", "salatiga",
+    "tegal", "pekalongan", "purwokerto", "kudus", "jepara", "klaten", "surabaya", "malang", "sidoarjo", "gresik", "mojokerto", "kediri",
+    "madiun", "blitar", "jember", "banyuwangi", "pasuruan", "probolinggo", "madura", "bangkalan", "sumenep", "jawa", "medan", "binjai",
+    "pematangsiantar", "padang", "bukittinggi", "pekanbaru", "riau", "dumai", "batam", "tanjungpinang", "jambi", "palembang", "prabumulih",
+    "lubuklinggau", "bengkulu", "lampung", "pangkalpinang", "bangka", "belitung", "aceh", "lhokseumawe", "sumatera", "sumatra",
+    "pontianak", "singkawang", "ketapang", "kalimantan barat", "kalbar", "palangkaraya", "palangka raya", "sampit", "pangkalan bun",
+    "kalimantan tengah", "kalteng"]],
+];
+
+/** Menebak zona waktu dari nama kota/provinsi. Hasil null bila kota tidak dikenal, jadi pengguna tetap memilih sendiri. */
+export function tebakZonaDariKota(kota: string): ZonaWaktu | null {
+  const teks = ` ${kota.toLowerCase().replace(/[^a-z]+/g, " ").trim()} `;
+  if (teks.trim().length < 3) return null;
+  for (const [zona, kata] of KATA_ZONA) {
+    if (kata.some((k) => teks.includes(` ${k} `))) return zona;
+  }
+  return null;
+}
+
 export function infoZona(zona: string | null | undefined) {
   return DAFTAR_ZONA.find((z) => z.kode === zona) ?? DAFTAR_ZONA[1];
 }

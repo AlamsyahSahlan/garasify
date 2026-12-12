@@ -187,15 +187,12 @@ export function BilahPerintah({ slugShowroom }: { slugShowroom: string }) {
       <button
         type="button"
         onClick={() => bukaTutup(true)}
-        aria-label="Buka pencarian dan perintah cepat (Ctrl+K)"
+        aria-label="Buka pencarian"
         className="inline-flex items-center gap-2 rounded-lg border border-garis bg-latar px-3 py-1.5 text-xs font-medium text-redup transition-colors hover:border-garis-kuat hover:bg-panel hover:text-teks sm:w-56 xl:w-72"
       >
         <Search size={14} aria-hidden="true" className="text-samar" />
         <span className="hidden min-w-0 truncate sm:block">Cari mobil, pembeli, perintah...</span>
         <span className="sm:hidden">Cari</span>
-        <kbd className="ml-auto hidden shrink-0 rounded-md border border-garis bg-panel px-1.5 py-0.5 font-mono text-[10px] font-bold text-samar md:inline">
-          Ctrl K
-        </kbd>
       </button>
 
       {terbuka && createPortal(

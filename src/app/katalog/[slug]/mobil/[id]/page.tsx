@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { MessageCircle } from "lucide-react";
 import { connection } from "next/server";
 import { KakiKatalog, KepalaKatalog } from "@/components/katalog";
 import { Lencana } from "@/components/ui";
@@ -7,6 +8,7 @@ import { WidgetChat } from "@/components/widget-chat";
 import { LABEL_STATUS_MOBIL } from "@/lib/agen";
 import { formatAngka, formatRupiah, LABEL_TRANSMISI, namaMobil } from "@/lib/format";
 import { urlMedia } from "@/lib/media";
+import { tautanWhatsApp } from "@/lib/kontak";
 import { tautanBot } from "@/lib/telegram-aturan";
 import { formatBulanTahun } from "@/lib/waktu";
 import { getDb } from "@/server/db";
@@ -34,9 +36,11 @@ export default async function HalamanMobilKatalog({ params }: { params: Promise<
   const tautan = bot ? tautanBot(bot, car.id) : null;
   const qr = tautan ? await svgQr(tautan) : null;
   const deskripsi = asetTerbaru(car.id, "teks_olx", getDb(), true)?.path_atau_isi;
+  const pesanWa = `Halo ${s.nama}, saya tertarik dengan ${namaMobil(car)} (${formatRupiah(car.harga)}) di katalog. Apakah masih tersedia?`;
+  const wa = tautanWhatsApp(s.nomor_telepon, pesanWa);
   return (
     <div className="min-h-dvh">
-      <KepalaKatalog s={s} bot={bot} />
+      <KepalaKatalog s={s} bot={bot} pesanWa={pesanWa} />
       <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 lg:grid-cols-[1fr_360px]">
         <article>
           <Link href={`/katalog/${s.slug}`} className="text-sm font-semibold text-utama">Kembali ke katalog</Link>
@@ -65,6 +69,11 @@ export default async function HalamanMobilKatalog({ params }: { params: Promise<
           {deskripsi && <p className="mt-4 whitespace-pre-line text-sm text-redup">{deskripsi}</p>}
         </article>
         <div className="space-y-4 lg:sticky lg:top-4 lg:h-fit">
+          {wa && (
+            <a href={wa} target="_blank" rel="noreferrer" className="tombol tombol-utama w-full justify-center py-2.5">
+              <MessageCircle size={16} aria-hidden="true" />Tanya mobil ini lewat WhatsApp
+            </a>
+          )}
           <WidgetChat slug={s.slug} carId={car.id} namaShowroom={s.nama} saran={["Apakah mobil ini masih tersedia?", "Berapa cicilannya jika kredit?", "Saya ingin melihat langsung"]} />
           {tautan && (
             <div className="kartu flex items-center gap-3 p-3">

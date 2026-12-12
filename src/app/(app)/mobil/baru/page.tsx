@@ -14,7 +14,7 @@ export default async function HalamanMobilBaru() {
   const video = cekKuotaVideo(pengguna.showroom_id);
   return (
     <>
-      <JudulHalaman judul="Tambah mobil" keterangan="Setelah disimpan, Rara langsung memotong klip dan membuat video iklan tegak serta mendatar." />
+      <JudulHalaman judul="Tambah mobil" keterangan="Isi data mobil dan pilih foto/video dari HP. Setelah disimpan, Rara langsung membuatkan video iklan dan teks iklannya." />
       {!mobil.ok ? (
         <div className="kartu space-y-3 p-5 text-sm">
           <p className="font-semibold text-aksen">{mobil.pesan}</p>

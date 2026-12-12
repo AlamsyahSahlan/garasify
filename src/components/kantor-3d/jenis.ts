@@ -25,7 +25,8 @@ export type DataAgen3D = {
   ringkasan?: string;
 };
 
-export type DataMobil3D = { id: number; nama: string; harga: string };
+/** `warna` (hex) mengikuti warna mobil sebenarnya; bila kosong, panggung memakai warna bawaannya. */
+export type DataMobil3D = { id: number; nama: string; harga: string; warna?: string };
 export type DataTugas3D = { id: number; agen: string; ringkasan: string; berjalan: boolean };
 
 export type ModeKamera = "pemain" | "kantor";

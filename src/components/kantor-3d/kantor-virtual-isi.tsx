@@ -315,7 +315,7 @@ export default function KantorVirtualIsi({
           )}
           <button type="button" onClick={() => gantiTampilan("daftar")} className={tombolHud}>
             <LayoutGrid size={14} aria-hidden="true" />
-            <span className="hidden sm:inline">Daftar meja</span>
+            <span className="hidden sm:inline">Daftar agen</span>
           </button>
           <button type="button" onClick={layarPenuh} className={tombolHud} aria-label={penuh ? "Keluar dari layar penuh" : "Layar penuh"}>
             {penuh ? <Shrink size={14} aria-hidden="true" /> : <Expand size={14} aria-hidden="true" />}
@@ -375,13 +375,13 @@ export default function KantorVirtualIsi({
             <details className="rounded-xl border border-garis bg-panel/92 text-xs text-redup shadow-sm backdrop-blur">
               <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-1.5 font-semibold text-teks">
                 <Keyboard size={14} aria-hidden="true" className="text-utama" />
-                Kontrol keyboard
+                Cara bergerak
               </summary>
               <ul className="space-y-1.5 border-t border-garis px-3 py-2.5 text-[11px]">
-                <li className="flex items-center gap-1.5"><Tuts>W</Tuts><Tuts>A</Tuts><Tuts>S</Tuts><Tuts>D</Tuts> / panah: jalan searah kamera</li>
-                <li>Klik lantai: jalan otomatis ke titik itu</li>
-                <li className="flex items-center gap-1.5"><Tuts>E</Tuts> duduk/berdiri di kursi &amp; sofa, atau bicara dengan agen</li>
-                <li>Seret mouse: putar kamera · Scroll: zoom hingga orang pertama</li>
+                <li className="flex items-center gap-1.5">Tombol panah (atau <Tuts>W</Tuts><Tuts>A</Tuts><Tuts>S</Tuts><Tuts>D</Tuts>): berjalan</li>
+                <li>Klik lantai: berjalan sendiri ke titik itu</li>
+                <li className="flex items-center gap-1.5"><Tuts>E</Tuts> bicara dengan agen, atau duduk di kursi</li>
+                <li>Tahan dan geser mouse: putar pandangan · Roda mouse: dekat/jauh</li>
                 <li className="flex items-center gap-1.5">Klik agen atau mobil · <Tuts>Esc</Tuts> tutup panel</li>
               </ul>
             </details>
@@ -397,7 +397,7 @@ export default function KantorVirtualIsi({
               className={modeKamera === "pemain" && !kameraManual ? tombolHudAktif : tombolHud}
             >
               <UserRound size={14} aria-hidden="true" />
-              <span className="hidden sm:inline">Orang ketiga</span>
+              <span className="hidden sm:inline">Ikuti saya</span>
             </button>
             <button
               type="button"

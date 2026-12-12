@@ -11,7 +11,7 @@ export const metadata = { title: "Masuk" };
 
 export default async function HalamanMasuk() {
   await connection();
-  if (await penggunaSaatIni()) redirect("/kantor");
+  if (await penggunaSaatIni()) redirect("/dasbor");
   const akunContoh = !!getDb().prepare("SELECT 1 FROM users WHERE email = ? AND showroom_id IS NOT NULL").get(AKUN_CONTOH.email);
   return (
     <TataLetakAkun>

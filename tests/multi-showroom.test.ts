@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // hapusMobil menghapus folder media; jangan sentuh berkas asli saat tes.
 vi.mock("node:fs/promises", async (asli) => ({ ...(await asli<typeof import("node:fs/promises")>()), rm: vi.fn(async () => undefined) }));
 
+import { tautanTelepon, tautanWhatsApp } from "@/lib/kontak";
 import { awalPeriodeVideo, paketBerlaku } from "@/lib/paket";
-import { bagianLokal, dariLokal, formatTanggalJam, salamWaktu, tanggalLokal } from "@/lib/waktu";
+import { bagianLokal, dariLokal, formatTanggalJam, salamWaktu, tanggalLokal, tebakZonaDariKota } from "@/lib/waktu";
 import { jamTenang, perluPengingatH1 } from "@/agents/sinta";
 import { hitungLaporan } from "@/agents/lia";
 import { daftarAkun } from "@/server/auth";
@@ -12,10 +13,10 @@ import { bolehAksesMedia } from "@/server/akses-media";
 import { bukaDb, setDb, type Db } from "@/server/db";
 import { tambahJadwalManual, ubahJadwal } from "@/server/jadwal";
 import { antrekanVideo, cekKuotaMobil, cekKuotaVideo, infoPaket } from "@/server/kuota";
-import { cariCepat, daftarLead, daftarMobilLengkap } from "@/server/kueri";
+import { cariCepat, daftarLead, daftarMobilLengkap, jumlahChatBelumDibaca, tandaiChatDibaca } from "@/server/kueri";
 import { ajukanPembayaran, setujuiPembayaran, tolakPembayaran } from "@/server/langganan";
 import { hapusMediaMobil, hapusMobil, ubahMobil } from "@/server/mobil";
-import { ambilShowroom, leadShowroom, mobilShowroom, pesanLead } from "@/server/repo";
+import { ambilShowroom, leadShowroom, mobilShowroom, pesanLead, simpanPesanMasuk } from "@/server/repo";
 import { isiDataContoh } from "@/server/seed";
 import type { Appointment, Car } from "@/lib/types";
 
@@ -242,6 +243,21 @@ describe("Zona waktu showroom (WIB, WITA, WIT)", () => {
     expect(perluPengingatH1([janji], titik, "Asia/Jayapura")).toHaveLength(0);
   });
 
+  it("zona waktu ditebak dari nama kota saat mendaftar; kota tak dikenal tidak ditebak", () => {
+    expect(tebakZonaDariKota("Surabaya")).toBe("Asia/Jakarta");
+    expect(tebakZonaDariKota("Kota Bandar Lampung")).toBe("Asia/Jakarta");
+    expect(tebakZonaDariKota("Pontianak")).toBe("Asia/Jakarta");
+    expect(tebakZonaDariKota("Makassar")).toBe("Asia/Makassar");
+    expect(tebakZonaDariKota("Pare-Pare")).toBe("Asia/Makassar");
+    expect(tebakZonaDariKota("Denpasar, Bali")).toBe("Asia/Makassar");
+    expect(tebakZonaDariKota("Balikpapan")).toBe("Asia/Makassar");
+    expect(tebakZonaDariKota("Jayapura")).toBe("Asia/Jayapura");
+    expect(tebakZonaDariKota("Ambon")).toBe("Asia/Jayapura");
+    expect(tebakZonaDariKota("Sumbar")).toBeNull(); // bukan "Sumba" (NTT)
+    expect(tebakZonaDariKota("Kalimantan")).toBeNull(); // bisa WIB atau WITA
+    expect(tebakZonaDariKota("Ab")).toBeNull();
+  });
+
   it("laporan Lia memakai batas hari zona showroom", () => {
     const masukan = {
       tanggal: "2026-12-12", pesan: [{ lead_id: 1, arah: "masuk", waktu: "2026-12-12T16:30:00Z" }],
@@ -249,5 +265,42 @@ describe("Zona waktu showroom (WIB, WITA, WIT)", () => {
     };
     expect(hitungLaporan({ ...masukan, zona: "Asia/Jakarta" }).chat_masuk).toBe(1);
     expect(hitungLaporan({ ...masukan, zona: "Asia/Jayapura" }).chat_masuk).toBe(0);
+  });
+});
+
+describe("Chat baru belum dibaca", () => {
+  it("dihitung per showroom, hilang setelah dibuka, dan muncul lagi saat pembeli mengirim pesan baru", async () => {
+    const sid = showroomBaru("a@contoh.id");
+    const lain = showroomBaru("b@contoh.id");
+    const buatLead = (s: number, nama: string) =>
+      Number(db.prepare("INSERT INTO leads(showroom_id, nama, sumber, status, dibuat_pada) VALUES (?, ?, 'katalog', 'baru', ?)").run(s, nama, new Date().toISOString()).lastInsertRowid);
+    const budi = buatLead(sid, "Budi");
+    const sari = buatLead(sid, "Sari");
+    buatLead(sid, "Tanpa chat");
+    simpanPesanMasuk(budi, "Halo", db);
+    simpanPesanMasuk(sari, "Masih ada?", db);
+    simpanPesanMasuk(buatLead(lain, "Orang lain"), "Halo", db);
+    expect(jumlahChatBelumDibaca(sid, db)).toBe(2);
+    expect(daftarLead(sid, { status: "belum_dibaca" }, db).map((l) => l.nama).sort()).toEqual(["Budi", "Sari"]);
+
+    tandaiChatDibaca(lain, budi, db); // showroom lain tidak bisa menandai
+    expect(jumlahChatBelumDibaca(sid, db)).toBe(2);
+    tandaiChatDibaca(sid, budi, db);
+    expect(jumlahChatBelumDibaca(sid, db)).toBe(1);
+
+    await new Promise((r) => setTimeout(r, 5));
+    simpanPesanMasuk(budi, "Halo lagi", db);
+    expect(jumlahChatBelumDibaca(sid, db)).toBe(2);
+    expect(jumlahChatBelumDibaca(lain, db)).toBe(1);
+  });
+});
+
+describe("Tombol WhatsApp dan telepon di katalog", () => {
+  it("nomor lokal diubah ke format 62 dan pesan pembuka di-encode; nomor tidak wajar tidak dibuatkan tombol", () => {
+    expect(tautanWhatsApp("0812-3456-7890", "Halo, Avanza masih ada?")).toBe("https://wa.me/6281234567890?text=Halo%2C%20Avanza%20masih%20ada%3F");
+    expect(tautanWhatsApp("+62 812 3456 7890")).toBe("https://wa.me/6281234567890");
+    expect(tautanTelepon("(0411) 123456")).toBe("tel:+62411123456");
+    expect(tautanWhatsApp("0812")).toBeNull();
+    expect(tautanWhatsApp(null)).toBeNull();
   });
 });

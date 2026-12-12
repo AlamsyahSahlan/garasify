@@ -107,12 +107,16 @@ describe("Alur demo lewat katalog (Copilot mati, mode cadangan)", () => {
     expect(db.prepare("SELECT COUNT(*) AS n FROM daily_reports WHERE id = ?").get(laporan.laporanId)).toEqual({ n: 1 });
   });
 
-  it("menolak potongan harga tanpa memanggil Copilot", async () => {
+  it("menolak potongan harga tanpa memanggil Copilot, lalu menandai perlu pemilik dan memberi tahu pemilik", async () => {
     simpanPesanMasuk(leadId, "Bisa nego harganya?", db);
     await balasPesan(leadId, db);
+    expect(terakhir().isi).toMatch(/masih tersedia dengan harga/);
     expect(terakhir().isi).toMatch(/tidak dapat memberikan potongan harga/);
     expect(tombol(terakhir()).map((t) => t.teks)).toEqual(["Jadwalkan kunjungan", "Lihat mobil lain"]);
     expect(palsu.teks).not.toHaveBeenCalled();
+    expect(lead().perlu_pemilik).toBe(1);
+    const job = db.prepare("SELECT payload_json FROM jobs WHERE jenis = 'kirim_pemilik'").get() as { payload_json: string };
+    expect(JSON.parse(job.payload_json).teks).toMatch(/menawar harga Mitsubishi Xpander/);
   });
 
   it("pertanyaan di luar data → perlu pemilik dan pemberitahuan pemilik diantre", async () => {

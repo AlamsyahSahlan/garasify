@@ -15,8 +15,10 @@ import {
 } from "lucide-react";
 import { aksiBuatLaporan } from "@/app/aksi";
 import { GrafikTren } from "@/components/grafik-tren";
+import { LangkahAwal } from "@/components/langkah-awal";
 import { OrnamenMobil } from "@/components/logo";
 import { Penyegar } from "@/components/penyegar";
+import { TombolBagikanKatalog } from "@/components/tombol-bagikan";
 import { TombolKirim } from "@/components/tombol-kirim";
 import { Lencana } from "@/components/ui";
 import { formatAngka, formatRupiah, rupiahSingkat } from "@/lib/format";
@@ -70,6 +72,7 @@ export default async function HalamanDasbor() {
   const angka = angkaDasbor(sid);
   const ringkas = ringkasanDasborEksekutif(sid);
   const perlu = daftarLead(sid, { status: "perlu_pemilik" });
+  const chatBaru = daftarLead(sid, { status: "belum_dibaca" }).filter((l) => !l.perlu_pemilik);
   const zona = showroom.zona_waktu;
   const sekarang = new Date();
   const hariIni = tanggalLokal(sekarang, zona);
@@ -82,6 +85,7 @@ export default async function HalamanDasbor() {
       ? rupiahSingkat(ringkas.nilaiStok).replace(" juta", " jt")
       : "Rp 0";
   const jadwalMinggu = ringkas.kunjunganMendatang.length;
+  const populer = ringkas.mobilPopuler.filter((m) => m.jumlah_lead > 0);
 
   const ringkasan = [
     { label: "Nilai stok", nilai: nilaiStok, ket: `${unitAktif} mobil aktif`, href: "/mobil", Ikon: Wallet, title: formatRupiah(ringkas.nilaiStok) },
@@ -106,11 +110,20 @@ export default async function HalamanDasbor() {
       Ikon: MessageSquare,
       warna: "bg-aksen-muda text-aksen",
     })),
+    ...chatBaru.map((l) => ({
+      id: `c-${l.id}`,
+      href: `/pembeli?lead=${l.id}`,
+      judul: `${l.nama} · chat baru`,
+      sub: l.pesan_terakhir?.replace(/```[\s\S]*?```/g, "[tabel]") ?? "Pesan baru",
+      aksi: "Buka",
+      Ikon: MessageSquare,
+      warna: "bg-emas-muda text-utama-tua",
+    })),
     ...ringkas.iklanMenunggu.map((a) => ({
       id: `i-${a.car_id}`,
       href: `/mobil/${a.car_id}`,
       judul: `Iklan ${a.merek} ${a.model} ${a.tahun}`,
-      sub: `${a.jumlah} berkas dari Rara menunggu persetujuan`,
+      sub: "Video dan teks iklan dari Rara menunggu persetujuan Anda",
       aksi: "Tinjau",
       Ikon: Clapperboard,
       warna: "bg-emas-muda text-utama-tua",
@@ -162,6 +175,8 @@ export default async function HalamanDasbor() {
         </div>
       </section>
 
+      <LangkahAwal sid={sid} slug={showroom.slug} namaShowroom={showroom.nama} pemilik={pengguna.peran === "pemilik"} />
+
       <section aria-label="Ringkasan showroom" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {ringkasan.map(({ label, nilai, ket, href, Ikon, title }, i) => (
           <Link key={label} href={href} title={title}
@@ -198,7 +213,7 @@ export default async function HalamanDasbor() {
           <div className="mb-5 flex items-start justify-between gap-3">
             <div>
               <h2 id="j-tindakan" className="text-base font-bold text-teks">Perlu Tindakan</h2>
-              <p className="mt-0.5 text-sm text-samar">Chat dan iklan yang menunggu Anda</p>
+              <p className="mt-0.5 text-sm text-samar">Chat baru dan iklan yang menunggu Anda</p>
             </div>
             {tindakan.length > 0 && <Lencana nada="aksen">{tindakan.length}</Lencana>}
           </div>
@@ -264,16 +279,22 @@ export default async function HalamanDasbor() {
 
         <section className="kartu flex min-w-0 flex-col p-6" aria-labelledby="j-populer">
           <KepalaKartu judul="Unit Paling Diminati" keterangan="Berdasarkan jumlah calon pembeli" aksi={<TautanKecil href="/mobil">Mobil</TautanKecil>} />
-          {ringkas.mobilPopuler.length === 0 ? (
+          {unitAktif === 0 ? (
             <Kosong Ikon={CarFront} judul="Belum ada mobil" isi="Tambahkan mobil agar Rara membuat video iklannya.">
               <Link href="/mobil/baru" className="tombol tombol-utama mt-4">
                 <Plus size={15} aria-hidden="true" />
                 Tambah mobil
               </Link>
             </Kosong>
+          ) : populer.length === 0 ? (
+            <Kosong Ikon={Users} judul="Belum ada peminat" isi="Bagikan katalog agar calon pembeli mulai bertanya. Mobil yang paling banyak ditanya muncul di sini.">
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <TombolBagikanKatalog slug={showroom.slug} namaShowroom={showroom.nama} ringkas />
+              </div>
+            </Kosong>
           ) : (
             <ul className="-mx-2 space-y-1">
-              {ringkas.mobilPopuler.map((m) => {
+              {populer.map((m) => {
                 const gambar = m.foto ?? m.poster;
                 return (
                   <li key={m.id}>

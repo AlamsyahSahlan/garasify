@@ -9,10 +9,12 @@ Garasify berisi lima agen yang membantu showroom melayani calon pembeli, dari ik
 | Agen | Peran | Yang dikerjakan |
 | --- | --- | --- |
 | Rara | Promosi | Memotong klip ponsel menjadi video iklan tegak (1080×1920) dan mendatar (1920×1080), serta teks iklan OLX, Facebook Marketplace, Instagram, dan Telegram. Bila hanya ada foto, Rara memberi gerakan kamera pelan (mendekat dan bergeser) sehingga video tetap 20–30 detik |
-| Dimas | Layanan Pembeli | Membalas chat Telegram dan katalog 24 jam, hanya dari data mobil, tanpa potongan harga. Bila pembeli meminta foto/video bagian tertentu (misalnya "kirim video dalamnya"), Dimas mengirim maksimal 3 foto/klip asli bagian itu |
-| Sinta | Tindak Lanjut | Mengingatkan pembeli yang diam 24 jam, menawarkan 2 jadwal kunjungan, pengingat H-1 dengan lokasi |
+| Dimas | Layanan Pembeli | Membalas chat Telegram dan katalog 24 jam, hanya dari data mobil, tanpa potongan harga. Bila pembeli menawar, Dimas tetap menjawab ketersediaan dan harga, lalu menandai chat **Perlu dijawab pemilik** dan memberi tahu pemilik. Bila pembeli meminta foto/video bagian tertentu (misalnya "kirim video dalamnya"), Dimas mengirim maksimal 3 foto/klip asli bagian itu |
 | Fajar | Simulasi Kredit | Menghitung cicilan bunga flat tenor 1–5 tahun |
+| Sinta | Tindak Lanjut | Mengingatkan pembeli yang diam 24 jam, menawarkan 2 jadwal kunjungan, pengingat H-1 dengan lokasi |
 | Lia | Laporan | Laporan harian pukul 20.00 waktu setempat showroom (WIB, WITA, atau WIT), dikirim ke Telegram pemilik bila tertaut |
+
+Fitur bantu untuk penjual: tanda **chat baru** (angka di menu Pembeli dan pita pemberitahuan di atas halaman), tombol **Salin tautan** dan **WhatsApp** untuk membagikan katalog, tombol **Chat WhatsApp** dan **Telepon** di katalog publik (pembeli juga bisa mengisi nomor WhatsApp saat chat), dan **Hitung cicilan** di halaman detail mobil.
 
 Satu website Garasify bisa dipakai **banyak showroom**. Setiap showroom punya data sendiri (mobil, pembeli, chat, jadwal, laporan), katalog publik sendiri (`/katalog/nama-showroom`), bot Telegram sendiri, zona waktu sendiri, dan paket langganan sendiri. Pengguna showroom A tidak bisa melihat, mengubah, atau mencari data showroom B.
 
@@ -23,9 +25,9 @@ Satu website Garasify bisa dipakai **banyak showroom**. Setiap showroom punya da
 | Pemilik (yang mendaftarkan showroom) | Semua fitur, termasuk pengaturan showroom, Telegram, akun karyawan, dan Langganan |
 | Karyawan/penjual | Kantor Virtual, Dasbor, Mobil, Pembeli, Jadwal, Laporan, dan ganti kata sandinya sendiri. Menu khusus pemilik disembunyikan dan ditolak di server |
 
-Pemilik menambah, menonaktifkan, atau menghapus akun karyawan di **Pengaturan → Akun karyawan**. Akun pemilik tidak bisa dihapus atau dinonaktifkan.
+Pemilik menambah, menonaktifkan, atau menghapus akun karyawan di **Pengaturan → Akun karyawan**, serta membuat kata sandi baru untuk karyawan yang lupa (**Lupa sandi? Buat baru**). Akun pemilik tidak bisa dihapus atau dinonaktifkan.
 
-**Lupa kata sandi** (`/lupa-sandi`): kode 6 digit dikirim ke akun Telegram pemilik showroom (berlaku 10 menit, maksimal 5 kali salah). Bila Telegram belum tertaut, pengelola server bisa menjalankan `npm run reset-sandi -- email@contoh.com SandiBaru123`.
+**Lupa kata sandi** (`/lupa-sandi`): kode 6 digit dikirim ke akun Telegram pemilik showroom (berlaku 10 menit, maksimal 5 kali salah). Bila Telegram belum tertaut, admin membuat kata sandi sementara di `/admin` (**Bantu akun lupa kata sandi**), atau pengelola server menjalankan `npm run reset-sandi -- email@contoh.com SandiBaru123`.
 
 ### Paket langganan
 
@@ -61,8 +63,8 @@ npm run demo
 
 Buka <http://localhost:3000>, lalu ikuti alurnya:
 
-1. **Daftar**: isi nama, email, kata sandi, serta nama showroom, nomor telepon, alamat, kota, dan zona waktu (WIB, WITA, atau WIT). Centang **Tambahkan 3 mobil contoh** bila ingin katalog langsung terisi untuk percobaan (sesuai batas Paket Gratis).
-2. Setelah mendaftar, Anda langsung masuk ke **Kantor Virtual**. Kartu **Langkah awal** menunjukkan urutan berikutnya: sambungkan Telegram, tambah mobil, setujui video iklan, bagikan katalog.
+1. **Daftar**: isi nama, email, kata sandi, serta nama showroom, nomor WhatsApp, alamat, kota, dan zona waktu (WIB, WITA, atau WIT; dipilihkan otomatis dari nama kota dan bisa diganti). Centang **Tambahkan 3 mobil contoh** bila ingin katalog langsung terisi untuk percobaan (sesuai batas Paket Gratis).
+2. Setelah mendaftar, Anda langsung masuk ke **Dasbor**. Kartu **Mulai berjualan dalam 3 langkah** menunjukkan urutan berikutnya: tambah mobil, periksa iklan dari Rara, bagikan katalog (tombol Salin tautan dan WhatsApp). Menyambungkan Telegram adalah langkah tambahan yang boleh dilakukan nanti.
 3. Berikutnya cukup **Masuk** dengan email dan kata sandi. Halaman Daftar tetap terbuka untuk showroom lain.
 
 `npm run demo` otomatis:
@@ -114,13 +116,13 @@ Telegram dipakai untuk uji coba chat dengan pembeli. Tanpa Telegram, semua fitur
 
 ### 2. Menempel token
 
-Buka **Pengaturan → Telegram**, tempel token di kolom **Token Bot Telegram**, lalu tekan **Sambungkan**. Garasify memeriksa token ke Telegram (`getMe`) dan menampilkan nama serta username bot. Pekerja latar mulai menerima pesan dalam beberapa detik tanpa restart. Header berubah menjadi **Telegram tersambung (@namabot)**.
+Buka **Pengaturan → Telegram**, tempel token di kolom **Kode bot dari BotFather (token)**, lalu tekan **Sambungkan**. Garasify memeriksa token ke Telegram (`getMe`) dan menampilkan nama serta username bot. Pekerja latar mulai menerima pesan dalam beberapa detik tanpa restart. Header berubah menjadi **Telegram tersambung (@namabot)**.
 
 Token disimpan di database, tidak pernah dikirim ke browser (hanya 4 karakter terakhir yang ditampilkan). Tombol **Putuskan Telegram** menghapus token.
 
 ### 3. Menautkan akun pemilik
 
-Di **Pengaturan**, ada kode 6 digit. Dari akun Telegram pemilik, kirim ke bot:
+Di **Pengaturan**, tekan **Tautkan Telegram saya (sekali ketuk)** dari HP yang ada Telegram-nya, lalu tekan **Mulai** di bot (tautan `t.me/<bot>?start=pemilik_<kode>`). Cara lain: kirim kode 6 digit ke bot:
 
 ```
 /pemilik 123456
@@ -165,8 +167,8 @@ Aturan ruangan dan perilaku agen:
 | Scroll | Zoom (hingga pandangan orang pertama) |
 | Klik agen, bilah Alur Agen, atau mobil | Fokus kamera dan buka panel agen atau detail mobil |
 | `Esc` | Tutup panel agen |
-| **Orang ketiga** / **Seluruh kantor** / **Reset** | Ganti sudut pandang kamera |
-| **Daftar meja** | Tampilan kartu biasa (otomatis aktif bila perangkat tidak mendukung WebGL) |
+| **Ikuti saya** / **Seluruh kantor** / **Reset** | Ganti sudut pandang kamera |
+| **Daftar agen** | Tampilan kartu biasa (otomatis aktif bila perangkat tidak mendukung WebGL) |
 
 Di HP muncul tombol arah sentuh di layar. Tombol gerak tidak diambil alih saat mengetik di kolom isian. Logika denah, tabrakan, gerak otonom agen, duduk, dan kamera (`src/lib/kantor-3d.ts`) diuji di `tests/kantor-3d.test.ts`.
 

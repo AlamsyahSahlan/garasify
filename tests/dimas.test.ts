@@ -24,6 +24,8 @@ describe("Dimas: mode cadangan", () => {
       expect(k.jenis).toBe("tolak_nego");
       expect(semuaTeks(k)).toMatch(/tidak dapat memberikan potongan harga/);
       expect(semuaTeks(k)).toMatch(/pemilik showroom/);
+      // Tetap menjawab ketersediaan dan harga yang tercatat.
+      expect(semuaTeks(k)).toMatch(/^Mitsubishi Xpander 2019 masih tersedia dengan harga Rp 195\.000\.000\./);
     }
   });
 

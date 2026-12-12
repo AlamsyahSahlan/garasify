@@ -22,7 +22,7 @@ export async function wajibMasuk(): Promise<Pengguna> {
 /** Halaman khusus pemilik: karyawan dialihkan ke Kantor Virtual. */
 export async function wajibPemilik(): Promise<Pengguna> {
   const pengguna = await wajibMasuk();
-  if (pengguna.peran !== "pemilik") redirect("/kantor");
+  if (pengguna.peran !== "pemilik") redirect("/dasbor");
   return pengguna;
 }
 

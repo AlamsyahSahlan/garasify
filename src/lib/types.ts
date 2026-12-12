@@ -38,7 +38,7 @@ export type Lead = {
   id: number; showroom_id: number; nama: string; telegram_chat_id: string | null; telegram_username: string | null; nomor_telepon: string | null;
   car_id_diminati: number | null; sumber: "telegram" | "katalog" | "manual"; status: StatusLead; agen_aktif: string;
   perlu_pemilik: number; jumlah_pengingat: number; terakhir_pesan_masuk: string | null; terakhir_dihubungi: string | null;
-  catatan: string | null; kunci_pengunjung: string | null; dibuat_pada: string;
+  catatan: string | null; kunci_pengunjung: string | null; dibuat_pada: string; dibaca_pada: string | null;
 };
 
 export type Tombol = { teks: string; data: string };

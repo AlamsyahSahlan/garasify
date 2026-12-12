@@ -1,15 +1,18 @@
 import { connection } from "next/server";
 import { aksiKeluarAdmin } from "@/app/aksi";
-import { FormKeputusanBayar, FormMasukAdmin } from "@/components/form-admin";
+import { FormKeputusanBayar, FormMasukAdmin, FormResetSandiAdmin } from "@/components/form-admin";
 import { Logo } from "@/components/logo";
-import { Kosong, Lencana } from "@/components/ui";
+import { Kosong, Lencana, Titik } from "@/components/ui";
 import { formatRupiah } from "@/lib/format";
 import { NAMA_APLIKASI } from "@/lib/merek";
 import { PAKET, paketBerlaku } from "@/lib/paket";
 import { urlMedia } from "@/lib/media";
 import { formatTanggal, formatTanggalJam } from "@/lib/waktu";
 import { adminMasuk, kunciAdmin } from "@/server/admin";
+import { getSetting } from "@/server/db";
 import { daftarPembayaranAdmin, LABEL_STATUS_BAYAR } from "@/server/langganan";
+import { periksaDatabase, periksaFfmpeg, type HasilPeriksa } from "@/server/periksa";
+import { workerHidup } from "@/server/kueri";
 import { daftarShowroom } from "@/server/repo";
 
 export const metadata = { title: "Admin pengelola" };
@@ -38,6 +41,16 @@ export default async function HalamanAdmin() {
   const pembayaran = daftarPembayaranAdmin();
   const menunggu = pembayaran.filter((p) => p.status === "menunggu_konfirmasi");
   const showroom = daftarShowroom();
+  // Pemeriksaan teknis (dipindah dari Pengaturan pemilik agar pemilik tidak melihat istilah teknis).
+  const simpanan = getSetting("status_sistem");
+  const statusWorker = simpanan ? (JSON.parse(simpanan) as { waktu: string; hasil: HasilPeriksa[] }) : null;
+  const hidup = workerHidup();
+  const periksa: HasilPeriksa[] = [
+    periksaDatabase(),
+    await periksaFfmpeg(),
+    statusWorker?.hasil.find((h) => h.nama === "Copilot") ?? { nama: "Copilot", ok: false, pesan: "Belum diperiksa. Pemeriksaan dilakukan saat pekerja latar dimulai.", perbaikan: "Jalankan npm run demo." },
+    { nama: "Pekerja latar", ok: hidup, pesan: hidup ? "Berjalan (antrean, Telegram, penjadwal)." : "Tidak berjalan.", perbaikan: "Jalankan npm run demo agar web dan pekerja latar berjalan bersamaan." },
+  ];
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
       <header className="mb-6 flex flex-wrap items-center gap-3">
@@ -45,6 +58,25 @@ export default async function HalamanAdmin() {
         <h1 className="flex-1 text-xl font-extrabold tracking-tight">Admin pengelola</h1>
         <form action={aksiKeluarAdmin}><button className="tombol">Keluar admin</button></form>
       </header>
+
+      <div className="mb-6 grid gap-6 lg:grid-cols-2">
+        <section className="kartu" aria-labelledby="j-status">
+          <h2 id="j-status" className="judul-bagian border-b border-garis px-4 py-3">Status sistem {statusWorker && <span className="normal-case tracking-normal">· diperiksa {formatTanggalJam(statusWorker.waktu)}</span>}</h2>
+          <ul className="divide-y divide-garis">
+            {periksa.map((h) => (
+              <li key={h.nama} className="px-4 py-2.5 text-sm">
+                <p className="flex items-center gap-2"><Titik warna={h.ok ? "hijau" : "aksen"} /><span className="w-28 font-semibold">{h.nama}</span><span className="flex-1 text-redup">{h.pesan}</span></p>
+                {!h.ok && h.perbaikan && <p className="ml-4 mt-1 text-xs text-redup">Cara memperbaiki: {h.perbaikan}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="kartu" aria-labelledby="j-reset">
+          <h2 id="j-reset" className="judul-bagian border-b border-garis px-4 py-3">Bantu akun lupa kata sandi</h2>
+          <p className="px-4 pt-3 text-sm text-redup">Untuk pemilik yang belum menautkan Telegram. Kata sandi sementara muncul sekali; sampaikan kepada pemilik akun.</p>
+          <FormResetSandiAdmin />
+        </section>
+      </div>
 
       <section className="kartu mb-6" aria-labelledby="j-menunggu">
         <h2 id="j-menunggu" className="judul-bagian border-b border-garis px-4 py-3">Menunggu konfirmasi ({menunggu.length})</h2>

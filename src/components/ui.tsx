@@ -7,12 +7,13 @@ export function Titik({ warna }: { warna: keyof typeof WARNA_TITIK }) {
   return <span aria-hidden="true" className={`inline-block size-2 shrink-0 rounded-full ${WARNA_TITIK[warna]}`} />;
 }
 
-export function Lencana({ children, nada = "netral", className = "" }: { children: React.ReactNode; nada?: "netral" | "utama" | "aksen" | "hijau"; className?: string }) {
+export function Lencana({ children, nada = "netral", className = "" }: { children: React.ReactNode; nada?: "netral" | "utama" | "aksen" | "hijau" | "kuning"; className?: string }) {
   const warna = {
     netral: "border-garis bg-netral/80 text-redup",
     utama: "border-utama-garis bg-utama-muda text-utama",
     aksen: "border-aksen-garis bg-aksen-muda text-aksen",
     hijau: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    kuning: "border-amber-300 bg-amber-50 text-amber-800",
   }[nada];
   return <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${warna} ${className}`}>{children}</span>;
 }

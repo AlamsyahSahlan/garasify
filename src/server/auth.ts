@@ -221,7 +221,24 @@ export function resetDenganKode(email: string, kode: string, sandiBaru: string, 
   return { ok: true, pesan: "Kata sandi sudah diganti. Silakan masuk dengan kata sandi baru." };
 }
 
-/** Cadangan lewat terminal (npm run reset-sandi) bila Telegram pemilik belum tertaut. */
+/** Kata sandi sementara yang mudah dibacakan: tanpa huruf/angka yang mirip (0/O, 1/l/I). */
+export function sandiSementara(): string {
+  const huruf = "abcdefghjkmnpqrstuvwxyz";
+  const kata = Array.from({ length: 4 }, () => huruf[randomInt(0, huruf.length)]).join("");
+  return `Mobil-${kata}${randomInt(2000, 9999)}`;
+}
+
+/** Pemilik membuat kata sandi baru untuk karyawannya yang lupa. Karyawan langsung dikeluarkan dari semua perangkat. */
+export function aturUlangSandiKaryawan(sid: number, userId: number, db: Db = getDb()): Hasil & { sandi?: string } {
+  const user = ambilKaryawan(sid, userId, db);
+  if (!user || user.peran === "pemilik") return { ok: false, pesan: "Akun karyawan tidak ditemukan." };
+  const sandi = sandiSementara();
+  db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashSandi(sandi), userId);
+  db.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
+  return { ok: true, sandi, pesan: `Kata sandi baru ${user.nama}: ${sandi}. Berikan kepada ${user.nama}, lalu minta ia menggantinya di menu Pengaturan.` };
+}
+
+/** Cadangan lewat terminal (npm run reset-sandi) atau halaman admin bila Telegram pemilik belum tertaut. */
 export function resetSandiLangsung(email: string, sandiBaru: string, db: Db = getDb()): Hasil {
   const user = ambilUserEmail(email, db);
   if (!user) return { ok: false, pesan: `Akun dengan email ${email} tidak ditemukan.` };

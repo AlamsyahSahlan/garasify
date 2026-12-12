@@ -11,13 +11,13 @@ import type { Tombol } from "@/lib/types";
 import { STATUS_LEAD } from "@/lib/types";
 import { formatTanggalJam, relatif } from "@/lib/waktu";
 import { getDb } from "@/server/db";
-import { daftarLead, FILTER_STATUS_KHUSUS } from "@/server/kueri";
+import { daftarLead, FILTER_STATUS_KHUSUS, tandaiChatDibaca } from "@/server/kueri";
 import { ambilShowroom, leadShowroom, mobilShowroom, pesanLead } from "@/server/repo";
 import { wajibMasuk } from "@/server/sesi";
 
 export const metadata = { title: "Pembeli" };
 
-const LABEL_KIRIM: Record<string, string> = { antre: "Dalam antrean", terkirim: "Terkirim", gagal: "Gagal terkirim", demo: "Demo (tanpa Telegram)" };
+const LABEL_KIRIM: Record<string, string> = { antre: "Sedang dikirim", terkirim: "Terkirim", gagal: "Gagal terkirim", demo: "Tersimpan (tanpa Telegram)" };
 
 const LABEL_SUMBER: Record<string, string> = { telegram: "Telegram", katalog: "Katalog", manual: "Manual" };
 
@@ -30,7 +30,21 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
   const cari = await searchParams;
   const { lead: leadParam, q = "", status = "", sumber = "" } = cari;
   const leads = daftarLead(sid, { q, status, sumber });
-  const lead = leadShowroom(sid, Number(leadParam ?? leads[0]?.id ?? 0));
+  // Pada saringan "Chat baru" chat tidak dibuka otomatis; bila dibuka otomatis, chat langsung terbaca lalu hilang dari daftar.
+  const otomatis = status === "belum_dibaca" ? 0 : leads[0]?.id ?? 0;
+  const lead = leadShowroom(sid, Number(leadParam ?? otomatis));
+  // Chat yang sedang dibuka dianggap sudah dibaca (halaman ini disegarkan tiap 3 detik).
+  if (lead) {
+    tandaiChatDibaca(sid, lead.id);
+    const diDaftar = leads.find((l) => l.id === lead.id);
+    if (diDaftar) diDaftar.belum_dibaca = 0;
+    else if (status === "belum_dibaca") {
+      // Tetap tampilkan chat yang sedang dibuka walau sudah terbaca, agar tidak hilang saat halaman disegarkan.
+      const sama = daftarLead(sid, { q, sumber }).find((l) => l.id === lead.id);
+      if (sama) leads.unshift({ ...sama, belum_dibaca: 0 });
+    }
+  }
+  const jumlahBaru = leads.filter((l) => l.belum_dibaca).length;
   const pesan = lead ? pesanLead(lead.id) : [];
   const car = lead?.car_id_diminati ? mobilShowroom(sid, lead.car_id_diminati) : undefined;
   const adaFilter = !!(q || status || sumber);
@@ -43,7 +57,7 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
   return (
     <>
       <Penyegar detik={3} />
-      <JudulHalaman judul="Pembeli" keterangan="Semua chat calon pembeli dari Telegram dan katalog." />
+      <JudulHalaman judul="Pembeli" keterangan="Semua chat calon pembeli dari Telegram dan katalog. Dimas membalas otomatis 24 jam; Anda bisa ikut membalas kapan saja." />
       <form className="kartu mb-4 grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-[1fr_200px_170px_auto]" role="search" aria-label="Cari calon pembeli">
         <label className="sr-only" htmlFor="q-pembeli">Cari nama, nomor telepon, atau username</label>
         <input id="q-pembeli" name="q" defaultValue={q} className="masukan" placeholder="Cari nama, nomor telepon, atau @username" />
@@ -67,23 +81,25 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
       </form>
       <div className="grid gap-4 lg:grid-cols-[300px_1fr] xl:grid-cols-[300px_1fr_280px]">
         <section className="kartu max-h-[75vh] overflow-y-auto" aria-label="Daftar calon pembeli">
-          <p className="border-b border-garis px-3 py-2 text-xs font-semibold text-samar">{leads.length} calon pembeli{adaFilter ? " cocok" : ""}</p>
-          {leads.length === 0 ? <Kosong>{adaFilter ? "Tidak ada calon pembeli yang cocok dengan pencarian." : "Belum ada calon pembeli."}</Kosong> : (
+          <p className="flex items-center justify-between border-b border-garis px-3 py-2 text-xs font-semibold text-samar"><span>{leads.length} calon pembeli{adaFilter ? " cocok" : ""}</span>{jumlahBaru > 0 && <span className="text-utama">{jumlahBaru} chat baru</span>}</p>
+          {leads.length === 0 ? <Kosong>{status === "belum_dibaca" ? "Semua chat sudah Anda buka." : adaFilter ? "Tidak ada calon pembeli yang cocok dengan pencarian." : "Belum ada calon pembeli."}</Kosong> : (
             <ul className="divide-y divide-garis">
               {leads.map((l) => (
                 <li key={l.id}>
                   <Link href={tautan(l.id)} aria-current={l.id === lead?.id ? "true" : undefined}
                     className={`block px-3 py-2.5 ${l.id === lead?.id ? "bg-utama-muda" : "hover:bg-latar"}`}>
                     <div className="flex items-center gap-2">
-                      <span className="flex-1 truncate text-sm font-semibold">{l.nama}</span>
+                      {l.belum_dibaca ? <span className="size-2 shrink-0 rounded-full bg-emas" title="Chat baru belum dibaca" /> : null}
+                      <span className={`flex-1 truncate text-sm ${l.belum_dibaca ? "font-extrabold text-teks" : "font-semibold"}`}>{l.nama}</span>
                       <span className="text-[11px] text-samar">{l.waktu_terakhir ? relatif(l.waktu_terakhir, new Date().getTime(), zona) : ""}</span>
                     </div>
                     <p className="truncate text-xs text-redup">{l.pesan_terakhir?.replace(/```[\s\S]*?```/g, "[tabel]") ?? "-"}</p>
                     <div className="mt-1 flex flex-wrap gap-1">
                       <StatusLeadLencana status={l.status} />
                       <Lencana>{LABEL_SUMBER[l.sumber] ?? l.sumber}</Lencana>
-                      {l.perlu_pemilik ? <Lencana nada="aksen">Perlu pemilik</Lencana> : null}
-                      {l.agen_aktif === "pemilik" && <Lencana nada="utama">Diambil alih</Lencana>}
+                      {l.belum_dibaca ? <Lencana nada="utama">Chat baru</Lencana> : null}
+                      {l.perlu_pemilik ? <Lencana nada="aksen">Perlu dijawab Anda</Lencana> : null}
+                      {l.agen_aktif === "pemilik" && <Lencana nada="utama">Dibalas pemilik</Lencana>}
                     </div>
                   </Link>
                 </li>
@@ -103,10 +119,16 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
                 <form action={aksiAmbilAlih}>
                   <input type="hidden" name="lead_id" value={lead.id} />
                   <input type="hidden" name="mode" value={diambilAlih ? "serahkan" : "ambil"} />
-                  <TombolKirim className={diambilAlih ? "tombol" : "tombol tombol-aksen"}>{diambilAlih ? "Serahkan ke agen" : "Ambil alih"}</TombolKirim>
+                  <TombolKirim className={diambilAlih ? "tombol" : "tombol tombol-utama"}>{diambilAlih ? "Biarkan Dimas membalas lagi" : "Saya balas sendiri"}</TombolKirim>
                 </form>
               </div>
-              {diambilAlih && <p className="border-b border-garis bg-utama-muda px-4 py-1.5 text-xs text-utama">Anda mengambil alih percakapan ini. Dimas tidak membalas otomatis sampai diserahkan kembali.</p>}
+              <p className={`border-b border-garis px-4 py-1.5 text-xs ${diambilAlih ? "bg-utama-muda text-utama" : "bg-latar text-redup"}`}>
+                {diambilAlih
+                  ? "Anda yang membalas chat ini. Dimas berhenti membalas otomatis sampai Anda menekan \"Biarkan Dimas membalas lagi\"."
+                  : lead.perlu_pemilik
+                    ? "Pembeli ini butuh jawaban Anda (misalnya soal tawar harga). Tulis balasan di bawah, atau tekan \"Saya balas sendiri\" agar Dimas berhenti membalas."
+                    : "Dimas sedang membalas chat ini secara otomatis. Anda tetap bisa menulis balasan di bawah."}
+              </p>
               <ol className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
                 {pesan.map((m) => {
                   const keluar = m.arah === "keluar";
@@ -143,7 +165,7 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
               <dt className="text-samar">Telegram</dt><dd>{lead.telegram_username ? `@${lead.telegram_username}` : "-"}</dd>
               <dt className="text-samar">Telepon</dt><dd>{lead.nomor_telepon ?? "-"}</dd>
               <dt className="text-samar">Mobil</dt><dd>{car ? <Link className="font-semibold text-utama" href={`/mobil/${car.id}`}>{car.merek} {car.model} {car.tahun}</Link> : "-"}</dd>
-              <dt className="text-samar">Agen aktif</dt><dd className="capitalize">{lead.agen_aktif}</dd>
+              <dt className="text-samar">Dibalas oleh</dt><dd>{diambilAlih ? "Anda (pemilik)" : "Dimas (otomatis)"}</dd>
               <dt className="text-samar">Pengingat</dt><dd>{lead.jumlah_pengingat} kali</dd>
               {lead.catatan && <><dt className="text-samar">Catatan</dt><dd>{lead.catatan}</dd></>}
             </dl>

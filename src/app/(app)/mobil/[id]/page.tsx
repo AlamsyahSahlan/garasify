@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Download, ExternalLink } from "lucide-react";
 import { aksiSetujuiAset, aksiStatusMobil } from "@/app/aksi";
 import { FormBuatUlangVideo, FormHapusMobil, FormTambahMedia, FormUbahMobil, TombolHapusMedia } from "@/components/form-mobil";
+import { KalkulatorCicilan } from "@/components/kalkulator-cicilan";
 import { Penyegar } from "@/components/penyegar";
 import { TombolKirim } from "@/components/tombol-kirim";
 import { TombolSalin } from "@/components/tombol-salin";
@@ -13,14 +14,15 @@ import { formatAngka, formatRupiah, LABEL_TRANSMISI, namaMobil } from "@/lib/for
 import { urlMedia } from "@/lib/media";
 import { LABEL_KLIP_TAMPIL, type AdAsset } from "@/lib/types";
 import { formatBulanTahun, formatTanggalJam } from "@/lib/waktu";
-import { cekKuotaVideo } from "@/server/kuota";
+import { cekKuotaVideo, infoPaket } from "@/server/kuota";
 import { jobRaraAktif, jobRaraTerakhir } from "@/server/kueri";
 import { ambilShowroom, asetIklan, mediaMobil, mobilShowroom } from "@/server/repo";
 import { wajibMasuk } from "@/server/sesi";
 
 const JUDUL_TEKS: Record<string, string> = { teks_olx: "OLX", teks_facebook: "Facebook Marketplace", teks_instagram: "Instagram", teks_telegram: "Telegram" };
-const NADA_STATUS = { disetujui: "utama", draf: "aksen", ditolak: "netral" } as const;
-const LABEL_STATUS_ASET = { disetujui: "Disetujui", draf: "Draf, menunggu persetujuan", ditolak: "Ditolak" };
+const NADA_STATUS = { disetujui: "utama", draf: "kuning", ditolak: "netral" } as const;
+const LABEL_STATUS_ASET = { disetujui: "Disetujui", draf: "Menunggu persetujuan Anda", ditolak: "Ditolak" };
+const LABEL_VIDEO = { video_tegak: "Video tegak · untuk Status WA, Reels, TikTok", video_mendatar: "Video mendatar · untuk YouTube dan Facebook" } as const;
 
 function TombolPersetujuan({ aset, paket = false }: { aset: AdAsset; paket?: boolean }) {
   if (aset.status !== "draf") return null;
@@ -29,7 +31,7 @@ function TombolPersetujuan({ aset, paket = false }: { aset: AdAsset; paket?: boo
       <form action={aksiSetujuiAset}>
         <input type="hidden" name="id" value={aset.id} /><input type="hidden" name="status" value="disetujui" />
         {paket && <input type="hidden" name="paket" value="1" />}
-        <TombolKirim className="tombol tombol-utama">{paket ? "Setujui semua" : "Setujui"}</TombolKirim>
+        <TombolKirim className="tombol tombol-utama">{paket ? "Setujui iklan" : "Setujui"}</TombolKirim>
       </form>
       <form action={aksiSetujuiAset}>
         <input type="hidden" name="id" value={aset.id} /><input type="hidden" name="status" value="ditolak" />
@@ -59,6 +61,10 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
   const vDatar = paket.find((a) => a.jenis === "video_mendatar");
   const teks = paket.filter((a) => a.jenis.startsWith("teks_")).sort((a, b) => Object.keys(JUDUL_TEKS).indexOf(a.jenis) - Object.keys(JUDUL_TEKS).indexOf(b.jenis));
   const adaDraf = paket.some((a) => a.status === "draf");
+  const kuota = infoPaket(sid);
+  const sisaKuota = kuota.aturan.videoPer === "total"
+    ? `sisa ${Math.max(0, kuota.aturan.maksVideo - kuota.video)} dari ${kuota.aturan.maksVideo} video`
+    : `sisa ${Math.max(0, kuota.aturan.maksVideo - kuota.video)} dari ${kuota.aturan.maksVideo} video bulan ini`;
 
   return (
     <>
@@ -66,14 +72,14 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
       <JudulHalaman judul={namaMobil(car)} keterangan={`${car.warna} · ${LABEL_TRANSMISI[car.transmisi]} · ${formatRupiah(car.harga)}`}
         aksi={<>
           <Link href={`/katalog/${showroom.slug}/mobil/${car.id}`} target="_blank" className="tombol"><ExternalLink size={15} aria-hidden="true" />Lihat di katalog</Link>
-          <FormBuatUlangVideo carId={car.id} nonaktif={!!job} />
+          <FormBuatUlangVideo carId={car.id} nonaktif={!!job} sisaKuota={sisaKuota} />
         </>} />
 
       {job && (
         <section className="kartu mb-5 p-4" aria-live="polite">
           <p className="text-sm font-semibold">Rara sedang bekerja: {job.keterangan ?? "Menunggu giliran di antrean"}</p>
           <div className="mt-2 h-2 overflow-hidden rounded-k bg-netral"><div className="h-full bg-utama transition-all" style={{ width: `${job.progres}%` }} /></div>
-          <p className="mt-1 text-xs text-redup">{job.progres}% · video tegak dan mendatar dibuat berurutan</p>
+          <p className="mt-1 text-xs text-redup">{job.progres}% · biasanya selesai sekitar 1 menit</p>
         </section>
       )}
       {!job && !kuotaVideo.ok && (
@@ -90,7 +96,17 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
               <h2 id="j-iklan" className="judul-bagian">Iklan dari Rara {terbaru && <span className="normal-case tracking-normal">· {formatTanggalJam(terbaru, zona)}</span>}</h2>
               {adaDraf && vTegak && <TombolPersetujuan aset={vTegak} paket />}
             </div>
-            {!vTegak && !vDatar ? <Kosong>{job ? "Video sedang dibuat." : kuotaVideo.ok ? "Belum ada video. Tekan \"Buat ulang video\"." : "Belum ada video karena kuota video paket sudah habis."}</Kosong> : (
+            {adaDraf && (
+              <div className="border-b border-emas-garis bg-emas-muda px-4 py-3 text-sm text-utama-tua">
+                <p className="font-semibold">Rara sudah membuat video dan teks iklan. Periksa dulu, lalu tekan &quot;Setujui iklan&quot;.</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px]">
+                  <li>Setelah disetujui, video tampil di katalog dan Dimas mengirimkannya ke pembeli yang bertanya tentang mobil ini.</li>
+                  <li>Iklan <b>tidak</b> dipasang otomatis ke OLX atau Facebook. Unduh video dan salin teksnya bila ingin memasang sendiri.</li>
+                  <li>Kurang cocok? Tekan &quot;Tolak&quot;, lalu &quot;Buat ulang video&quot; ({sisaKuota}).</li>
+                </ul>
+              </div>
+            )}
+            {!vTegak && !vDatar ? <Kosong>{job ? "Rara sedang membuat video iklan." : kuotaVideo.ok ? "Belum ada video iklan. Tekan \"Buat ulang video\" di atas." : "Belum ada video karena kuota video paket sudah habis."}</Kosong> : (
               <div className="grid gap-4 p-4 md:grid-cols-[minmax(0,240px)_1fr]">
                 {[vTegak, vDatar].map((v) => v && (
                   <figure key={v.id} className="min-w-0">
@@ -99,11 +115,10 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
                       <source src={urlMedia(v.path_atau_isi)} type="video/mp4" />
                     </video>
                     <figcaption className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-semibold">{v.jenis === "video_tegak" ? "Tegak 1080×1920" : "Mendatar 1920×1080"}</span>
+                      <span className="w-full font-semibold">{LABEL_VIDEO[v.jenis as keyof typeof LABEL_VIDEO] ?? v.jenis}</span>
                       <Lencana nada={NADA_STATUS[v.status]}>{LABEL_STATUS_ASET[v.status]}</Lencana>
                       <a href={urlMedia(v.path_atau_isi)} download className="tombol ml-auto py-1"><Download size={14} aria-hidden="true" />Unduh</a>
                     </figcaption>
-                    <div className="mt-2"><TombolPersetujuan aset={v} /></div>
                   </figure>
                 ))}
               </div>
@@ -111,14 +126,17 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
           </section>
           {teks.length > 0 && (
             <section className="kartu" aria-labelledby="j-teks">
-              <h2 id="j-teks" className="judul-bagian border-b border-garis px-4 py-3">Teks iklan</h2>
+              <div className="border-b border-garis px-4 py-3">
+                <h2 id="j-teks" className="judul-bagian">Teks iklan siap salin</h2>
+                <p className="mt-0.5 text-xs text-samar">Tekan Salin teks, lalu tempel saat memasang iklan di aplikasinya.</p>
+              </div>
               <ul className="divide-y divide-garis">
                 {teks.map((t) => (
                   <li key={t.id} className="p-4">
                     <div className="mb-2 flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-bold">{JUDUL_TEKS[t.jenis]}</h3>
                       <Lencana nada={NADA_STATUS[t.status]}>{LABEL_STATUS_ASET[t.status]}</Lencana>
-                      <span className="ml-auto flex gap-2"><TombolSalin teks={t.path_atau_isi} /><TombolPersetujuan aset={t} /></span>
+                      <span className="ml-auto flex gap-2"><TombolSalin teks={t.path_atau_isi} /></span>
                     </div>
                     <p className="whitespace-pre-line text-sm text-redup">{t.path_atau_isi}</p>
                   </li>
@@ -131,7 +149,7 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
           <section className="kartu" aria-labelledby="j-data">
             <h2 id="j-data" className="judul-bagian border-b border-garis px-4 py-3">Data mobil</h2>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 p-4 text-sm">
-              <dt className="text-samar">Merek/model</dt><dd>{car.merek} {car.model} {car.varian}</dd>
+              <dt className="text-samar">Merek dan tipe</dt><dd>{car.merek} {car.model} {car.varian}</dd>
               <dt className="text-samar">Tahun</dt><dd>{car.tahun}</dd>
               <dt className="text-samar">Transmisi</dt><dd>{LABEL_TRANSMISI[car.transmisi]}</dd>
               <dt className="text-samar">Bahan bakar</dt><dd>{car.bahan_bakar}</dd>
@@ -156,8 +174,9 @@ export default async function HalamanDetailMobil({ params }: { params: Promise<{
             </details>
             <div className="border-t border-garis p-4"><FormHapusMobil carId={car.id} nama={namaMobil(car)} /></div>
           </section>
+          <KalkulatorCicilan namaMobil={namaMobil(car)} harga={car.harga} bunga={showroom.bunga_flat_per_tahun} />
           <section className="kartu" aria-labelledby="j-media">
-            <h2 id="j-media" className="judul-bagian border-b border-garis px-4 py-3">Klip dan foto asli ({media.length})</h2>
+            <h2 id="j-media" className="judul-bagian border-b border-garis px-4 py-3">Foto dan video asli ({media.length})</h2>
             {media.length ? (
               <ul className="grid grid-cols-2 gap-2 p-3">
                 {media.map((m) => (
