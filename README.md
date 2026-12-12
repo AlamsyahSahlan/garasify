@@ -2,7 +2,7 @@
 
 **Showroom mobil bekas Anda, melaju otomatis.** Kantor virtual dengan lima agen AI untuk showroom mobil bekas.
 
-Nama "Mobilnesia" adalah kata ciptaan: *mobil* + *nesia* (dari kata Indonesia). Artinya "pusat mobil Indonesia", sehingga dari namanya langsung terlihat bahwa aplikasi ini untuk showroom mobil. Lima agen AI membantu dari promosi, layanan pembeli, simulasi kredit, tindak lanjut, sampai laporan. Logo berupa mobil tampak samping yang sedang melaju (dengan garis kecepatan) dan bintang kecil yang menandakan AI. Nama aplikasi diatur di satu tempat, `src/lib/merek.ts`. Logo ada di `src/components/logo.tsx` dan `src/app/icon.svg`.
+Nama "Mobilnesia" adalah kata ciptaan: *mobil* + *nesia* (dari kata Indonesia). Artinya "pusat mobil Indonesia", sehingga dari namanya langsung terlihat bahwa aplikasi ini untuk showroom mobil. Lima agen AI membantu dari promosi, layanan pembeli, simulasi kredit, tindak lanjut, sampai laporan. Logo berupa monogram huruf "M" yang garis atasnya membentuk siluet atap mobil, dengan bintang emas kecil yang menandakan AI, di atas latar biru tua (gaya formal dan modern; dibuat dengan bantuan pembuat gambar AI). Nama aplikasi diatur di satu tempat, `src/lib/merek.ts`. Gambar logo ada di `public/merek/ikon.png` (dipakai `src/components/logo.tsx`), `src/app/icon.png` (ikon tab browser), dan `src/app/apple-icon.png`.
 
 Mobilnesia berisi lima agen yang membantu showroom melayani calon pembeli, dari iklan sampai pembeli datang ke showroom:
 
