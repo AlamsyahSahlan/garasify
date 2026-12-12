@@ -102,6 +102,17 @@ export function progresJob(id: number, progres: number, keterangan: string, db: 
   db.prepare("UPDATE jobs SET progres = ?, keterangan = ? WHERE id = ?").run(Math.max(0, Math.min(100, Math.round(progres))), keterangan, id);
 }
 
+/** Menyetujui paket iklan terbaru (video dan teks) yang masih draf untuk satu mobil. */
+export function setujuiIklanTerbaru(carId: number, db: Db = getDb()): boolean {
+  const draf = db.prepare("SELECT dibuat_pada FROM ad_assets WHERE car_id = ? AND jenis = 'video_tegak' AND status = 'draf' ORDER BY id DESC LIMIT 1")
+    .get(carId) as { dibuat_pada: string } | undefined;
+  if (!draf) return false;
+  db.prepare("UPDATE ad_assets SET status = 'disetujui' WHERE car_id = ? AND dibuat_pada = ? AND status = 'draf'").run(carId, draf.dibuat_pada);
+  db.prepare("UPDATE agent_activity SET status = 'selesai' WHERE agen = 'rara' AND status = 'menunggu_persetujuan' AND ref_id = ?").run(carId);
+  catatAktivitas({ agen: "rara", aksi: "disetujui", ringkasan: `Pemilik menyetujui iklan untuk mobil #${carId} lewat Telegram`, ref_id: carId }, db);
+  return true;
+}
+
 export function cariMobilDariTeks(teks: string, mobil: Car[]): Car | undefined {
   const normal = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
   const tNormal = normal(teks);

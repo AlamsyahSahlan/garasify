@@ -69,6 +69,15 @@ describe("Rara: pemilihan dan urutan klip", () => {
     expect(a.mulai + a.panjang <= b.mulai || b.mulai + b.panjang <= a.mulai).toBe(true);
   });
 
+  it("hanya satu foto tetap menghasilkan video 20-30 detik dengan gerakan kamera berbeda", () => {
+    const seg = rencanakanSegmen([{ id: 5, jenis: "foto", label: "depan", urutan: 0, durasi: 0 }]);
+    const total = seg.reduce((a, s) => a + s.panjang, 0) + 3;
+    expect(total).toBeGreaterThanOrEqual(20);
+    expect(total).toBeLessThanOrEqual(30);
+    expect(seg.every((s) => s.mediaId === 5 && s.gerak)).toBe(true);
+    expect(new Set(seg.map((s) => s.gerak)).size).toBe(seg.length);
+  });
+
   it("membaca keluaran analisis FFmpeg", () => {
     const teks = "frame:0    pts:0       pts_time:0\nlavfi.signalstats.YAVG=88.5\nlavfi.scene_score=0.000\nframe:1    pts:1  pts_time:0.5\nlavfi.signalstats.YAVG=90\nlavfi.scene_score=0.42\n";
     expect(parseAnalisis(teks)).toEqual([{ t: 0, kecerahan: 88.5, adegan: 0 }, { t: 0.5, kecerahan: 90, adegan: 0.42 }]);

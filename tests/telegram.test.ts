@@ -163,6 +163,18 @@ describe("Telegram: pemrosesan pesan (bot dipalsukan)", () => {
     expect(terakhir.isi).toBe("Silakan datang besok, Pak.");
   });
 
+  it("pemilik menyetujui video baru lewat tombol Setujui video", async () => {
+    setSetting("telegram_owner_chat_id", "555", db);
+    const car = db.prepare("SELECT id FROM cars WHERE model = 'Brio'").get() as { id: number };
+    const waktu = new Date().toISOString();
+    for (const jenis of ["video_tegak", "video_mendatar", "teks_olx"]) {
+      db.prepare("INSERT INTO ad_assets(car_id, jenis, path_atau_isi, status, dibuat_pada) VALUES (?, ?, 'x', 'draf', ?)").run(car.id, jenis, waktu);
+    }
+    await prosesMasukan({ jenis: "tombol", chatId: "555", nama: "Anwar", username: null, data: `sv:${car.id}`, callbackId: "y" }, db, kirim);
+    expect(db.prepare("SELECT DISTINCT status FROM ad_assets WHERE car_id = ?").all(car.id)).toEqual([{ status: "disetujui" }]);
+    expect(terkirim.at(-1)!.teks).toMatch(/^Video iklan Honda Brio 2020 sudah disetujui/);
+  });
+
   it("pesan biasa masuk antrean balasan Dimas", async () => {
     await prosesMasukan(saringUpdate(pesan("Apakah Brio masih ada?"))!, db, kirim);
     const job = db.prepare("SELECT * FROM jobs WHERE jenis = 'balas_pesan'").get() as { payload_json: string };

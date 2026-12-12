@@ -12,7 +12,7 @@ import { copilotJson } from "@/server/copilot";
 import { getDb, getSetting, sekarangIso, type Db } from "@/server/db";
 import { MEDIA_DIR, pathDisk, pathRelatifMedia, PUBLIC_DIR } from "@/server/media";
 import { renderIklan } from "@/server/render-iklan";
-import { ambilMobil, ambilShowroom, catatAktivitas, mediaMobil, perbaruiAktivitas, progresJob } from "@/server/repo";
+import { ambilMobil, ambilShowroom, antrekanJob, catatAktivitas, mediaMobil, perbaruiAktivitas, progresJob } from "@/server/repo";
 import { analisisKlip, durasiMedia } from "@/server/video";
 
 export const INSTRUKSI_RARA = `Anda adalah Rara, penulis iklan untuk showroom mobil bekas di Indonesia.
@@ -35,7 +35,7 @@ export function teksLayarCadangan(car: Car): string[] {
   const transmisi = LABEL_TRANSMISI[car.transmisi] ?? car.transmisi;
   return [
     `${car.model} ${car.tahun} · ${transmisi}`,
-    `${car.jarak_tempuh_km.toLocaleString("id-ID")} km · ${pajakHidup(car) ? "Pajak hidup" : "Pajak perlu diperpanjang"}`,
+    `${car.jarak_tempuh_km.toLocaleString("id-ID")} km · ${!car.pajak_berlaku_sampai ? car.warna : pajakHidup(car) ? "Pajak hidup" : "Pajak perlu diperpanjang"}`,
     rupiahSingkat(car.harga),
   ];
 }
@@ -88,7 +88,7 @@ export function pathMusik(): string | null {
 }
 
 /** Pekerjaan Rara: analisis klip, tulis teks (Copilot/cadangan), render video tegak dan mendatar. */
-export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCopilot?: boolean } = {}, db: Db = getDb()) {
+export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCopilot?: boolean; setujui?: boolean } = {}, db: Db = getDb()) {
   const car = ambilMobil(carId, db);
   if (!car) throw new Error("Mobil tidak ditemukan.");
   const showroom = ambilShowroom(db);
@@ -124,7 +124,7 @@ export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCo
       try {
         const hasil = await copilotJson(INSTRUKSI_RARA, {
           mobil: { nama: namaMobil(car), warna: car.warna, transmisi: LABEL_TRANSMISI[car.transmisi] ?? car.transmisi, bahan_bakar: car.bahan_bakar,
-            jarak_tempuh_km: car.jarak_tempuh_km, harga: formatRupiah(car.harga), pajak_hidup: pajakHidup(car),
+            jarak_tempuh_km: car.jarak_tempuh_km, harga: formatRupiah(car.harga), pajak_hidup: car.pajak_berlaku_sampai ? pajakHidup(car) : "tidak ada data, jangan sebut pajak",
             pajak_berlaku_sampai: car.pajak_berlaku_sampai ? formatBulanTahun(car.pajak_berlaku_sampai) : null, kondisi: car.kondisi, kelengkapan: car.kelengkapan },
           showroom: { nama: showroom.nama, alamat: showroom.alamat, kota: showroom.kota, telepon: showroom.nomor_telepon, jam_buka: showroom.jam_buka },
           telegram_bot: bot ? `@${bot}` : null,
@@ -138,7 +138,7 @@ export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCo
     const segmenRender = segmen.map((s, i) => {
       const sampel = (byId.get(s.mediaId)!.sampel ?? []).filter((x) => x.t >= s.mulai && x.t < s.mulai + s.panjang);
       const kecerahan = sampel.length ? sampel.reduce((a, x) => a + x.kecerahan, 0) / sampel.length : null;
-      return { file: byId.get(s.mediaId)!.file, jenis: s.jenis, mulai: s.mulai, panjang: s.panjang, teks: urutTeks[i] ?? null, kecerahan };
+      return { file: byId.get(s.mediaId)!.file, jenis: s.jenis, mulai: s.mulai, panjang: s.panjang, teks: urutTeks[i] ?? null, kecerahan, gerak: s.gerak ?? null };
     });
     const folder = join(MEDIA_DIR, "iklan", String(carId));
     await mkdir(folder, { recursive: true });
@@ -160,15 +160,27 @@ export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCo
       hasilVideo[arah] = pathRelatifMedia("iklan", String(carId), nameFile);
     }
     const waktu = sekarangIso();
-    const simpan = db.prepare("INSERT INTO ad_assets(car_id, jenis, path_atau_isi, status, dibuat_pada) VALUES (?, ?, ?, 'draf', ?)");
-    simpan.run(carId, "video_tegak", hasilVideo.tegak, waktu);
-    simpan.run(carId, "video_mendatar", hasilVideo.mendatar, waktu);
-    simpan.run(carId, "teks_olx", teks.olx, waktu);
-    simpan.run(carId, "teks_facebook", teks.facebook, waktu);
-    simpan.run(carId, "teks_instagram", teks.instagram, waktu);
-    simpan.run(carId, "teks_telegram", teks.telegram, waktu);
+    const status = opsi.setujui ? "disetujui" : "draf";
+    const simpan = db.prepare("INSERT INTO ad_assets(car_id, jenis, path_atau_isi, status, dibuat_pada) VALUES (?, ?, ?, ?, ?)");
+    simpan.run(carId, "video_tegak", hasilVideo.tegak, status, waktu);
+    simpan.run(carId, "video_mendatar", hasilVideo.mendatar, status, waktu);
+    simpan.run(carId, "teks_olx", teks.olx, status, waktu);
+    simpan.run(carId, "teks_facebook", teks.facebook, status, waktu);
+    simpan.run(carId, "teks_instagram", teks.instagram, status, waktu);
+    simpan.run(carId, "teks_telegram", teks.telegram, status, waktu);
     progresJob(jobId, 100, "Selesai", db);
-    perbaruiAktivitas(aktivitas, { status: "menunggu_persetujuan", mode, ringkasan: `Video tegak dan mendatar ${nama} siap ditinjau` }, db);
+    if (opsi.setujui) {
+      perbaruiAktivitas(aktivitas, { status: "selesai", mode, ringkasan: `Video iklan ${nama} dibuat dan siap dikirim ke pembeli` }, db);
+    } else {
+      perbaruiAktivitas(aktivitas, { status: "menunggu_persetujuan", mode, ringkasan: `Video tegak dan mendatar ${nama} siap ditinjau` }, db);
+      // Pemilik bisa langsung melihat dan menyetujui video dari Telegram.
+      if (getSetting("telegram_owner_chat_id", db)) {
+        antrekanJob("kirim_pemilik", {
+          teks: `Video iklan ${nama} sudah jadi. Periksa videonya, lalu tekan Setujui video agar video ini dikirim ke pembeli.`,
+          lampiran: hasilVideo.tegak, tombol: [{ teks: "Setujui video", data: `sv:${carId}` }],
+        }, db);
+      }
+    }
     return { mode, segmen: segmen.length };
   } catch (error) {
     perbaruiAktivitas(aktivitas, { status: "gagal", ringkasan: `Gagal membuat video ${nama}: ${error instanceof Error ? error.message.slice(0, 160) : "galat"}` }, db);

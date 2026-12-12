@@ -29,11 +29,11 @@ export async function denganRetry<T>(fn: () => Promise<T>, tunggu: (ms: number) 
 
 /**
  * Pembeli: tombol keyboard di bawah layar. Saat ditekan, teksnya terkirim sebagai pesan pembeli,
- * jadi pilihannya terlihat di percakapan. Pemilik ("Balas pembeli ini"): tombol inline di pesan.
+ * jadi pilihannya terlihat di percakapan. Pemilik ("Balas pembeli ini", "Setujui video"): tombol inline di pesan.
  */
 function keyboard(tombol: Tombol[] | null) {
   if (!tombol?.length) return undefined;
-  if (tombol.some((t) => t.data.startsWith("pb:"))) {
+  if (tombol.some((t) => /^(pb|sv):/.test(t.data))) {
     const kb = new InlineKeyboard();
     tombol.forEach((t, i) => { kb.text(t.teks.slice(0, 60), t.data); if (i < tombol.length - 1) kb.row(); });
     return kb;

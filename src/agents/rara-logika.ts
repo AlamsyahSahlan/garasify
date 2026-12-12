@@ -57,15 +57,23 @@ function bulat(n: number) {
 }
 
 export type BahanKlip = { id: number; jenis: "foto" | "video"; label: LabelKlip; urutan: number; durasi: number; sampel?: Sampel[] };
-export type Segmen = { mediaId: number; jenis: "foto" | "video"; label: LabelKlip; mulai: number; panjang: number };
+/** Gerakan kamera pelan untuk foto, supaya video dari foto tidak terlihat diam. */
+export type Gerak = "zoom_masuk" | "geser_kanan" | "zoom_keluar" | "geser_kiri";
+export const URUTAN_GERAK: Gerak[] = ["zoom_masuk", "geser_kanan", "zoom_keluar", "geser_kiri"];
+export type Segmen = { mediaId: number; jenis: "foto" | "video"; label: LabelKlip; mulai: number; panjang: number; gerak?: Gerak };
+
+/** Isi video minimal (tanpa kartu penutup) agar total video sekitar 20 detik. */
+const ISI_MINIMAL = 17;
 
 /** Merencanakan potongan berurutan depan→samping→interior→dasbor→mesin dengan total isi sekitar 21 detik. */
 export function rencanakanSegmen(bahan: BahanKlip[]): Segmen[] {
   const urut = urutkanKlip(bahan).slice(0, 6);
   if (!urut.length) return [];
   const panjang = Math.min(MAX_POTONGAN, Math.max(MIN_POTONGAN, TARGET_ISI / urut.length));
+  let gerakKe = 0;
+  const gerakBerikut = () => URUTAN_GERAK[gerakKe++ % URUTAN_GERAK.length];
   const segmen: Segmen[] = urut.map((b) => {
-    if (b.jenis === "foto") return { mediaId: b.id, jenis: "foto", label: b.label, mulai: 0, panjang };
+    if (b.jenis === "foto") return { mediaId: b.id, jenis: "foto", label: b.label, mulai: 0, panjang, gerak: gerakBerikut() };
     const pilih = pilihPotongan(b.sampel ?? [], b.durasi, panjang);
     return { mediaId: b.id, jenis: "video", label: b.label, mulai: pilih.mulai, panjang: pilih.panjang };
   });
@@ -73,7 +81,7 @@ export function rencanakanSegmen(bahan: BahanKlip[]): Segmen[] {
   let total = segmen.reduce((a, s) => a + s.panjang, 0);
   const kandidat = urut.filter((b) => b.jenis === "video").sort((a, b) => b.durasi - a.durasi);
   for (const b of kandidat) {
-    if (total >= 17) break;
+    if (total >= ISI_MINIMAL) break;
     const ada = segmen.filter((s) => s.mediaId === b.id).map((s) => ({ mulai: s.mulai, selesai: s.mulai + s.panjang }));
     if (b.durasi - 2 < ada.reduce((a, s) => a + (s.selesai - s.mulai), 0) + MIN_POTONGAN) continue;
     const kedua = pilihPotongan(b.sampel ?? [], b.durasi, Math.min(panjang, MAX_POTONGAN), ada);
@@ -81,6 +89,14 @@ export function rencanakanSegmen(bahan: BahanKlip[]): Segmen[] {
     const posisi = segmen.findIndex((s) => s.mediaId === b.id);
     segmen.splice(posisi + 1, 0, { mediaId: b.id, jenis: "video", label: b.label, mulai: kedua.mulai, panjang: kedua.panjang });
     total += kedua.panjang;
+  }
+  // Hanya foto (atau masih kurang): tampilkan foto lagi dengan gerakan berbeda, tepat setelah foto yang sama.
+  const foto = urut.filter((b) => b.jenis === "foto");
+  for (let i = 0; foto.length && total < ISI_MINIMAL && segmen.length < 8; i++) {
+    const b = foto[i % foto.length];
+    const posisi = segmen.map((s) => s.mediaId).lastIndexOf(b.id);
+    segmen.splice(posisi + 1, 0, { mediaId: b.id, jenis: "foto", label: b.label, mulai: 0, panjang: MAX_POTONGAN, gerak: gerakBerikut() });
+    total += MAX_POTONGAN;
   }
   return segmen;
 }

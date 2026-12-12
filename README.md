@@ -6,7 +6,7 @@ Kemudi berisi lima agen yang membantu showroom melayani calon pembeli, dari ikla
 
 | Agen | Peran | Yang dikerjakan |
 | --- | --- | --- |
-| Rara | Promosi | Memotong klip ponsel menjadi video iklan tegak (1080×1920) dan mendatar (1920×1080), serta teks iklan OLX, Facebook Marketplace, Instagram, dan Telegram |
+| Rara | Promosi | Memotong klip ponsel menjadi video iklan tegak (1080×1920) dan mendatar (1920×1080), serta teks iklan OLX, Facebook Marketplace, Instagram, dan Telegram. Bila hanya ada foto, Rara memberi gerakan kamera pelan (mendekat dan bergeser) sehingga video tetap 20–30 detik |
 | Dimas | Layanan Pembeli | Membalas chat Telegram dan katalog 24 jam, hanya dari data mobil, tanpa potongan harga |
 | Sinta | Tindak Lanjut | Mengingatkan pembeli yang diam 24 jam, menawarkan 2 jadwal kunjungan, pengingat H-1 dengan lokasi |
 | Fajar | Simulasi Kredit | Menghitung cicilan bunga flat tenor 1–5 tahun |
@@ -30,7 +30,7 @@ Saat pertama kali dijalankan, `npm run demo` otomatis:
 
 1. membuat `.env.local` dari `.env.example` (semua nilai punya bawaan, tidak perlu diedit);
 2. membuat database `./data/kemudi.sqlite` dan mengisi data contoh (8 mobil, 6 calon pembeli dengan riwayat chat, 2 jadwal kunjungan, laporan 7 hari);
-3. meminta Rara membuat video iklan contoh Toyota Voxy (sekitar 1–2 menit);
+3. meminta Rara membuat video iklan contoh Toyota Voxy (sekitar 1–2 menit), lalu video untuk mobil contoh lain dari fotonya di pekerja latar setelah demo berjalan;
 4. menjalankan web (Next.js) dan pekerja latar (antrean agen, bot Telegram, penjadwal) bersamaan;
 5. memeriksa Copilot, FFmpeg, Telegram, dan database, lalu menampilkan hasil serta cara memperbaikinya di terminal dan di halaman **Pengaturan**.
 
@@ -81,7 +81,7 @@ Di **Pengaturan**, ada kode 6 digit. Dari akun Telegram pemilik, kirim ke bot:
 /pemilik 123456
 ```
 
-Setelah tertaut, akun tersebut menerima laporan Lia, pemberitahuan "pembeli membutuhkan jawaban pemilik", jadwal kunjungan baru, dan **salinan setiap chat pembeli** (dari Telegram maupun katalog). Tekan **Balas pembeli ini** pada pesan tersebut, lalu ketik balasan: pesan diteruskan ke pembeli dengan pengirim "pemilik". Penerusan chat bisa dimatikan di **Pengaturan → Akun pemilik**.
+Setelah tertaut, akun tersebut menerima laporan Lia, pemberitahuan "pembeli membutuhkan jawaban pemilik", jadwal kunjungan baru, **salinan setiap chat pembeli** (dari Telegram maupun katalog), dan **video baru dari Rara** setiap kali mobil ditambahkan. Tekan **Setujui video** agar video itu dikirim ke pembeli. Tekan **Balas pembeli ini** pada salinan chat, lalu ketik balasan: pesan diteruskan ke pembeli dengan pengirim "pemilik". Penerusan chat bisa dimatikan di **Pengaturan → Akun pemilik**.
 
 Kode pemilik berganti setelah dipakai. Akun yang sudah tertaut tetap tertaut.
 

@@ -59,7 +59,7 @@ async function perintah(agen: Agen, teks: string, db: Db) {
 async function prosesJob(job: Job, db: Db, telegram: PengelolaTelegram) {
   const p = JSON.parse(job.payload_json || "{}") as Record<string, unknown>;
   switch (job.jenis) {
-    case "rara": await jalankanRara(job.id, Number(p.car_id), {}, db); break;
+    case "rara": await jalankanRara(job.id, Number(p.car_id), { setujui: !!p.setujui, tanpaCopilot: !!p.tanpaCopilot }, db); break;
     case "balas_pesan": await balasPesan(Number(p.lead_id), db); break;
     case "aksi": await jalankanAksi(Number(p.lead_id), String(p.data), db); break;
     case "sinta": jalankanSinta({ paksa: !!p.paksa }, db); break;
@@ -71,7 +71,13 @@ async function prosesJob(job: Job, db: Db, telegram: PengelolaTelegram) {
         db.prepare("UPDATE jobs SET keterangan = ? WHERE id = ?").run(pemilik ? "Bot belum tersambung" : "Akun pemilik belum tertaut", job.id);
         break;
       }
-      await telegram.kirimTeks(pemilik, String(p.teks ?? ""), (p.tombol as Tombol[] | undefined) ?? null);
+      const tombol = (p.tombol as Tombol[] | undefined) ?? null;
+      if (typeof p.lampiran === "string") {
+        // Pesan pemilik dengan video atau foto (misalnya video baru dari Rara untuk disetujui).
+        await telegram.kirimPesan({ isi: String(p.teks ?? ""), lampiran_path: p.lampiran, tombol_json: tombol ? JSON.stringify(tombol) : null } as Message, pemilik);
+      } else {
+        await telegram.kirimTeks(pemilik, String(p.teks ?? ""), tombol);
+      }
       if (p.laporan_id) db.prepare("UPDATE daily_reports SET terkirim_telegram = 1 WHERE id = ?").run(Number(p.laporan_id));
       break;
     }

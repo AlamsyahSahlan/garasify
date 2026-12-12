@@ -9,6 +9,7 @@ import { dataLaporanDb } from "@/agents/tugas";
 import { hashSandi } from "@/server/auth";
 import { getSetting, migrasi, sekarangIso, setSetting, type Db } from "@/server/db";
 import { MEDIA_DIR, PUBLIC_DIR } from "@/server/media";
+import { antrekanJob } from "@/server/repo";
 import { kodePemilikBaru } from "@/lib/telegram-aturan";
 import { tabelSimulasi, tabelTeks } from "@/agents/fajar";
 
@@ -260,7 +261,7 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
         .run(JSON.stringify({ car_id: voxy }), sekarangIso());
       const jobId = Number(job.lastInsertRowid);
       try {
-        await jalankanRara(jobId, voxy, { tanpaCopilot: true }, db);
+        await jalankanRara(jobId, voxy, { tanpaCopilot: true, setujui: true }, db);
         db.prepare("UPDATE ad_assets SET status = 'disetujui' WHERE car_id = ?").run(voxy);
         db.prepare("UPDATE agent_activity SET status = 'selesai', mode = NULL, ringkasan = 'Video iklan Toyota Voxy 2019 dibuat dan disetujui pemilik' WHERE agen = 'rara' AND ref_id = ?").run(voxy);
         db.prepare("UPDATE jobs SET status = 'selesai', progres = 100, selesai_pada = ? WHERE id = ?").run(sekarangIso(), jobId);
@@ -270,6 +271,11 @@ export async function isiDataContoh(db: Db, opsi: { tanpaVideo?: boolean; log?: 
         log(`Video contoh gagal dibuat: ${error instanceof Error ? error.message : error}. Gunakan tombol "Buat ulang video" setelah memperbaiki FFmpeg.`);
       }
     }
+    // Mobil contoh lain hanya punya foto: Rara membuat videonya di pekerja latar setelah demo berjalan.
+    const tanpaVideo = db.prepare(`SELECT c.id FROM cars c WHERE c.id != ? AND c.status != 'terjual'
+      AND EXISTS (SELECT 1 FROM car_media m WHERE m.car_id = c.id) ORDER BY c.dibuat_pada DESC`).all(voxy) as { id: number }[];
+    for (const { id } of tanpaVideo) antrekanJob("rara", { car_id: id, setujui: true, tanpaCopilot: true }, db);
+    if (tanpaVideo.length) log(`Rara akan membuat video untuk ${tanpaVideo.length} mobil contoh lain dari fotonya setelah demo berjalan.`);
   }
 }
 

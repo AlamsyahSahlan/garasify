@@ -7,7 +7,7 @@ import { sapaNama } from "@/agents/gaya";
 import { cekBatasPesan, cocokkanTombol, PESAN_BATAS, pesanDaftarMobil, POLA_AKSI, teksTombol, teruskanKePemilik } from "@/agents/percakapan";
 import { getSetting, sekarangIso, setSetting, type Db } from "@/server/db";
 import { gambarMobil } from "@/server/kolase";
-import { ambilLead, ambilMobil, ambilShowroom, antrekanJob, asetTerbaru, catatAktivitas, perbaruiLead, simpanPesanKeluar, simpanPesanMasuk } from "@/server/repo";
+import { ambilLead, ambilMobil, ambilShowroom, antrekanJob, asetTerbaru, catatAktivitas, perbaruiLead, setujuiIklanTerbaru, simpanPesanKeluar, simpanPesanMasuk } from "@/server/repo";
 
 export type KirimLangsung = (chatId: string, teks: string, tombol?: Tombol[]) => Promise<void>;
 
@@ -57,6 +57,15 @@ export async function prosesMasukan(m: MasukanTelegram, db: Db, kirim: KirimLang
 
   if (pemilik && m.chatId === pemilik) {
     if (m.jenis === "tombol") {
+      const video = m.data.match(/^sv:(\d{1,9})$/);
+      if (video) {
+        const car = ambilMobil(Number(video[1]), db);
+        const disetujui = car ? setujuiIklanTerbaru(car.id, db) : false;
+        await kirim(m.chatId, disetujui
+          ? `Video iklan ${namaMobilPendek(car!)} sudah disetujui. Video ini akan dikirim kepada pembeli yang menanyakan mobil tersebut.`
+          : "Tidak ada video baru yang menunggu persetujuan untuk mobil ini.");
+        return;
+      }
       const cocok = m.data.match(/^pb:(\d{1,9})$/);
       const lead = cocok ? ambilLead(Number(cocok[1]), db) : undefined;
       if (lead) {
