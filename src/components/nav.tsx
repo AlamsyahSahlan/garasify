@@ -21,16 +21,16 @@ function aktif(pathname: string, href: string) {
 export function NavSamping({ perluPemilik }: { perluPemilik: number }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Menu utama" className="flex flex-col gap-0.5">
+    <nav aria-label="Menu utama" className="flex flex-col gap-1">
       {MENU.map(({ href, label, Ikon }) => {
         const a = aktif(pathname, href);
         return (
           <Link key={href} href={href} aria-current={a ? "page" : undefined}
-            className={`flex items-center gap-2.5 rounded-k px-3 py-2 text-sm font-semibold transition-colors ${a ? "bg-utama-muda text-teks shadow-[inset_3px_0_0_var(--color-oranye)]" : "text-redup hover:bg-netral hover:text-teks"}`}>
-            <Ikon size={17} strokeWidth={2} aria-hidden="true" className={a ? "text-utama" : ""} />
+            className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${a ? "bg-utama-muda text-utama shadow-[inset_3px_0_0_var(--color-utama)]" : "text-redup hover:bg-netral/70 hover:text-teks"}`}>
+            <Ikon size={17} strokeWidth={a ? 2.2 : 1.85} aria-hidden="true" className={a ? "text-utama" : "text-samar"} />
             <span className="flex-1">{label}</span>
             {href === "/pembeli" && perluPemilik > 0 && (
-              <span className="rounded-k bg-aksen px-1.5 text-xs font-bold text-white" title="Perlu jawaban pemilik">{perluPemilik}</span>
+              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-aksen px-1.5 py-0.5 text-[11px] font-bold text-white" title="Perlu jawaban pemilik">{perluPemilik}</span>
             )}
           </Link>
         );

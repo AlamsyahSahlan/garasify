@@ -2,7 +2,7 @@
 
 **Showroom mobil bekas Anda, melaju otomatis.** Kantor virtual dengan lima agen AI untuk showroom mobil bekas.
 
-Nama "Garasify" adalah kata ciptaan: *garasi* + akhiran *-fy* (menjadikan, seperti pada Spotify atau Shopify). Artinya "membuat garasi atau showroom mobil menjadi pintar", sehingga dari namanya langsung terlihat bahwa aplikasi ini untuk mobil. Lima agen AI membantu dari promosi, layanan pembeli, simulasi kredit, tindak lanjut, sampai laporan. Logo tanpa huruf, berupa vektor sederhana: **mobil tampak depan** berwarna hitam tinta di atas lencana oranye, dengan **lampu LED putih yang menyambung** dari kiri ke kanan seperti mobil listrik modern. Logo yang sama dipasang di dinding Kantor Virtual 3D. Nama aplikasi diatur di satu tempat, `src/lib/merek.ts`. Logo ada di `src/components/logo.tsx` (komponen), `src/app/icon.svg` (ikon tab browser), dan `src/app/apple-icon.png`.
+Nama "Garasify" adalah kata ciptaan: *garasi* + akhiran *-fy* (menjadikan, seperti pada Spotify atau Shopify). Artinya "membuat garasi atau showroom mobil menjadi pintar", sehingga dari namanya langsung terlihat bahwa aplikasi ini untuk mobil. Lima agen kecerdasan buatan membantu dari promosi, layanan pembeli, simulasi kredit, tindak lanjut, sampai laporan. Logo tanpa huruf, berupa vektor modern: **siluet mobil coupe putih** menghadap ke kanan dengan **velg dan lampu depan emas metalik** di atas lencana **hijau racing emerald**. Logo yang sama dipasang di fasad depan dan papan lorong Kantor Virtual 3D. Nama aplikasi diatur di satu tempat, `src/lib/merek.ts`. Logo ada di `src/components/logo.tsx` (komponen), `src/app/icon.svg` (ikon tab browser), dan `src/app/apple-icon.png`.
 
 Garasify berisi lima agen yang membantu showroom melayani calon pembeli, dari iklan sampai pembeli datang ke showroom:
 
@@ -111,25 +111,34 @@ Catatan: bot hanya bisa mengirim pesan lebih dulu kepada orang yang pernah menek
 
 ## Kantor Virtual 3D
 
-Halaman **Kantor Virtual** (`/kantor`) berupa ruangan showroom 3D bergaya permainan balok (React Three Fiber). Lima agen berdiri di meja masing-masing dengan status asli dari antrean kerja: saat agen bekerja, tangannya mengetik dan monitornya menyala; penanda **"!"** kuning berputar di atas agen yang punya sesuatu untuk pemilik (iklan menunggu persetujuan, atau pembeli yang menunggu jawaban). Tiga mobil tersedia terbaru dipajang di meja putar lengkap dengan nama dan harga.
+Halaman **Kantor Virtual** (`/kantor`) berupa gedung showroom 3D interaktif bergaya permainan balok (React Three Fiber) dengan 5 ruangan agen terpisah (2 ruangan di utara: Rara dan Dimas; 3 ruangan di selatan: Fajar, Sinta, dan Lia), lorong utama berkarpet, Aula Showroom timur berisi 3 mobil pajangan yang berputar di panggung, lounge calon pembeli (sofa dan meja kopi), Papan Kerja Tim AI di dinding, serta halaman luar showroom.
+
+Aturan ruangan dan perilaku agen:
+- **Agen bekerja**: saat ada tugas aktif dari antrean kerja, agen berjalan ke meja kerjanya, duduk, dan mengetik dengan monitor menyala serta balon status.
+- **Agen siaga bergerak mandiri**: agen yang sedang santai berjalan-jalan di dalam ruangannya, sesekali duduk sebentar di kursinya, lalu berjalan kembali tanpa menembus meja atau dinding.
+- **Menyapa di pintu**: saat pemain berdiri di keset depan pintu atau masuk ke ruangan agen yang sedang siaga, satu agen berjalan mendekati pintu, melambai menyapa, dan menampilkan pesan singkat.
+- **Potongan dinding denah**: saat kamera dinaikkan ke mode **Seluruh kantor**, dinding lorong memendek halus agar seluruh isi ruangan terlihat jelas.
+- **Kamera anti-tembus dinding**: pada mode **Orang ketiga**, kamera otomatis mendekat saat terhalang sekat dan beralih ke pandangan orang pertama jika di-zoom sangat dekat.
 
 | Kontrol | Fungsi |
 | --- | --- |
-| `W A S D` atau tombol panah | Jalan, relatif terhadap arah kamera |
+| `W A S D` atau tombol panah | Jalan searah kamera |
+| Klik lantai | Jalan otomatis menuju titik yang diklik |
+| `E` di dekat kursi / sofa | Duduk, tekan `E` lagi (atau bergerak) untuk berdiri |
+| `E` di dekat agen | Buka panel agen (riwayat dan **Beri perintah**) |
 | Seret mouse (kiri atau kanan) | Putar kamera |
-| Scroll | Zoom |
-| `E` di dekat meja agen | Buka panel agen (riwayat dan **Beri perintah**) |
-| Klik agen atau mobil | Buka panel agen atau halaman mobil |
+| Scroll | Zoom (hingga pandangan orang pertama) |
+| Klik agen, bilah Alur Agen, atau mobil | Fokus kamera dan buka panel agen atau detail mobil |
 | `Esc` | Tutup panel agen |
-| **Ikuti pemain** / **Seluruh kantor** | Kamera orang ketiga atau pandangan luas |
-| **Daftar meja** | Tampilan kartu biasa (dipakai otomatis bila perangkat tidak mendukung WebGL) |
+| **Orang ketiga** / **Seluruh kantor** / **Reset** | Ganti sudut pandang kamera |
+| **Daftar meja** | Tampilan kartu biasa (otomatis aktif bila perangkat tidak mendukung WebGL) |
 
-Di HP muncul tombol arah di layar. Tombol gerak tidak diambil alih saat mengetik di kolom isian. Pemain tidak bisa menembus meja, panggung mobil, tanaman, dan dinding. Logika gerak (`src/lib/kantor-3d.ts`) diuji di `tests/kantor-3d.test.ts`.
+Di HP muncul tombol arah sentuh di layar. Tombol gerak tidak diambil alih saat mengetik di kolom isian. Logika denah, tabrakan, gerak otonom agen, duduk, dan kamera (`src/lib/kantor-3d.ts`) diuji di `tests/kantor-3d.test.ts`.
 
 ## Naskah demo 5 menit
 
 1. **Daftar** (`/daftar`, 30 detik). Sebelumnya jalankan `npm run mulai-baru`. Isi akun pemilik dan data showroom, centang **Tambahkan 8 mobil contoh**, lalu tekan **Daftar dan masuk**.
-2. **Kantor Virtual 3D** (`/kantor`, 1 menit). Jalan dengan `WASD` ke meja Rara, tekan `E` untuk membuka panelnya, lalu `Esc`. Tunjukkan mobil di meja putar dan penanda "!" di atas Dimas. Tekan **Seluruh kantor** untuk pandangan luas.
+2. **Kantor Virtual 3D** (`/kantor`, 1 menit). Tunjukkan 5 ruangan agen yang bergerak sendiri dan aula 3 mobil pajangan. Jalan dengan `WASD` atau klik lantai ke pintu Dimas agar ia melambai menyapa, tekan `E` untuk membuka panelnya, lalu `Esc`. Duduk di sofa showroom dengan `E`, lalu tekan **Seluruh kantor** untuk melihat potongan denah gedung.
 3. **Tambah mobil + klip** (`/mobil/baru`, 1 menit). Isi data mobil, unggah 4–5 klip atau foto dengan label (atau centang **pakai 5 klip contoh**). Tekan **Simpan dan buat video iklan**. Halaman mobil menampilkan progres Rara, misalnya "Memotong klip 2 dari 5 (45%)".
 4. **Video tegak dan mendatar** (1 menit). Putar kedua video, salin teks OLX, lalu tekan **Setujui semua**.
 5. **Pembeli bertanya** (1 menit). Buka katalog publik (menu **Buka katalog publik**), pilih mobil, isi nama, kirim **"Apakah mobil ini masih tersedia?"** (atau dari Telegram). Dimas menjawab formal beserta video tegak.

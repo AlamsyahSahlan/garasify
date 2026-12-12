@@ -1,26 +1,33 @@
 @import "tailwindcss";
 
 @theme {
-  --color-latar: #F6F4EF;
-  --color-teks: #17140F;
-  --color-redup: #57524A;
-  --color-samar: #8A847A;
-  /* Oranye: warna merek. "utama" cukup gelap untuk teks di atas putih; tombol memakai oranye terang dengan teks tinta. */
-  --color-utama: #C2410C;
-  --color-utama-tua: #9A3412;
-  --color-utama-muda: #FFF1E7;
-  --color-utama-garis: #FDD5BC;
-  --color-oranye: #FF7A2F;
-  --color-oranye-tua: #F0651A;
-  --color-aksen: #BE123C;
-  --color-aksen-muda: #FFF1F3;
-  --color-aksen-garis: #FBCFD8;
-  --color-garis: #E6E1D7;
+  --color-latar: #F7F6F2;
+  --color-teks: #141716;
+  --color-redup: #4E5552;
+  --color-samar: #79807C;
+  /* Hijau racing emerald: warna utama showroom modern. Kontras tinggi di atas putih maupun untuk tombol. */
+  --color-utama: #14533E;
+  --color-utama-tua: #0E3D2D;
+  --color-utama-muda: #EBF4F0;
+  --color-utama-garis: #C3DFD4;
+  /* Emas tembaga hangat: aksen otomotif untuk sorotan halus dan status perhatian. */
+  --color-emas: #C97D28;
+  --color-emas-muda: #FDF4E6;
+  --color-emas-garis: #F1D8B2;
+  --color-aksen: #B83A3F;
+  --color-aksen-muda: #FCF0F0;
+  --color-aksen-garis: #F1CDD0;
+  --color-garis: #E4E1D8;
+  --color-garis-kuat: #CBC6B8;
   --color-panel: #FFFFFF;
-  --color-netral: #F0ECE4;
-  --color-gelap: #17140F;
+  --color-netral: #EFEDE6;
+  --color-gelap: #10241D;
   --radius-k: 12px;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
 }
 
 html {
@@ -39,31 +46,38 @@ body {
   outline-offset: 2px;
 }
 
+/* Sembunyikan tombol pemberitahuan dev Next.js agar layar presentasi bersih. */
+nextjs-portal {
+  display: none !important;
+}
+
 @layer components {
   .kartu {
     background: var(--color-panel);
     border: 1px solid var(--color-garis);
     border-radius: var(--radius-k);
-    box-shadow: 0 1px 0 rgba(23, 20, 15, 0.04);
+    box-shadow: 0 1px 2px rgb(20 23 22 / 0.04), 0 4px 14px rgb(20 23 22 / 0.03);
   }
   .tombol {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.4rem;
-    border-radius: var(--radius-k);
+    gap: 0.45rem;
+    border-radius: 10px;
     border: 1px solid var(--color-garis);
     background: var(--color-panel);
-    padding: 0.5rem 0.85rem;
+    padding: 0.5rem 0.9rem;
     font-size: 0.875rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.25rem;
     color: var(--color-teks);
     white-space: nowrap;
-    transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+    box-shadow: 0 1px 2px rgb(20 23 22 / 0.04);
+    transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.1s;
   }
   .tombol:hover {
     background: var(--color-netral);
+    border-color: var(--color-garis-kuat);
   }
   .tombol:active {
     transform: translateY(1px);
@@ -73,51 +87,55 @@ body {
     cursor: not-allowed;
   }
   .tombol-utama {
-    background: var(--color-oranye);
-    border-color: var(--color-teks);
-    color: var(--color-teks);
-    box-shadow: 0 2px 0 var(--color-teks);
+    background: var(--color-utama);
+    border-color: var(--color-utama);
+    color: #FFFFFF;
+    box-shadow: 0 1px 2px rgb(14 61 45 / 0.25), 0 4px 12px rgb(20 83 62 / 0.14);
   }
   .tombol-utama:hover {
-    background: var(--color-oranye-tua);
-  }
-  .tombol-utama:active {
-    box-shadow: 0 1px 0 var(--color-teks);
+    background: var(--color-utama-tua);
+    border-color: var(--color-utama-tua);
+    box-shadow: 0 2px 6px rgb(14 61 45 / 0.28);
   }
   .tombol-aksen {
     background: var(--color-aksen);
     border-color: var(--color-aksen);
-    color: #fff;
+    color: #FFFFFF;
+    box-shadow: 0 1px 2px rgb(184 58 63 / 0.22);
   }
   .tombol-aksen:hover {
-    background: #9F1239;
+    background: #9B2E33;
+    border-color: #9B2E33;
   }
   .masukan {
     width: 100%;
-    border-radius: var(--radius-k);
+    border-radius: 10px;
     border: 1px solid var(--color-garis);
-    background: #fff;
-    padding: 0.55rem 0.75rem;
+    background: #FFFFFF;
+    padding: 0.55rem 0.8rem;
     font-size: 0.9rem;
     color: var(--color-teks);
     transition: border-color 0.15s, box-shadow 0.15s;
   }
+  .masukan:hover {
+    border-color: var(--color-garis-kuat);
+  }
   .masukan:focus {
     outline: none;
-    border-color: var(--color-teks);
-    box-shadow: 0 0 0 3px rgba(255, 122, 47, 0.35);
+    border-color: var(--color-utama);
+    box-shadow: 0 0 0 3px rgb(20 83 62 / 0.15);
   }
   .label {
     display: block;
     font-size: 0.8rem;
     font-weight: 600;
     color: var(--color-redup);
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.3rem;
   }
   .judul-bagian {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--color-samar);
   }
@@ -128,15 +146,18 @@ body {
   }
   .tabel th {
     text-align: left;
-    font-size: 0.75rem;
+    font-size: 0.73rem;
     font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
     color: var(--color-samar);
-    padding: 0.5rem 0.75rem;
+    padding: 0.7rem 0.9rem;
     border-bottom: 1px solid var(--color-garis);
+    background: var(--color-latar);
     white-space: nowrap;
   }
   .tabel td {
-    padding: 0.55rem 0.75rem;
+    padding: 0.75rem 0.9rem;
     border-bottom: 1px solid var(--color-garis);
     vertical-align: middle;
   }

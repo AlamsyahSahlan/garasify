@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { AlertCircle, CalendarDays, MessageSquare, Users } from "lucide-react";
 import { Penyegar } from "@/components/penyegar";
 import { Inisial, JudulHalaman, Kosong, Lencana, StatusLeadLencana, Titik } from "@/components/ui";
 import { infoAgen } from "@/lib/agen";
@@ -16,20 +17,23 @@ export default async function HalamanDasbor() {
   const perlu = daftarLead().filter((l) => l.perlu_pemilik);
   const aktivitas = aktivitasTerbaru(8);
   const kotak = [
-    { label: "Chat masuk hari ini", nilai: angka.chatMasuk, href: "/pembeli" },
-    { label: "Calon pembeli baru", nilai: angka.leadBaru, href: "/pembeli" },
-    { label: "Kunjungan hari ini", nilai: angka.kunjungan, href: "/jadwal" },
-    { label: "Perlu jawaban pemilik", nilai: angka.perluPemilik, href: "/pembeli", aksen: angka.perluPemilik > 0 },
+    { label: "Chat masuk hari ini", nilai: angka.chatMasuk, href: "/pembeli", Ikon: MessageSquare, warna: "bg-utama-muda text-utama" },
+    { label: "Calon pembeli baru", nilai: angka.leadBaru, href: "/pembeli", Ikon: Users, warna: "bg-emas-muda text-[#995C16]" },
+    { label: "Kunjungan hari ini", nilai: angka.kunjungan, href: "/jadwal", Ikon: CalendarDays, warna: "bg-[#E8F6F4] text-[#0E6E64]" },
+    { label: "Perlu jawaban pemilik", nilai: angka.perluPemilik, href: "/pembeli", aksen: angka.perluPemilik > 0, Ikon: AlertCircle, warna: angka.perluPemilik > 0 ? "bg-aksen-muda text-aksen" : "bg-netral text-samar" },
   ];
   return (
     <>
       <Penyegar detik={5} />
       <JudulHalaman judul="Dasbor" keterangan={formatTanggal(new Date(), { hari: true })} />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {kotak.map((k) => (
-          <Link key={k.label} href={k.href} className="kartu p-4 hover:border-utama">
-            <p className="text-xs font-semibold text-redup">{k.label}</p>
-            <p className={`mt-1 text-3xl font-extrabold ${k.aksen ? "text-aksen" : ""}`}>{k.nilai}</p>
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        {kotak.map(({ label, nilai, href, aksen, Ikon, warna }) => (
+          <Link key={label} href={href} className="kartu group p-4 transition-all hover:-translate-y-0.5 hover:border-utama-garis hover:shadow-md">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-redup">{label}</p>
+              <span className={`inline-flex size-8 items-center justify-center rounded-lg ${warna}`}><Ikon size={16} aria-hidden="true" /></span>
+            </div>
+            <p className={`mt-2 text-3xl font-extrabold tracking-tight ${aksen ? "text-aksen" : "text-teks"}`}>{nilai}</p>
           </Link>
         ))}
       </div>

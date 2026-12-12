@@ -6,7 +6,7 @@ import { Penyegar } from "@/components/penyegar";
 import { TombolKirim } from "@/components/tombol-kirim";
 import { Inisial, JudulHalaman, Kosong, Lencana, Titik } from "@/components/ui";
 import { KantorVirtual } from "@/components/kantor-3d/kantor-virtual";
-import type { DataAgen3D, DataMobil3D } from "@/components/kantor-3d/jenis";
+import type { DataAgen3D, DataMobil3D, DataTugas3D } from "@/components/kantor-3d/jenis";
 import { AGEN, infoAgen } from "@/lib/agen";
 import { formatRupiah, namaMobilPendek, persen } from "@/lib/format";
 import type { Agen, AgentActivity } from "@/lib/types";
@@ -186,18 +186,32 @@ export default async function HalamanKantor({ searchParams }: { searchParams: Pr
   const agen3d: DataAgen3D[] = meja.map((m) => {
     const info = infoAgen(m.kode)!;
     const tanda = m.menunggu > 0 || (m.kode === "dimas" && perluPemilik.length > 0);
-    return { kode: m.kode, nama: info.nama, peran: info.peran, aktif: m.aktif, status: m.status, tanda };
+    return {
+      kode: m.kode,
+      nama: info.nama,
+      peran: info.peran,
+      aktif: m.aktif,
+      status: m.status,
+      tanda,
+      ringkasan: m.terakhir?.ringkasan,
+    };
   });
   const mobil3d: DataMobil3D[] = daftarMobil().filter((c) => c.status === "tersedia").slice(0, 3)
     .map((c) => ({ id: c.id, nama: namaMobilPendek(c), harga: formatRupiah(c.harga) }));
+  const tugas3d: DataTugas3D[] = linimasa.slice(0, 4).map((a) => ({
+    id: a.id,
+    agen: infoAgen(a.agen)?.nama ?? a.agen,
+    ringkasan: a.ringkasan,
+    berjalan: a.status === "berjalan",
+  }));
   return (
     <>
       <Penyegar detik={4} />
-      <JudulHalaman judul="Kantor Virtual" keterangan={`Lima agen bekerja untuk ${showroom.nama}. Jalan ke meja agen lalu tekan E, atau klik agennya, untuk melihat riwayat dan memberi perintah.`} />
+      <JudulHalaman judul="Kantor Virtual" keterangan={`Lima ruangan agen dan aula showroom ${showroom.nama}. Jalan dengan WASD atau klik lantai, dekati pintu ruangan untuk menyapa agen, atau tekan E untuk bicara dan duduk.`} />
       <div className={`grid gap-5 ${dipilih ? "xl:grid-cols-[1fr_400px]" : ""}`}>
         <div className="min-w-0 space-y-5">
           <LangkahAwal slug={showroom.slug} />
-          <KantorVirtual agen={agen3d} mobil={mobil3d} namaPemain={pengguna.nama} dipilih={dipilih ?? null} daftar={(
+          <KantorVirtual agen={agen3d} mobil={mobil3d} tugas={tugas3d} namaPemain={pengguna.nama} namaShowroom={showroom.nama} dipilih={dipilih ?? null} daftar={(
             <section aria-label="Denah kantor" className="rounded-k border border-dashed border-garis bg-netral/60 p-3 sm:p-4">
               <p className="judul-bagian mb-3">Denah kantor · {showroom.nama}</p>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

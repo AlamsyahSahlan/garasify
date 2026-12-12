@@ -1,57 +1,104 @@
-import { AWAL_PEMAIN, type Titik, type TombolGerak } from "@/lib/kantor-3d";
+import {
+  ajakanSaatIni,
+  aturTujuanLantai,
+  buatStatusAdegan,
+  gantiDuduk,
+  langkahAgenDiAdegan,
+  langkahPemain,
+  terapkanStatusAgen,
+  URUTAN_AGEN,
+  type AjakanInteraksi,
+  type ArahInput,
+  type Kotak,
+  type StatusAdegan,
+  type Titik,
+} from "@/lib/kantor-3d";
 import type { Agen } from "@/lib/types";
 
-/** Data agen untuk adegan 3D (dari status meja di server). */
 export type DataAgen3D = {
   kode: Agen;
   nama: string;
   peran: string;
   aktif: boolean;
   status: string;
-  /** Ada yang menunggu pemilik (penanda "!" di atas kepala). */
   tanda: boolean;
+  ringkasan?: string;
 };
 
-/** Mobil tersedia yang dipajang di showroom 3D. */
 export type DataMobil3D = { id: number; nama: string; harga: string };
+export type DataTugas3D = { id: number; agen: string; ringkasan: string; berjalan: boolean };
 
-export type ModeKamera = "ikuti" | "kantor";
+export type ModeKamera = "pemain" | "kantor";
+export type TargetKamera =
+  | { jenis: "pemain" }
+  | { jenis: "kantor" }
+  | { jenis: "agen"; kode: Agen }
+  | { jenis: "titik"; titik: Titik };
 
-const DIAM: TombolGerak = { maju: false, mundur: false, kiri: false, kanan: false };
+export type PerintahKamera = { id: number; target: TargetKamera };
 
 /**
- * Keadaan permainan yang dibagi HUD dan adegan. Dibaca tiap frame tanpa render ulang React,
- * jadi perubahan lewat method (bukan state React).
+ * Pembungkus status adegan 3D yang bertahan selama komponen terpasang (tidak direset oleh penyegaran data server).
+ * Semua mutasi dilakukan lewat metode kelas agar lint React Compiler tetap bersih.
  */
 export class PengendaliKantor {
-  tombol: TombolGerak = { ...DIAM };
-  mode: ModeKamera = "ikuti";
-  posisi: Titik = { ...AWAL_PEMAIN };
-  dekat: Agen | null = null;
+  readonly status: StatusAdegan;
+  private kunciAjakan = "";
 
-  setTombol(arah: keyof TombolGerak, nilai: boolean) {
-    this.tombol = { ...this.tombol, [arah]: nilai };
+  constructor(agenAwal: readonly DataAgen3D[]) {
+    this.status = buatStatusAdegan(PengendaliKantor.petaAktif(agenAwal));
   }
 
-  lepasSemua() {
-    this.tombol = { ...DIAM };
+  private static petaAktif(agen: readonly DataAgen3D[]): Record<Agen, boolean> {
+    const peta = {} as Record<Agen, boolean>;
+    for (const k of URUTAN_AGEN) {
+      peta[k] = agen.find((a) => a.kode === k)?.aktif ?? false;
+    }
+    return peta;
   }
 
-  setMode(mode: ModeKamera) {
-    this.mode = mode;
+  terapkanAgen(agen: readonly DataAgen3D[]): void {
+    terapkanStatusAgen(this.status, PengendaliKantor.petaAktif(agen));
   }
 
-  /** Memindahkan pemain; mengembalikan selisih posisi agar kamera bisa ikut bergeser. */
-  pindah(p: Titik): Titik {
-    const selisih = { x: p.x - this.posisi.x, z: p.z - this.posisi.z };
-    this.posisi = p;
-    return selisih;
+  setTombol(arah: ArahInput, ditekan: boolean): void {
+    if (ditekan) this.status.tombol.add(arah);
+    else this.status.tombol.delete(arah);
   }
 
-  /** true bila agen terdekat berubah. */
-  setDekat(kode: Agen | null): boolean {
-    if (kode === this.dekat) return false;
-    this.dekat = kode;
-    return true;
+  lepasSemua(): void {
+    this.status.tombol.clear();
+  }
+
+  aturTujuan(titik: Titik): void {
+    aturTujuanLantai(this.status, titik);
+  }
+
+  gantiDuduk(): boolean {
+    return gantiDuduk(this.status);
+  }
+
+  aturDepanKamera(depan: Titik): void {
+    this.status.depanKamera = depan;
+  }
+
+  aturOrangPertama(aktif: boolean): void {
+    this.status.orangPertama = aktif;
+  }
+
+  majukanPemain(dt: number, rintangan: readonly Kotak[]): void {
+    langkahPemain(this.status, dt, rintangan);
+  }
+
+  majukanAgen(kode: Agen, dt: number): void {
+    langkahAgenDiAdegan(this.status, kode, dt);
+  }
+
+  cekAjakan(): { berubah: boolean; nilai: AjakanInteraksi } {
+    const nilai = ajakanSaatIni(this.status);
+    const kunci = nilai === null ? "" : nilai.jenis === "bicara" ? `b:${nilai.agen}` : nilai.jenis === "duduk" ? `d:${nilai.label}` : "s";
+    if (kunci === this.kunciAjakan) return { berubah: false, nilai };
+    this.kunciAjakan = kunci;
+    return { berubah: true, nilai };
   }
 }
