@@ -8,6 +8,7 @@ import { prosesMasukan } from "@/server/telegram-masuk";
 
 const tidur = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const BATAS_VIDEO = 50 * 1024 * 1024;
+const BATAS_FOTO = 10 * 1024 * 1024;
 
 /** Maksimal 2 kali coba ulang; menghormati retry_after dari Telegram. */
 export async function denganRetry<T>(fn: () => Promise<T>, tunggu: (ms: number) => Promise<unknown> = tidur): Promise<T> {
@@ -111,25 +112,31 @@ export class PengelolaTelegram {
     return denganRetry(() => bot.api.sendMessage(chatId, keHtmlTelegram(isi).slice(0, 4000) || ".", { parse_mode: "HTML", reply_markup: keyboard(tombol) }));
   }
 
-  /** Mengirim satu pesan antrean: aksi mengetik, jeda 1–3 detik, lalu teks/video/lokasi. */
+  /** Mengirim satu pesan antrean: aksi mengetik, jeda 1–3 detik, lalu teks/foto/video/lokasi. */
   async kirimPesan(pesan: Message, chatId: string): Promise<string> {
     if (!this.bot) throw new Error("Bot belum tersambung.");
     const bot = this.bot;
     const tombol = pesan.tombol_json ? (JSON.parse(pesan.tombol_json) as Tombol[]) : null;
-    const video = pesan.lampiran_path && !pesan.lampiran_path.startsWith("lokasi:") ? pesan.lampiran_path : null;
-    await bot.api.sendChatAction(chatId, video ? "upload_video" : "typing").catch(() => undefined);
+    const media = pesan.lampiran_path && !pesan.lampiran_path.startsWith("lokasi:") ? pesan.lampiran_path : null;
+    const foto = !!media && /\.(jpe?g|png|webp)$/i.test(media);
+    await bot.api.sendChatAction(chatId, media ? (foto ? "upload_photo" : "upload_video") : "typing").catch(() => undefined);
     await tidur(1000 + Math.floor(Math.random() * 2000));
-    if (video) {
-      const file = pathDisk(video);
+    if (media) {
+      const file = pathDisk(media);
       const ukuran = statSync(file).size;
-      if (ukuran < BATAS_VIDEO) {
+      if (ukuran < (foto ? BATAS_FOTO : BATAS_VIDEO)) {
         const caption = keHtmlTelegram(pesan.isi);
         const muatCaption = caption.length <= 1000;
-        const simpanan = getSetting(`tg_file:${video}`, this.db);
-        const kirim = (sumber: string | InputFile) => bot.api.sendVideo(chatId, sumber, {
-          caption: muatCaption ? caption : undefined, parse_mode: "HTML", supports_streaming: true,
-          reply_markup: muatCaption ? keyboard(tombol) : undefined,
-        });
+        const opsi = { caption: muatCaption ? caption : undefined, parse_mode: "HTML" as const, reply_markup: muatCaption ? keyboard(tombol) : undefined };
+        const simpanan = getSetting(`tg_file:${media}`, this.db);
+        const kirim = async (sumber: string | InputFile) => {
+          if (foto) {
+            const hasil = await bot.api.sendPhoto(chatId, sumber, opsi);
+            return { id: hasil.message_id, fileId: hasil.photo.at(-1)?.file_id };
+          }
+          const hasil = await bot.api.sendVideo(chatId, sumber, { ...opsi, supports_streaming: true });
+          return { id: hasil.message_id, fileId: hasil.video?.file_id };
+        };
         let hasil;
         try {
           hasil = await denganRetry(() => kirim(simpanan ?? new InputFile(file)));
@@ -137,12 +144,12 @@ export class PengelolaTelegram {
           if (!simpanan) throw error;
           hasil = await denganRetry(() => kirim(new InputFile(file)));
         }
-        if (hasil.video?.file_id) setSetting(`tg_file:${video}`, hasil.video.file_id, this.db);
+        if (hasil.fileId) setSetting(`tg_file:${media}`, hasil.fileId, this.db);
         if (!muatCaption) {
           const teks = await this.kirimTeks(chatId, pesan.isi, tombol);
           return String(teks.message_id);
         }
-        return String(hasil.message_id);
+        return String(hasil.id);
       }
     }
     const hasil = await this.kirimTeks(chatId, pesan.isi, tombol);

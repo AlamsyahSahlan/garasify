@@ -1,11 +1,12 @@
 import { urlMedia } from "@/lib/media";
 
-/** Menampilkan isi pesan: blok ``` sebagai tabel monospace, lampiran video atau peta. */
+/** Menampilkan isi pesan: blok ``` sebagai tabel monospace, lampiran foto, video, atau peta. */
 export function IsiPesan({ isi, lampiran }: { isi: string; lampiran?: string | null }) {
   const bagian = isi.split("```");
+  const foto = !!lampiran && /\.(jpe?g|png|webp)$/i.test(lampiran);
   return (
     <div className="space-y-2">
-      {bagian.map((b, i) => {
+      {foto && <img src={urlMedia(lampiran)} alt="Foto mobil" className="w-full max-w-sm rounded-k border border-garis" />}      {bagian.map((b, i) => {
         const teks = b.replace(/^\n|\n$/g, "");
         if (!teks) return null;
         return i % 2 === 1
@@ -15,7 +16,7 @@ export function IsiPesan({ isi, lampiran }: { isi: string; lampiran?: string | n
       {lampiran && lampiran.startsWith("lokasi:") && (
         <a className="inline-block font-semibold text-utama underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${lampiran.slice(7)}`}>Buka lokasi showroom di peta</a>
       )}
-      {lampiran && !lampiran.startsWith("lokasi:") && (
+      {lampiran && !foto && !lampiran.startsWith("lokasi:") && (
         <video controls preload="metadata" playsInline poster={urlMedia(lampiran.replace(/\.mp4$/, ".jpg"))} className="aspect-[9/16] w-44 rounded-k border border-garis bg-black">
           <source src={urlMedia(lampiran)} type="video/mp4" />
         </video>

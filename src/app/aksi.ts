@@ -7,7 +7,7 @@ import { z } from "zod";
 import { AGEN } from "@/lib/agen";
 import { formatTokenValid, kodePemilikBaru } from "@/lib/telegram-aturan";
 import { keluar, masuk, NAMA_COOKIE, UMUR_SESI_DETIK } from "@/server/auth";
-import { getDb, sekarangIso, setSetting } from "@/server/db";
+import { getDb, getSetting, sekarangIso, setSetting } from "@/server/db";
 import { ambilLead, antrekanJob, catatAktivitas, perbaruiLead, simpanPesanKeluar } from "@/server/repo";
 import { wajibMasukApi } from "@/server/sesi";
 
@@ -200,5 +200,11 @@ export async function aksiPutuskanTelegram() {
 export async function aksiKodePemilikBaru() {
   await wajibMasukApi();
   setSetting("telegram_owner_link_code", kodePemilikBaru());
+  revalidatePath("/pengaturan");
+}
+
+export async function aksiTeruskanChat() {
+  await wajibMasukApi();
+  setSetting("telegram_teruskan_chat", getSetting("telegram_teruskan_chat") === "0" ? "1" : "0");
   revalidatePath("/pengaturan");
 }

@@ -81,7 +81,9 @@ Di **Pengaturan**, ada kode 6 digit. Dari akun Telegram pemilik, kirim ke bot:
 /pemilik 123456
 ```
 
-Setelah tertaut, laporan Lia dan pemberitahuan "pembeli membutuhkan jawaban pemilik" dikirim ke akun tersebut. Tekan **Balas pembeli ini** pada pemberitahuan, lalu ketik balasan: pesan diteruskan ke pembeli dengan pengirim "pemilik".
+Setelah tertaut, akun tersebut menerima laporan Lia, pemberitahuan "pembeli membutuhkan jawaban pemilik", jadwal kunjungan baru, dan **salinan setiap chat pembeli** (dari Telegram maupun katalog). Tekan **Balas pembeli ini** pada pesan tersebut, lalu ketik balasan: pesan diteruskan ke pembeli dengan pengirim "pemilik". Penerusan chat bisa dimatikan di **Pengaturan → Akun pemilik**.
+
+Kode pemilik berganti setelah dipakai. Akun yang sudah tertaut tetap tertaut.
 
 Catatan: bot hanya bisa mengirim pesan lebih dulu kepada orang yang pernah menekan `/start`. Karena itu Sinta hanya menindaklanjuti calon pembeli dari Telegram dan katalog.
 

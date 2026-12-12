@@ -5,7 +5,7 @@ import { z } from "zod";
 import { LABEL_PENGIRIM } from "@/lib/agen";
 import { urlMedia } from "@/lib/media";
 import type { Lead, Message, Tombol } from "@/lib/types";
-import { BATAS_PESAN, JENDELA_BATAS_MS, POLA_AKSI, teksTombol } from "@/agents/percakapan";
+import { BATAS_PESAN, JENDELA_BATAS_MS, POLA_AKSI, teksTombol, teruskanKePemilik } from "@/agents/percakapan";
 import { getDb, sekarangIso } from "@/server/db";
 import { ambilLead, ambilMobil, antrekanJob, catatAktivitas, pesanLead, perbaruiLead, simpanPesanMasuk } from "@/server/repo";
 
@@ -90,6 +90,7 @@ export async function POST(request: Request) {
         VALUES (?, ?, 'katalog', 'baru', 'dimas', ?, ?)`).run(body.nama, car?.id ?? null, kunci, sekarangIso());
       lead = ambilLead(Number(hasil.lastInsertRowid))!;
       catatAktivitas({ agen: "dimas", aksi: "lead_baru", ringkasan: `Calon pembeli baru dari katalog: ${body.nama}`, ref_id: lead.id });
+      teruskanKePemilik(lead, car ? `Memulai chat di katalog, halaman ${car.merek} ${car.model} ${car.tahun}.` : "Memulai chat di katalog.");
     } else if (lead.nama !== body.nama) {
       perbaruiLead(lead.id, { nama: body.nama });
     }
@@ -106,10 +107,13 @@ export async function POST(request: Request) {
     if (lead.agen_aktif === "pemilik") {
       antrekanJob("kirim_pemilik", { teks: `Pesan baru dari ${lead.nama} (katalog): ${body.teks.slice(0, 500)}` });
     } else {
+      teruskanKePemilik(lead, body.teks);
       antrekanJob("balas_pesan", { lead_id: lead.id });
     }
   } else {
-    simpanPesanMasuk(lead.id, teksTombol(lead.id, body.data));
+    const teks = teksTombol(lead.id, body.data);
+    simpanPesanMasuk(lead.id, teks);
+    teruskanKePemilik(lead, teks);
     antrekanJob("aksi", { lead_id: lead.id, data: body.data });
   }
   return NextResponse.json({ ok: true });

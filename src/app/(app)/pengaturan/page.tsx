@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { aksiKodePemilikBaru, aksiPutuskanTelegram } from "@/app/aksi";
+import { aksiKodePemilikBaru, aksiPutuskanTelegram, aksiTeruskanChat } from "@/app/aksi";
 import { FormShowroom, FormTokenTelegram } from "@/components/form-pengaturan";
 import { Penyegar } from "@/components/penyegar";
 import { TombolKirim } from "@/components/tombol-kirim";
@@ -42,6 +42,7 @@ export default async function HalamanPengaturan() {
     { nama: "Pekerja latar", ok: hidup, pesan: hidup ? "Berjalan (antrean, Telegram, penjadwal)." : "Tidak berjalan.", perbaikan: "Jalankan npm run demo agar web dan pekerja latar berjalan bersamaan." },
   ];
   const qr = tg.username ? await svgQr(tautanBot(tg.username)) : null;
+  const teruskan = getSetting("telegram_teruskan_chat") !== "0";
 
   return (
     <>
@@ -90,7 +91,14 @@ export default async function HalamanPengaturan() {
             <div className="rounded-k border border-garis p-3">
               <h3 className="text-sm font-bold">Akun pemilik</h3>
               {tg.pemilikTertaut ? (
-                <p className="mt-1 text-sm text-redup">Tertaut ke akun Telegram {tg.namaPemilik ?? "pemilik"}. Laporan Lia dan pemberitahuan pembeli dikirim ke akun ini.</p>
+                <>
+                  <p className="mt-1 text-sm text-redup">Tertaut ke akun Telegram {tg.namaPemilik ?? "pemilik"}. Laporan Lia, pemberitahuan pembeli, dan jadwal kunjungan baru dikirim ke akun ini.</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                    <Titik warna={teruskan ? "hijau" : "abu"} />
+                    <span className="flex-1">{teruskan ? "Setiap chat pembeli diteruskan ke Telegram Anda, lengkap dengan tombol Balas pembeli ini." : "Chat pembeli tidak diteruskan. Hanya pertanyaan yang perlu dijawab pemilik yang dikirim."}</span>
+                    <form action={aksiTeruskanChat}><TombolKirim className="tombol py-1 text-xs">{teruskan ? "Matikan penerusan chat" : "Teruskan semua chat"}</TombolKirim></form>
+                  </div>
+                </>
               ) : (
                 <p className="mt-1 text-sm text-redup">Belum tertaut.</p>
               )}

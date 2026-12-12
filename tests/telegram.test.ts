@@ -4,8 +4,10 @@ vi.mock("@/server/copilot", () => ({
   copilotTeks: vi.fn(async () => { throw new Error("Copilot dipalsukan: tidak tersedia"); }),
   copilotJson: vi.fn(async () => { throw new Error("Copilot dipalsukan: tidak tersedia"); }),
 }));
+vi.mock("@/server/kolase", async (asli) => ({ ...(await asli<typeof import("@/server/kolase")>()), kolaseMobil: vi.fn(async () => "media/daftar/uji.jpg") }));
 
 import { bacaPemilik, bacaStart, keHtmlTelegram, saringUpdate, type UpdateRingkas } from "@/lib/telegram-aturan";
+import { jalankanAksi } from "@/agents/percakapan";
 import { bukaDb, getSetting, setDb, setSetting, type Db } from "@/server/db";
 import { isiDataContoh } from "@/server/seed";
 import { prosesMasukan } from "@/server/telegram-masuk";
@@ -90,8 +92,31 @@ describe("Telegram: pemrosesan pesan (bot dipalsukan)", () => {
     const lead = db.prepare("SELECT * FROM leads WHERE telegram_chat_id = '777'").get() as Lead;
     const keluar = db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'keluar'").all(lead.id) as Message[];
     expect(keluar).toHaveLength(1);
+    expect(keluar[0].lampiran_path).toBe("media/daftar/uji.jpg");
     const tombol = JSON.parse(keluar[0].tombol_json!) as { data: string }[];
     expect(tombol.map((t) => t.data.slice(0, 2))).toEqual(["m:", "m:", "m:", "__"]);
+  });
+
+  it("memilih mobil tanpa video tetap mengirim fotonya", async () => {
+    await prosesMasukan(saringUpdate(pesan("/start"))!, db, kirim);
+    const lead = db.prepare("SELECT * FROM leads WHERE telegram_chat_id = '777'").get() as Lead;
+    const car = db.prepare("SELECT id FROM cars WHERE model = 'Brio'").get() as { id: number };
+    await jalankanAksi(lead.id, `m:${car.id}`, db);
+    const keluar = db.prepare("SELECT * FROM messages WHERE lead_id = ? AND arah = 'keluar' ORDER BY id DESC LIMIT 1").get(lead.id) as Message;
+    expect(keluar.lampiran_path).toBe("/demo/photos/brio.jpg");
+    expect(keluar.isi).toContain("\nHarga: Rp 158.000.000\n");
+  });
+
+  it("chat pembeli diteruskan ke Telegram pemilik, kecuali penerusan dimatikan", async () => {
+    setSetting("telegram_owner_chat_id", "555", db);
+    await prosesMasukan(saringUpdate(pesan("Apakah Brio masih ada?"))!, db, kirim);
+    const jobs = () => db.prepare("SELECT payload_json FROM jobs WHERE jenis = 'kirim_pemilik'").all().map((j) => JSON.parse((j as { payload_json: string }).payload_json));
+    expect(jobs()).toHaveLength(1);
+    expect(jobs()[0].teks).toBe("Chat dari Budi Santoso (Telegram):\nApakah Brio masih ada?");
+    expect(jobs()[0].tombol).toEqual([{ teks: "Balas pembeli ini", data: expect.stringMatching(/^pb:\d+$/) }]);
+    setSetting("telegram_teruskan_chat", "0", db);
+    await prosesMasukan(saringUpdate(pesan("Berapa harganya?"))!, db, kirim);
+    expect(jobs()).toHaveLength(1);
   });
 
   it("menekan tombol keyboard mencatat teksnya sebagai pesan pembeli lalu menjalankan aksinya", async () => {

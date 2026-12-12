@@ -4,8 +4,9 @@ import { salamWaktu } from "@/lib/waktu";
 import { bacaPemilik, bacaStart, kodePemilikBaru, type MasukanTelegram } from "@/lib/telegram-aturan";
 import { detailMobil, tombolMobil } from "@/agents/dimas";
 import { sapaNama } from "@/agents/gaya";
-import { cekBatasPesan, cocokkanTombol, mobilTerbaru, PESAN_BATAS, POLA_AKSI, teksTombol, tombolPilihMobil } from "@/agents/percakapan";
+import { cekBatasPesan, cocokkanTombol, PESAN_BATAS, pesanDaftarMobil, POLA_AKSI, teksTombol, teruskanKePemilik } from "@/agents/percakapan";
 import { getSetting, sekarangIso, setSetting, type Db } from "@/server/db";
+import { gambarMobil } from "@/server/kolase";
 import { ambilLead, ambilMobil, ambilShowroom, antrekanJob, asetTerbaru, catatAktivitas, perbaruiLead, simpanPesanKeluar, simpanPesanMasuk } from "@/server/repo";
 
 export type KirimLangsung = (chatId: string, teks: string, tombol?: Tombol[]) => Promise<void>;
@@ -26,6 +27,7 @@ export function cariAtauBuatLead(chatId: string, nama: string, username: string 
 /** Mencatat pilihan tombol sebagai pesan pembeli (tampil di sisi kanan chat), lalu mengantre aksinya. */
 function jalankanTombol(lead: Lead, data: string, teks: string, db: Db, messageId?: string) {
   simpanPesanMasuk(lead.id, teks, db, messageId);
+  teruskanKePemilik(lead, teks, db);
   const batas = cekBatasPesan(lead.id, db);
   if (batas === "peringatkan") simpanPesanKeluar(lead, { pengirim: "dimas", isi: PESAN_BATAS }, db);
   if (batas !== "lanjut") return;
@@ -83,6 +85,7 @@ export async function prosesMasukan(m: MasukanTelegram, db: Db, kirim: KirimLang
   if (m.jenis === "kontak") {
     perbaruiLead(lead.id, { nomor_telepon: m.telepon }, db);
     simpanPesanMasuk(lead.id, `Membagikan nomor telepon: ${m.telepon}`, db);
+    teruskanKePemilik(lead, `Membagikan nomor telepon: ${m.telepon}`, db);
     simpanPesanKeluar(lead, { pengirim: "dimas", isi: "Terima kasih, Bapak/Ibu. Nomor telepon Bapak/Ibu telah kami simpan." }, db);
     return;
   }
@@ -102,16 +105,18 @@ export async function prosesMasukan(m: MasukanTelegram, db: Db, kirim: KirimLang
       perbaruiLead(lead.id, { car_id_diminati: car.id, status: lead.status === "baru" ? "tertarik" : lead.status }, db);
       const video = asetTerbaru(car.id, "video_tegak", db, true);
       simpanPesanKeluar(lead, {
-        pengirim: "dimas", lampiran: video?.path_atau_isi ?? null, tombol: tombolMobil(car, false),
+        pengirim: "dimas", lampiran: video?.path_atau_isi ?? gambarMobil(car.id, db), tombol: tombolMobil(car, false),
         isi: `${pembuka}\n\nBerikut informasi mobil yang Bapak/Ibu pilih.\n\n${detailMobil(car)}\n\nSilakan pilih langkah berikutnya melalui tombol di bawah.`,
       }, db);
+      teruskanKePemilik(lead, `Memulai chat dari tautan ${namaMobilPendek(car)}.`, db);
       catatAktivitas({ agen: "dimas", aksi: "deep_link", ringkasan: `${lead.nama} membuka tautan ${namaMobilPendek(car)} dari Telegram`, ref_id: lead.id }, db);
     } else {
-      simpanPesanKeluar(lead, {
-        pengirim: "dimas",
-        isi: `${pembuka}\n\nSilakan pilih mobil melalui tombol di bawah untuk melihat harga, video, dan simulasi kredit. Bapak/Ibu juga dapat langsung mengetik pertanyaan.`,
-        tombol: [...tombolPilihMobil(mobilTerbaru(db)), { teks: "Bagikan nomor telepon", data: "__kontak" }],
-      }, db);
+      const pesan = await pesanDaftarMobil(
+        `${pembuka}\n\nSilakan pilih mobil melalui tombol di bawah untuk melihat harga, video, dan simulasi kredit. Nama dan harga di gambar sama dengan tulisan di tombol. Bapak/Ibu juga dapat langsung mengetik pertanyaan.`,
+        3, db,
+      );
+      simpanPesanKeluar(lead, { ...pesan, tombol: [...(pesan.tombol ?? []), { teks: "Bagikan nomor telepon", data: "__kontak" }] }, db);
+      teruskanKePemilik(lead, "Memulai chat dengan bot.", db);
     }
     return;
   }
@@ -128,5 +133,6 @@ export async function prosesMasukan(m: MasukanTelegram, db: Db, kirim: KirimLang
     antrekanJob("kirim_pemilik", { teks: `Pesan baru dari ${lead.nama}: ${m.teks.slice(0, 500)}`, tombol: [{ teks: "Balas pembeli ini", data: `pb:${lead.id}` }] }, db);
     return;
   }
+  teruskanKePemilik(lead, m.teks, db);
   antrekanJob("balas_pesan", { lead_id: lead.id }, db);
 }
