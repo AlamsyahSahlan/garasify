@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { Building2, LogOut, Store } from "lucide-react";
+import { LogOut, Store } from "lucide-react";
 import { aksiKeluar } from "@/app/aksi";
 import { BannerChatBaru } from "@/components/banner-chat-baru";
 import { BilahPerintah } from "@/components/bilah-perintah";
@@ -89,10 +89,6 @@ export default async function LayoutAplikasi({ children }: { children: React.Rea
               <Titik warna={hidup ? "hijau" : "aksen"} />
               <span>{hidup ? "5 agen siap" : "Agen berhenti"}</span>
             </span>
-            <Link href="/kantor" className="tombol tombol-utama hidden px-3 py-1.5 text-xs md:inline-flex">
-              <Building2 size={14} aria-hidden="true" />
-              Kantor Virtual
-            </Link>
             <Link
               href="/pengaturan"
               title={`${pengguna.nama} · ${showroom.nama}`}
