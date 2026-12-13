@@ -1,10 +1,22 @@
 # Garasify
 
-Aplikasi web untuk **showroom mobil bekas**. Lima agen AI (kecerdasan buatan) membantu penjual membuat iklan, membalas chat pembeli di Telegram, menghitung kredit, mengingatkan pembeli, dan membuat laporan harian.
+**AI Agent Virtual Office untuk showroom mobil bekas.** Lima agen AI (kecerdasan buatan) bekerja di kantor virtual: membuat iklan, membalas chat pembeli di Telegram, menghitung kredit, mengingatkan pembeli, dan membuat laporan harian.
 
 > **Contoh:** pemilik menambah mobil Avanza 2022 beserta 5 klip dari HP. Rara langsung membuat video iklan. Saat pembeli bertanya di Telegram *"Ada mobil matic di bawah 200 juta?"*, Dimas menjawab dalam beberapa detik beserta pilihan mobilnya.
 
-**Daftar isi:** [Lima agen AI](#lima-agen-ai) · [Fitur utama](#fitur-utama) · [Paket langganan](#paket-langganan) · [Cara menjalankan](#cara-menjalankan) · [Menyambungkan Telegram](#menyambungkan-telegram) · [Perintah penting](#perintah-penting) · [Teknologi](#teknologi) · [Struktur folder](#struktur-folder) · [Keamanan](#keamanan)
+**Daftar isi:** [Masalah dan solusi](#masalah-dan-solusi) · [Lima agen AI](#lima-agen-ai) · [Cara kerja AI Agent](#cara-kerja-ai-agent) · [Video demo](#video-demo) · [Fitur utama](#fitur-utama) · [Paket langganan](#paket-langganan) · [Model bisnis](#model-bisnis) · [Potensi implementasi](#potensi-implementasi) · [Cara menjalankan](#cara-menjalankan) · [Coba sendiri](#coba-sendiri-contoh-perintah) · [Menyambungkan Telegram](#menyambungkan-telegram) · [Perintah penting](#perintah-penting) · [Teknologi](#teknologi) · [Struktur folder](#struktur-folder) · [Keamanan](#keamanan) · [Lisensi](#lisensi-dan-sumber-media)
+
+## Masalah dan solusi
+
+| Masalah showroom | Solusi Garasify |
+| --- | --- |
+| Chat pembeli malam hari atau hari libur tidak dibalas, lalu pembeli pindah ke showroom lain. | **Dimas** membalas 24 jam dalam beberapa detik, sesuai stok yang ada. |
+| Membuat video dan teks iklan untuk OLX, Facebook, dan Instagram makan waktu berjam-jam. | **Rara** membuat video iklan dan teksnya otomatis dari klip HP. |
+| Pembeli sering bertanya cicilan, dan penjual harus menghitung manual. | **Fajar** langsung mengirim tabel cicilan 1–5 tahun. |
+| Pembeli yang sudah bertanya lalu diam terlupakan. | **Sinta** mengingatkan mereka dan membuat jadwal kunjungan. |
+| Pemilik tidak tahu kinerja harian showroom. | **Lia** mengirim laporan dan saran setiap malam. |
+
+Semua kerja agen terlihat di **Dasbor** dan **Kantor Virtual 3D**, jadi pemilik bisa memantau seperti melihat karyawan di kantor.
 
 ## Lima agen AI
 
@@ -17,6 +29,45 @@ Aplikasi web untuk **showroom mobil bekas**. Lima agen AI (kecerdasan buatan) me
 | **Lia** | Laporan | Mengirim laporan harian pukul 20.00 waktu showroom (WIB, WITA, atau WIT) ke Telegram pemilik. |
 
 Kalimat jawaban ditulis oleh **GitHub Copilot**. Angka (harga, cicilan, laporan) selalu dihitung oleh kode, jadi tidak dikarang AI. Bila Copilot tidak tersedia, agen tetap bekerja dengan jawaban bawaan (**mode cadangan**).
+
+## Cara kerja AI Agent
+
+```mermaid
+flowchart LR
+    A["Masukan<br/>chat pembeli, data mobil,<br/>atau perintah pemilik"] --> B["Antrean tugas<br/>di database"]
+    B --> C["Pekerja latar<br/>memilih agen"]
+    C --> D["Agen<br/>Rara, Dimas, Fajar,<br/>Sinta, Lia"]
+    D --> E["GitHub Copilot<br/>menulis kalimat"]
+    D --> F["Kode<br/>menghitung angka<br/>dan memeriksa jawaban"]
+    E -. "bila gagal" .-> M["Mode cadangan<br/>jawaban bawaan"]
+    E --> G["Hasil<br/>balasan Telegram, video iklan,<br/>jadwal, laporan"]
+    F --> G
+    M --> G
+    G --> H["Dasbor dan<br/>Kantor Virtual 3D"]
+```
+
+Contoh dari masukan sampai hasil:
+
+| Agen | Masukan | Hasil |
+| --- | --- | --- |
+| **Rara** | Pemilik menambah mobil dan 5 klip, atau memberi perintah *"buat ulang video Avanza"* | Video iklan tegak dan mendatar, gambar sampul, serta teks iklan OLX, Facebook, Instagram, dan Telegram |
+| **Dimas** | Pembeli chat *"Ada mobil matic di bawah 200 juta?"* | Daftar mobil yang cocok, tombol pilih mobil, dan video iklannya |
+| **Fajar** | Pembeli menekan **Simulasi kredit** lalu **Uang muka 20%** | Tabel cicilan per bulan untuk 1, 2, 3, 4, dan 5 tahun |
+| **Sinta** | Pembeli diam 24 jam, atau mengetik *"besok jam 3 sore"* | Pesan pengingat, jadwal kunjungan baru, dan pengingat sehari sebelum datang |
+| **Lia** | Pukul 20.00 setiap hari, atau perintah *"buat laporan hari ini"* | Laporan jumlah chat, calon pembeli baru, dan saran untuk besok |
+
+## Video demo
+
+**Tautan video:** *segera ditambahkan.*
+
+Isi video, dari perintah sampai hasil:
+
+1. Tambah mobil dan klip, lalu Rara membuat video iklan (progres terlihat).
+2. Revisi dengan perintah cepat **Gaya mewah emas**, lalu Rara membuat Versi 2.
+3. Pembeli bertanya di Telegram *"Ada mobil matic di bawah 200 juta?"*, lalu Dimas menjawab.
+4. Pembeli memilih uang muka 20%, lalu Fajar mengirim tabel cicilan.
+5. Pembeli mengetik *"besok jam 3 sore"*, lalu Sinta membuat jadwal kunjungan.
+6. Di Kantor Virtual, Lia diberi perintah *"buat laporan hari ini"*, lalu laporan muncul.
 
 ## Fitur utama
 
@@ -42,6 +93,22 @@ Semua paket mendapat lima agen. Bedanya hanya batas pemakaian.
 
 Cara bayar: transfer bank atau QRIS (Quick Response Code Indonesian Standard) di menu **Langganan**, lalu unggah bukti bayar. Admin menyetujui di halaman `/admin`, dan paket aktif 30 hari. Bila masa aktif habis, akun kembali ke Gratis tanpa kehilangan data.
 
+## Model bisnis
+
+- **Pelanggan**: showroom mobil bekas kecil dan menengah yang berjualan lewat OLX, Facebook, dan Instagram, tetapi belum punya admin chat 24 jam.
+- **Cara mendapat uang**: langganan bulanan. Showroom mencoba Paket Gratis dulu, lalu naik ke Starter (Rp 79.000/bulan) atau Pro (Rp 149.000/bulan) saat butuh lebih banyak mobil, video, dan akun karyawan.
+- **Contoh hitungan**: 10 showroom Starter dan 5 showroom Pro = Rp 790.000 + Rp 745.000 = **Rp 1.535.000 per bulan**.
+- **Biaya utama**: langganan GitHub Copilot, server, dan nama domain. Telegram, FFmpeg, dan SQLite gratis. Contoh: 1 revisi video dengan Copilot sekitar Rp 200–300.
+- **Untung bagi showroom**: biaya langganan jauh lebih kecil daripada menggaji admin chat dan pembuat video sendiri.
+
+## Potensi implementasi
+
+- **WhatsApp Business resmi**: kebanyakan pembeli mobil di Indonesia memakai WhatsApp. Alur agennya tetap sama, hanya kanal chatnya bertambah.
+- **Usaha lain dengan alur serupa** (iklan, chat, kredit, jadwal, laporan): dealer motor, rental mobil, dan penjual properti.
+- **Showroom banyak cabang**: sudah didukung lewat banyak showroom dan akun karyawan.
+- **Tersambung langsung**: memasang iklan otomatis ke Instagram dan Facebook, serta mengirim pengajuan kredit ke perusahaan pembiayaan (leasing).
+- **Sebelum dipakai sungguhan**: pasang HTTPS (alamat web yang aman), ganti kunci admin dengan yang kuat, pakai gerbang pembayaran resmi, dan buat cadangan database secara rutin.
+
 ## Cara menjalankan
 
 Syarat: Windows, [Node.js](https://nodejs.org) 22.5 atau lebih baru, dan Git.
@@ -66,9 +133,37 @@ Isinya showroom Jaya Mobil (Makassar, Paket Pro) dengan 8 mobil, 6 calon pembeli
 
 **Copilot:** agen memakai akun GitHub Copilot yang sudah login di komputer ini. Tidak perlu kunci rahasia tambahan. Bila belum login, agen memakai mode cadangan.
 
+## Coba sendiri: contoh perintah
+
+Cocok untuk sesi *Interactive AI Challenge*. Masuk dengan akun contoh, lalu coba perintah di bawah.
+
+**1. Kantor Virtual** (klik agen, lalu **Beri perintah**). Hasilnya tampil di linimasa aktivitas.
+
+| Agen | Contoh perintah | Hasil |
+| --- | --- | --- |
+| Rara | `buat ulang video Avanza` | Video iklan baru dibuat (memakai 1 jatah video) |
+| Dimas | `sampaikan bahwa showroom tutup pada hari libur nasional` | Catatan disimpan dan dipakai Dimas saat menjawab pembeli |
+| Fajar | `simulasi Xpander dp 30%` | Tabel cicilan 1–5 tahun |
+| Sinta | `jalankan tindak lanjut sekarang` | Pengingat dikirim ke pembeli yang lama diam |
+| Lia | `buat laporan hari ini` | Laporan baru di menu **Laporan** |
+
+**2. Chat Telegram** (sebagai pembeli, setelah bot tersambung):
+
+- `Ada mobil matic di bawah 200 juta?` → Dimas memberi daftar mobil yang cocok.
+- `Bandingkan Avanza dan Xpander` → Dimas membandingkan harga, transmisi, bahan bakar, dan kilometer.
+- `Kirim foto dalamnya` → Dimas mengirim foto interior, atau meminta pemilik mengirimnya.
+- `Avanza DP 50 juta berapa cicilannya?` → Fajar menghitung cicilan.
+- `Bisa kurang harganya?` → Dimas menjawab sopan dan menandai **Perlu dijawab pemilik**.
+- `besok jam 3 sore` → Sinta membuat jadwal kunjungan.
+
+**3. Revisi video** (halaman detail mobil, Paket Starter atau Pro):
+
+- `Perlama video jadi 40 detik dan pakai transisi geser`
+- `Ganti latar akhir jadi hitam dengan tulisan emas`
+
 ## Menyambungkan Telegram
 
-1. Di Telegram, buka **@BotFather** dan kirim `/newbot`.
+1. Di Telegram, buka bot resmi **BotFather** (`@BotFather`) dan kirim `/newbot`.
 2. Isi nama bot dan username yang berakhiran `bot`, misalnya `JayaMobilBot`. Salin token yang diberikan.
 3. Di Garasify, buka **Pengaturan → Telegram**, tempel token, lalu tekan **Sambungkan**.
 4. Tekan **Tautkan Telegram saya** dari HP agar akun Telegram Anda menjadi akun pemilik. Bisa juga kirim `/pemilik 123456` ke bot (kode 6 angka ada di halaman Pengaturan).
@@ -215,11 +310,7 @@ Website dan pekerja latar hanya berkomunikasi lewat database.
 - Lampiran chat diperiksa isinya. Contoh: berkas HTML yang namanya diganti menjadi `foto.jpg` ditolak.
 - Teks dari Copilot atau pengguna tidak pernah dijalankan sebagai perintah FFmpeg.
 
-## Sumber media
+## Lisensi dan sumber media
 
-Semua foto, video, dan musik contoh adalah rekaman asli berlisensi gratis. Rinciannya (pembuat, tautan, dan lisensi) ada di [SUMBER.md](SUMBER.md).
-
-## Catatan sebelum dipakai sungguhan
-
-- Tambahkan WhatsApp Business resmi, karena banyak pembeli mobil di Indonesia memakai WhatsApp.
-- Pasang HTTPS (alamat web yang aman), ganti kunci admin dengan yang kuat, pakai gerbang pembayaran resmi, dan buat cadangan database secara rutin.
+- **Kode**: lisensi MIT (lihat [LICENSE](LICENSE)). Boleh dipakai untuk belajar, diubah, dan dikembangkan, asalkan pemberitahuan lisensinya tetap disertakan.
+- **Foto, video, musik, dan huruf contoh**: rekaman asli berlisensi gratis, dengan lisensinya masing-masing. Rinciannya (pembuat, tautan, dan lisensi) ada di [SUMBER.md](SUMBER.md).
