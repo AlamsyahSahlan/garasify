@@ -11,6 +11,7 @@ import { formatTanggalJam } from "@/lib/waktu";
 import type { Appointment, Car, Lead, Message, Tombol } from "@/lib/types";
 import { catatanPeminatLain, perbaruiStatusMobil } from "@/agents/antrean";
 import { balasPesan, jalankanAksi, labelAksi, POLA_AKSI } from "@/agents/percakapan";
+import { jalankanSinta } from "@/agents/tugas";
 import { daftarAkun } from "@/server/auth";
 import { copilotTeks } from "@/server/copilot";
 import { bukaDb, setDb, type Db } from "@/server/db";
@@ -246,6 +247,22 @@ describe("Antrean peminat: mobil pengganti dan daftar tunggu", () => {
     const besok = new Date(Date.now() + 2 * HARI).toISOString().slice(0, 10);
     expect(tambahJadwalManual(sid, { lead_id: budi.id, car_id: hrv.id, tanggal: besok, jam: "10:00" }, db))
       .toEqual({ ok: false, pesan: "Mobil ini sudah terjual. Pilih mobil lain yang masih tersedia." });
+  });
+
+  it("pengingat 24 jam Sinta tidak menyebut mobil dipesan/terjual sebagai masih tersedia", () => {
+    const avanza = mobil("Avanza");
+    const rina = buatLead("Rina", { chat: "801" });
+    const budi = buatLead("Budi", { chat: "777" });
+    db.prepare("UPDATE leads SET car_id_diminati = ? WHERE id IN (?, ?)").run(avanza.id, rina.id, budi.id);
+    perbaruiStatusMobil(sid, avanza.id, "terjual", { kecualiLeadId: budi.id }, db);
+    jalankanSinta(sid, { paksa: true }, db);
+    const kabar = terakhir(rina.id);
+    expect(kabar.pengirim).toBe("sinta");
+    expect(kabar.isi).not.toContain("masih tersedia dan dapat");
+    expect(kabar.isi).toContain("Toyota Avanza 2022 sudah terjual");
+    expect(tombol(kabar).filter((t) => t.data.startsWith("m:")).length).toBeGreaterThanOrEqual(2);
+    // Pembeli unit ini sendiri tidak diberi pengingat.
+    expect(keluar(budi.id)).toHaveLength(0);
   });
 
   it("mobil dipesan kembali tersedia: peminat di daftar tunggu dikabari Sinta sekali saja", async () => {

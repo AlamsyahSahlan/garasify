@@ -29,6 +29,14 @@ Di halaman detail mobil (`/mobil/[id]`), bagian **Revisi Video dengan Copilot (R
 - **Gaya bawaan showroom**: tekan **Simpan sebagai gaya bawaan showroom** (atau tulis "simpan gaya ini untuk video berikutnya"). Rara memakainya otomatis untuk video mobil berikutnya.
 - **Kuota adil**: 3 revisi gratis per mobil (tidak mengurangi kuota video paket). Revisi ke-4 dan seterusnya memakai kuota video paket. Revisi tanpa perubahan atau yang gagal tidak dihitung. Tombol kirim ditahan selama video mobil masih dibuat.
 
+### Antrean peminat mobil yang sama
+
+Agar pembeli tidak telanjur datang saat mobil sudah dipesan atau terjual (semua berjalan dengan kode, SQLite, dan Telegram yang ada, tanpa biaya tambahan):
+
+- **Jadwal peminat lain**: bila mobil masih tersedia tetapi sudah ada calon pembeli lain yang terjadwal melihatnya, Dimas menambahkan catatan sopan berisi hari, tanggal, dan jam kunjungan terdekat (zona waktu showroom) di detail mobil, tautan `/start mobil_<id>`, dan jawaban ketersediaan/harga. Nama, username, dan telepon pembeli lain tidak pernah ditampilkan; jadwal milik pembeli sendiri tidak dihitung.
+- **Ubah status mobil** (halaman detail mobil, atau tombol **Membeli** di Jadwal) memakai satu fungsi pusat `perbaruiStatusMobil` (`src/agents/antrean.ts`). Saat mobil menjadi **Dipesan** atau **Terjual**, jadwal kunjungan aktif pembeli lain otomatis dibatalkan (pengingat H-1 tidak terkirim), lalu Sinta mengabari mereka di Telegram beserta 2–3 mobil pengganti (transmisi sama, harga terdekat). Pilih **Pembeli yang memesan/membeli** agar jadwal pembeli tersebut tidak ikut dibatalkan. Kejadian ini tercatat di linimasa; pembeli tanpa Telegram ditandai perlu dihubungi lewat telepon.
+- **Mobil pengganti dan daftar tunggu**: pembeli yang membuka atau menanyakan mobil dipesan/terjual langsung mendapat mobil pengganti. Untuk mobil dipesan ada tombol **Ingatkan jika batal dipesan** (disimpan di tabel `car_waitlist`); saat mobil kembali **Tersedia**, Sinta otomatis mengabari mereka sekali beserta harga dan tombol **Jadwalkan kunjungan**. Mobil terjual tidak bisa dijadwalkan kunjungan, dan pengingat 24 jam Sinta tidak pernah menyebut mobil yang sudah dipesan/terjual sebagai "masih tersedia".
+
 Satu website Garasify bisa dipakai **banyak showroom**. Setiap showroom punya data sendiri (mobil, pembeli, chat, jadwal, laporan), bot Telegram sendiri, zona waktu sendiri, dan paket langganan sendiri. Pengguna showroom A tidak bisa melihat, mengubah, atau mencari data maupun media showroom B.
 
 ### Akun pemilik dan karyawan
@@ -129,7 +137,7 @@ Bot Telegram menjadi kanal utama chat calon pembeli dari iklan Instagram, Facebo
 
 ### 2. Menempel token
 
-Buka **Pengaturan → Telegram**, tempel token di kolom **Kode bot dari BotFather (token)**, lalu tekan **Sambungkan**. Garasify memeriksa token ke Telegram (`getMe`) dan menampilkan nama serta username bot. Pekerja latar mulai menerima pesan dalam beberapa detik tanpa restart. Header berubah menjadi **Telegram tersambung (@namabot)**.
+Buka **Pengaturan → Telegram**, tempel token di kolom **Kode bot dari BotFather (token)**, lalu tekan **Sambungkan**. Garasify memeriksa token ke Telegram (`getMe`) dan menampilkan nama serta username bot. Pekerja latar mulai menerima pesan dalam beberapa detik tanpa restart. Header berubah menjadi **Telegram tersambung (@namabot)**. Bila deskripsi bot masih kosong, Garasify mengisinya otomatis (nama showroom dan ajakan menekan **Mulai**) agar layar chat pertama pembeli tidak kosong; deskripsi yang Anda atur sendiri di @BotFather tidak ditimpa.
 
 Token disimpan di database, tidak pernah dikirim ke browser (hanya 4 karakter terakhir yang ditampilkan). Tombol **Putuskan Telegram** menghapus token.
 

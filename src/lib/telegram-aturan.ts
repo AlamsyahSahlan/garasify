@@ -149,6 +149,16 @@ export function tautanBot(username: string, carId?: number): string {
   return `https://t.me/${username}${carId ? `?start=mobil_${carId}` : ""}`;
 }
 
+/** Deskripsi bot yang tampil di layar chat kosong sebelum pembeli menekan Mulai (maks. 512 huruf) dan di profil bot (maks. 120 huruf). */
+export function deskripsiBot(showroom: { nama: string; kota: string }): { panjang: string; singkat: string } {
+  const nama = showroom.nama.toLowerCase().includes(showroom.kota.toLowerCase()) ? showroom.nama : `${showroom.nama}, ${showroom.kota}`;
+  return {
+    panjang: (`Selamat datang di ${nama}.\n\nTekan Mulai untuk melihat stok mobil, harga, video, simulasi kredit, dan jadwal kunjungan. ` +
+      "Pertanyaan dibalas otomatis 24 jam; tawar-menawar dibantu langsung oleh pemilik showroom.").slice(0, 512),
+    singkat: `Stok mobil ${nama}: harga, video, simulasi kredit, dan jadwal kunjungan 24 jam.`.slice(0, 120),
+  };
+}
+
 export function kodePemilikBaru(): string {
   const angka = new Uint32Array(1);
   globalThis.crypto.getRandomValues(angka);

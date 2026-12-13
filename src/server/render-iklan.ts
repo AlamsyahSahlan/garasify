@@ -186,6 +186,15 @@ function yTeks(t: GayaRender["teks"], u: Ukuran) {
 
 /** Merender video iklan: potongan berurutan, teks per klip, judul pembuka, transisi, kartu penutup, musik, dan sampul. */
 export async function renderIklan(o: OpsiRender): Promise<{ durasi: number; ukuranByte: number }> {
+  try {
+    return await rakitIklan(o);
+  } finally {
+    // Folder kerja selalu dibersihkan, juga bila FFmpeg gagal di tengah jalan.
+    await rm(o.kerja, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
+async function rakitIklan(o: OpsiRender): Promise<{ durasi: number; ukuranByte: number }> {
   const u = ukuran(o.orientasi);
   const gaya: GayaRender = {
     ...GAYA_BAWAAN, ...o.gaya,
@@ -283,7 +292,6 @@ export async function renderIklan(o: OpsiRender): Promise<{ durasi: number; ukur
   }
   const info = await infoVideo(o.keluaran);
   const ukuranByte = (await stat(o.keluaran)).size;
-  await rm(o.kerja, { recursive: true, force: true }).catch(() => undefined);
   return { durasi: info.durasi || durasi, ukuranByte };
 }
 

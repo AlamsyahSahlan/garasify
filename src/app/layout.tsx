@@ -21,7 +21,8 @@ export const viewport: Viewport = { themeColor: "#0B0C0E", width: "device-width"
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="id" className={jakarta.variable}>
-      <body className="min-h-dvh bg-latar text-teks">{children}</body>
+      {/* Ekstensi peramban kadang menambah atribut ke <body>; jangan dianggap galat hidrasi. */}
+      <body className="min-h-dvh bg-latar text-teks" suppressHydrationWarning>{children}</body>
     </html>
   );
 }

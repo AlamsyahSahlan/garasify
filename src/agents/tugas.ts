@@ -1,7 +1,9 @@
 import { namaMobilPendek } from "@/lib/format";
 import type { Appointment, Lead } from "@/lib/types";
 import { lampiranLokasi } from "@/lib/peta";
-import { tanggalLokal } from "@/lib/waktu";
+import { tanggalLokal, salamWaktu } from "@/lib/waktu";
+import { pesanMobilTidakTersedia } from "@/agents/antrean";
+import { sapaNama } from "@/agents/gaya";
 import { hitungLaporan, INSTRUKSI_LIA, saranCadangan, saranSchema, saranValid, teksLaporan } from "@/agents/lia";
 import { aksiTindakLanjut, jamTenang, pesanPengingat, pesanPengingatH1, perluPengingatH1, slotKunjungan, tautanPeta, tombolSlot } from "@/agents/sinta";
 import { copilotJson } from "@/server/copilot";
@@ -23,11 +25,19 @@ export function jalankanSinta(sid: number, opsi: { paksa?: boolean; sekarang?: D
     const aksi = aksiTindakLanjut(lead, sekarang, showroom.batas_pengingat, paksa);
     if (aksi === "ingatkan") {
       const car = lead.car_id_diminati ? ambilMobil(lead.car_id_diminati, db) : undefined;
-      // Pengingat menyertakan video iklan (atau foto) agar pembeli kembali tertarik.
-      const lampiran = car ? (asetTerbaru(car.id, "video_tegak", db, true)?.path_atau_isi ?? gambarMobil(car.id, db)) : null;
-      simpanPesanKeluar(lead, { pengirim: "sinta", isi: pesanPengingat(lead, car, showroom, sekarang), lampiran, tombol: tombolSlot(slotKunjungan(sekarang, showroom), zona) }, db);
-      perbaruiLead(lead.id, { jumlah_pengingat: lead.jumlah_pengingat + 1, agen_aktif: "sinta" }, db);
-      catatAktivitas(sid, { agen: "sinta", aksi: "pengingat", ringkasan: `Mengirim pengingat ke-${lead.jumlah_pengingat + 1} kepada ${lead.nama}${car ? ` tentang ${namaMobilPendek(car)}` : ""}`, ref_id: lead.id }, db);
+      if (car && car.status !== "tersedia") {
+        // Pemesan/pembeli unit ini tidak perlu diingatkan; pembeli lain diberi kabar jujur beserta mobil pengganti.
+        if (car.dipesan_oleh === lead.id) continue;
+        const pembuka = `${salamWaktu(sekarang, zona)}, ${sapaNama(lead.nama)}. Kami dari ${showroom.nama} ingin memberi kabar terbaru.`;
+        simpanPesanKeluar(lead, { ...pesanMobilTidakTersedia(car, db, { pembuka }), pengirim: "sinta" }, db);
+      } else {
+        // Pengingat menyertakan video iklan (atau foto) agar pembeli kembali tertarik.
+        const lampiran = car ? (asetTerbaru(car.id, "video_tegak", db, true)?.path_atau_isi ?? gambarMobil(car.id, db)) : null;
+        simpanPesanKeluar(lead, { pengirim: "sinta", isi: pesanPengingat(lead, car, showroom, sekarang), lampiran, tombol: tombolSlot(slotKunjungan(sekarang, showroom), zona) }, db);
+      }
+      const tidakTersedia = car && car.status !== "tersedia" ? ` (${car.status === "terjual" ? "sudah terjual" : "sedang dipesan"}; ditawarkan mobil pengganti)` : "";
+      perbaruiLead(lead.id, { jumlah_pengingat: lead.jumlah_pengingat + 1, agen_aktif: tidakTersedia ? "dimas" : "sinta" }, db);
+      catatAktivitas(sid, { agen: "sinta", aksi: "pengingat", ringkasan: `Mengirim pengingat ke-${lead.jumlah_pengingat + 1} kepada ${lead.nama}${car ? ` tentang ${namaMobilPendek(car)}${tidakTersedia}` : ""}`, ref_id: lead.id }, db);
       pengingat++;
     } else if (aksi === "nonaktifkan") {
       perbaruiLead(lead.id, { status: "tidak_aktif" }, db);

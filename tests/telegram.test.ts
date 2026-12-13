@@ -8,7 +8,7 @@ vi.mock("@/server/copilot", () => ({
 }));
 vi.mock("@/server/kolase", async (asli) => ({ ...(await asli<typeof import("@/server/kolase")>()), kolaseMobil: vi.fn(async () => "media/daftar/uji.jpg") }));
 
-import { bacaPemilik, bacaStart, keHtmlTelegram, saringUpdate, type UpdateRingkas } from "@/lib/telegram-aturan";
+import { bacaPemilik, bacaStart, deskripsiBot, keHtmlTelegram, saringUpdate, type UpdateRingkas } from "@/lib/telegram-aturan";
 import { balasPesan, jalankanAksi, kodeLead } from "@/agents/percakapan";
 import { bukaDb, getSetelan, setDb, setSetelan, type Db } from "@/server/db";
 import { daftarAkun } from "@/server/auth";
@@ -74,6 +74,14 @@ describe("Telegram: penyaring update", () => {
 
   it("blok tabel menjadi <pre> dan karakter HTML di-escape", () => {
     expect(keHtmlTelegram("Simulasi <A&B>\n```\n1 tahun  Rp 1\n```\nSelesai")).toBe("Simulasi &lt;A&amp;B&gt;\n<pre>1 tahun  Rp 1</pre>\nSelesai");
+  });
+
+  it("deskripsi bot tidak mengulang nama kota dan mematuhi batas panjang Telegram", () => {
+    expect(deskripsiBot({ nama: "Jaya Mobil Makassar", kota: "Makassar" }).panjang).toMatch(/^Selamat datang di Jaya Mobil Makassar\.\n/);
+    expect(deskripsiBot({ nama: "Maju Motor", kota: "Bandung" }).singkat).toMatch(/^Stok mobil Maju Motor, Bandung:/);
+    const panjang = deskripsiBot({ nama: "Showroom ".repeat(80), kota: "Bandung" });
+    expect(panjang.panjang.length).toBeLessThanOrEqual(512);
+    expect(panjang.singkat.length).toBeLessThanOrEqual(120);
   });
 });
 

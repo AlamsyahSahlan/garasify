@@ -2,9 +2,10 @@ import { statSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { Bot, GrammyError, InlineKeyboard, InputFile, Keyboard } from "grammy";
 import type { Message, Tombol } from "@/lib/types";
-import { keHtmlTelegram, saringUpdate, type UpdateRingkas } from "@/lib/telegram-aturan";
+import { deskripsiBot, keHtmlTelegram, saringUpdate, type UpdateRingkas } from "@/lib/telegram-aturan";
 import { getSetelan, setSetelan, type Db } from "@/server/db";
 import { pathDisk } from "@/server/media";
+import { ambilShowroom } from "@/server/repo";
 import { prosesMasukan } from "@/server/telegram-masuk";
 
 const tidur = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -96,6 +97,8 @@ export class PengelolaTelegram {
     // Tombol "Menu" di samping kolom ketik Telegram: pembeli bisa kembali ke menu awal kapan saja.
     await bot.api.setMyCommands([{ command: "start", description: "Menu awal: lihat daftar mobil" }])
       .catch((error: unknown) => this.log(`Telegram: menu gagal dipasang: ${error instanceof Error ? error.message.slice(0, 120) : "galat"}`));
+    await this.pasangDeskripsi(bot)
+      .catch((error: unknown) => this.log(`Telegram: deskripsi bot gagal dipasang: ${error instanceof Error ? error.message.slice(0, 120) : "galat"}`));
     bot.on(["message", "callback_query"], async (ctx) => {
       const masukan = saringUpdate(ctx.update as unknown as UpdateRingkas);
       if (!masukan) return;
@@ -125,6 +128,14 @@ export class PengelolaTelegram {
     this.bot = null;
     this.siap = false;
     if (bot) await bot.stop().catch(() => undefined);
+  }
+
+  /** Mengisi deskripsi bot (layar chat kosong sebelum Mulai) hanya bila masih kosong, agar isian pemilik di @BotFather tidak tertimpa. */
+  private async pasangDeskripsi(bot: Bot) {
+    const teks = deskripsiBot(ambilShowroom(this.sid, this.db));
+    const [panjang, singkat] = await Promise.all([bot.api.getMyDescription(), bot.api.getMyShortDescription()]);
+    if (!panjang.description.trim()) await bot.api.setMyDescription(teks.panjang);
+    if (!singkat.short_description.trim()) await bot.api.setMyShortDescription(teks.singkat);
   }
 
   /** Mengunduh berkas yang dikirim ke bot (maksimal 20 MB, batas Bot API). */
