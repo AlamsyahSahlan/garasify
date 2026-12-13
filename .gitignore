@@ -12,3 +12,6 @@ next-env.d.ts
 npm-debug.log*
 .DS_Store
 /scratch
+
+# Video pribadi di folder utama (media demo ada di public/demo)
+/*.mp4
