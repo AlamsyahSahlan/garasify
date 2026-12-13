@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import {
-  Building2,
   CalendarDays,
   CarFront,
   CheckCircle2,
@@ -165,10 +164,6 @@ export default async function HalamanDasbor() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/kantor" className="tombol tombol-hantu">
-              <Building2 size={16} aria-hidden="true" />
-              Kantor Virtual
-            </Link>
             <Link href="/mobil/baru" className="tombol tombol-emas">
               <Plus size={16} aria-hidden="true" />
               Tambah mobil
