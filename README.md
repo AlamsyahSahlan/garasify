@@ -2,7 +2,7 @@
 
 **AI Agent Virtual Office untuk showroom mobil bekas.** Lima agen AI (kecerdasan buatan) bekerja di kantor virtual: membuat iklan, membalas chat pembeli di Telegram, menghitung kredit, mengingatkan pembeli, dan membuat laporan harian.
 
-> 🚀 **Baru pertama kali membuka proyek ini?** Ikuti **[Panduan Mulai dari Nol](#panduan-mulai-dari-nol)**: 7 langkah dari mengunduh proyek sampai website dan bot Telegram berjalan.
+> 🚀 **Baru pertama kali membuka proyek ini?** Ikuti **[Panduan Mulai dari Nol](#panduan-mulai-dari-nol)**: 8 langkah dari mengunduh proyek sampai website, bot Telegram, dan halaman admin berjalan.
 
 > **Contoh:** pemilik menambah mobil Avanza 2022 beserta 5 klip dari HP. Rara langsung membuat video iklan. Saat pembeli bertanya di Telegram *"Ada mobil matic di bawah 200 juta?"*, Dimas menjawab dalam beberapa detik beserta pilihan mobilnya.
 
@@ -10,7 +10,7 @@
 
 ## Panduan Mulai dari Nol
 
-Ikuti Langkah 1 sampai 7 secara berurutan.
+Ikuti Langkah 1 sampai 8 secara berurutan.
 
 **Yang perlu disiapkan:**
 
@@ -167,6 +167,42 @@ Setelah tertaut, pemilik menerima di Telegram: laporan Lia, salinan chat pembeli
 5. Lihat hasilnya di website: chat ada di menu **Pembeli**, jadwal ada di menu **Jadwal**, dan semua kerja agen terlihat di **Dasbor** serta **Kantor Virtual**. Akun Telegram pemilik juga menerima salinan chatnya.
 
 Ingin mencoba perintah lain? Lihat [Coba sendiri: contoh perintah](#coba-sendiri-contoh-perintah).
+
+### Langkah 8: Aktifkan halaman Admin pengelola (`/admin`)
+
+Halaman admin dipakai pengelola aplikasi untuk melihat foto bukti bayar paket Starter atau Pro, lalu menyetujuinya. Tanpa sandi admin, halaman ini terkunci.
+
+1. Buka file `.env.local` di folder proyek (dibuat otomatis saat Langkah 4).
+2. Isi sandi admin buatan Anda sendiri, **minimal 8 karakter**:
+
+   ```text
+   KEMUDI_ADMIN_KUNCI=ganti-dengan-sandi-minimal-8-karakter
+   ```
+
+3. Tidak wajib: isi data rekening yang tampil di menu **Langganan** milik showroom:
+
+   ```text
+   KEMUDI_BAYAR_BANK=BCA
+   KEMUDI_BAYAR_REKENING=1234567890
+   KEMUDI_BAYAR_ATAS_NAMA=Nama Pemilik Rekening
+   ```
+
+4. Simpan file, lalu mulai ulang aplikasi: tekan `Ctrl+C` di Terminal, lalu jalankan `npm run demo` lagi.
+5. Buka <http://localhost:3000/admin>, isi kolom **Kunci admin** dengan sandi tadi, lalu klik **Masuk sebagai pengelola**.
+6. Di bagian **Menunggu konfirmasi**, lihat foto bukti bayar. Klik **Setujui · aktifkan 30 hari** bila nominalnya benar, atau tulis alasan lalu klik **Kirim penolakan**.
+
+Contoh alurnya: pemilik showroom membuka menu **Langganan**, memilih paket Pro, transfer, lalu mengunggah foto bukti bayar. Bukti itu muncul di halaman admin. Setelah disetujui, Paket Pro langsung aktif 30 hari.
+
+Bisa juga lewat Terminal (buka Terminal baru, karena Terminal pertama dipakai `npm run demo`):
+
+```powershell
+npm run admin -- daftar
+npm run admin -- setujui 1
+```
+
+Angka `1` adalah nomor bukti bayar dari perintah `daftar`.
+
+> File `.env.local` berisi sandi, jadi **jangan diunggah ke GitHub**. File ini sudah dikecualikan lewat `.gitignore`.
 
 ## Masalah dan solusi
 
