@@ -2,9 +2,171 @@
 
 **AI Agent Virtual Office untuk showroom mobil bekas.** Lima agen AI (kecerdasan buatan) bekerja di kantor virtual: membuat iklan, membalas chat pembeli di Telegram, menghitung kredit, mengingatkan pembeli, dan membuat laporan harian.
 
+> 🚀 **Baru pertama kali membuka proyek ini?** Ikuti **[Panduan Mulai dari Nol](#panduan-mulai-dari-nol)**: 7 langkah dari mengunduh proyek sampai website dan bot Telegram berjalan.
+
 > **Contoh:** pemilik menambah mobil Avanza 2022 beserta 5 klip dari HP. Rara langsung membuat video iklan. Saat pembeli bertanya di Telegram *"Ada mobil matic di bawah 200 juta?"*, Dimas menjawab dalam beberapa detik beserta pilihan mobilnya.
 
-**Daftar isi:** [Masalah dan solusi](#masalah-dan-solusi) · [Lima agen AI](#lima-agen-ai) · [Cara kerja AI Agent](#cara-kerja-ai-agent) · [Video demo](#video-demo) · [Fitur utama](#fitur-utama) · [Paket langganan](#paket-langganan) · [Model bisnis](#model-bisnis) · [Potensi implementasi](#potensi-implementasi) · [Cara menjalankan](#cara-menjalankan) · [Coba sendiri](#coba-sendiri-contoh-perintah) · [Menyambungkan Telegram](#menyambungkan-telegram) · [Perintah penting](#perintah-penting) · [Teknologi](#teknologi) · [Struktur folder](#struktur-folder) · [Keamanan](#keamanan) · [Lisensi](#lisensi-dan-sumber-media)
+**Daftar isi:** [Panduan Mulai dari Nol](#panduan-mulai-dari-nol) · [Masalah dan solusi](#masalah-dan-solusi) · [Lima agen AI](#lima-agen-ai) · [Cara kerja AI Agent](#cara-kerja-ai-agent) · [Video demo](#video-demo) · [Fitur utama](#fitur-utama) · [Paket langganan](#paket-langganan) · [Model bisnis](#model-bisnis) · [Potensi implementasi](#potensi-implementasi) · [Coba sendiri](#coba-sendiri-contoh-perintah) · [Perintah penting](#perintah-penting) · [Teknologi](#teknologi) · [Struktur folder](#struktur-folder) · [Keamanan](#keamanan) · [Lisensi](#lisensi-dan-sumber-media)
+
+## Panduan Mulai dari Nol
+
+Ikuti Langkah 1 sampai 7 secara berurutan.
+
+**Yang perlu disiapkan:**
+
+- Komputer Windows yang tersambung ke internet.
+- [Node.js](https://nodejs.org) versi **22.5 atau lebih baru** (pilih versi LTS saat mengunduh).
+- [Visual Studio Code](https://code.visualstudio.com).
+- Aplikasi Telegram di HP. Untuk menguji sebagai pembeli, siapkan juga **akun Telegram kedua** (misalnya HP teman).
+- Tidak wajib: [Git](https://git-scm.com) untuk Cara B di Langkah 1, dan akun GitHub yang punya akses Copilot untuk Langkah 3.
+
+### Langkah 1: Unduh proyek
+
+Pilih salah satu cara.
+
+**Cara A, tanpa Git (paling mudah):**
+
+1. Buka <https://github.com/AlamsyahSahlan/garasify>.
+2. Klik tombol hijau **Code**, lalu klik **Download ZIP**.
+3. Buka folder Downloads, klik kanan `garasify-main.zip`, lalu pilih **Extract All** (Ekstrak semua).
+4. Pindahkan folder hasil ekstrak ke tempat yang mudah dicari, misalnya `D:\Proyek\garasify-main`.
+
+> Pakai folder yang **langsung berisi berkas `package.json`**. Kadang hasil ekstrak berupa folder di dalam folder, misalnya `garasify-main\garasify-main`.
+
+**Cara B, dengan Git:**
+
+```powershell
+git clone https://github.com/AlamsyahSahlan/garasify.git
+```
+
+Perintah ini membuat folder baru bernama `garasify`.
+
+### Langkah 2: Buka di Visual Studio Code dan pasang dependensi
+
+1. Buka Visual Studio Code, klik **File → Open Folder**, lalu pilih folder proyek dari Langkah 1.
+2. Buka Terminal lewat menu **Terminal → New Terminal**. Terminal muncul di bagian bawah layar.
+3. Cek versi Node.js:
+
+   ```powershell
+   node -v
+   ```
+
+   Hasilnya harus `v22.5.0` atau lebih besar, misalnya `v24.11.0`.
+4. Pasang dependensi (pustaka yang dibutuhkan proyek, termasuk FFmpeg untuk membuat video):
+
+   ```powershell
+   npm install
+   ```
+
+   Tunggu sampai selesai. Langkah ini butuh internet dan beberapa menit.
+
+> **Muncul tulisan merah "running scripts is disabled"?** Ganti `npm` dengan `npm.cmd`, misalnya `npm.cmd install` dan `npm.cmd run demo`.
+
+### Langkah 3: Masuk ke GitHub Copilot
+
+Copilot dipakai agen untuk menulis kalimat jawaban dan teks iklan. **Langkah ini boleh dilewati.** Tanpa Copilot, website tetap berjalan dan agen memakai jawaban bawaan (**mode cadangan**). Angka harga dan cicilan tetap dihitung kode, jadi hasilnya tetap benar.
+
+1. Pasang Copilot CLI (cukup sekali):
+
+   ```powershell
+   npm install -g @github/copilot
+   ```
+
+2. Ketik `copilot`, tekan Enter, lalu ketik `/login`. Ikuti petunjuknya di browser dan masuk dengan akun GitHub yang punya akses Copilot.
+3. Setelah berhasil, tekan `Ctrl+C` dua kali untuk keluar dari Copilot.
+
+Tidak perlu kunci rahasia tambahan. Status Copilot terlihat di Terminal saat Langkah 4 dan di halaman **Pengaturan**.
+
+### Langkah 4: Jalankan website dan pekerja latar
+
+```powershell
+npm run demo
+```
+
+Tunggu sampai muncul tulisan `Garasify siap. Buka http://localhost:3000`, lalu buka <http://localhost:3000> di browser.
+
+Perintah ini otomatis:
+
+- membuat file pengaturan `.env.local` (semua nilai sudah terisi bawaan, tidak perlu diubah);
+- membuat database di folder `data/`;
+- menjalankan website dan **pekerja latar** (agen, bot Telegram, dan penjadwal) bersamaan;
+- memeriksa Copilot, FFmpeg, Telegram, dan database. Contoh hasil: `[OK] Copilot: Tersambung sebagai namaakun`. Bila ada masalah, cara memperbaikinya tampil di Terminal dan di halaman **Pengaturan**.
+
+> **Penting:** biarkan Terminal ini tetap terbuka. Bila Terminal ditutup atau Anda menekan `Ctrl+C`, website dan bot Telegram ikut berhenti. Untuk menjalankan lagi, ketik `npm run demo`.
+
+### Langkah 5: Daftar akun showroom (atau pakai data contoh)
+
+**Pilihan A, daftar akun baru:**
+
+1. Di <http://localhost:3000>, klik **Daftar Gratis**.
+2. Isi nama lengkap, email, kata sandi, nama showroom, nomor telepon, alamat, kota, dan zona waktu (WIB, WITA, atau WIT; dipilihkan otomatis dari nama kota).
+3. Centang **Isi dengan 3 mobil contoh** bila ingin langsung mencoba.
+4. Klik **Daftar dan masuk**. Anda langsung masuk ke **Dasbor**. Kartu **Mulai berjualan dalam 3 langkah** menunjukkan langkah berikutnya.
+
+Lain kali cukup klik **Masuk** dengan email dan kata sandi tadi.
+
+**Pilihan B, data contoh lengkap:**
+
+1. Di Terminal, tekan `Ctrl+C` untuk menghentikan `npm run demo`.
+2. Jalankan:
+
+   ```powershell
+   npm run demo:reset
+   npm run demo
+   ```
+
+3. Masuk dengan email `demo@garasify.id` dan kata sandi `demo123`.
+
+Isinya showroom Jaya Mobil (Makassar, Paket Pro) dengan 8 mobil, 6 calon pembeli, riwayat chat, 2 jadwal kunjungan, dan laporan.
+
+> `npm run demo:reset` **menghapus semua showroom dan akun lain** di database ini. Token bot Telegram showroom pertama tetap disimpan.
+
+### Langkah 6: Buat dan sambungkan bot Telegram
+
+1. Di Telegram, cari bot resmi **BotFather** (`@BotFather`), buka, lalu kirim `/newbot`.
+2. Isi **nama bot**, misalnya `Jaya Mobil`.
+3. Isi **username bot** yang berakhiran `bot`, misalnya `JayaMobilDemoBot`.
+4. BotFather membalas dengan **token**, bentuknya seperti `123456789:ABC-DEF1234ghIkl-zyx57W2v1u123ew11`. Salin token itu dan **jangan bagikan** ke orang lain.
+5. Di Garasify, buka menu **Pengaturan → Telegram**. Tempel token di kolom **Kode bot dari BotFather (token)**, lalu klik **Sambungkan**. Bila berhasil, bilah atas menampilkan `Telegram (@namabot)`, dan bot mulai menerima pesan dalam beberapa detik.
+6. Masih di **Pengaturan**, klik **Tautkan Telegram saya (sekali ketuk)** dari HP Anda, lalu tekan **Mulai** di bot. Akun Telegram Anda kini menjadi **akun pemilik**. Cara lain: kirim `/pemilik 123456` ke bot (kode 6 angka ada di halaman Pengaturan).
+
+Setelah tertaut, pemilik menerima di Telegram: laporan Lia, salinan chat pembeli, jadwal kunjungan baru, dan video baru dari Rara untuk disetujui.
+
+> Bot hanya bisa mengirim pesan lebih dulu kepada orang yang pernah menekan **Mulai** (`/start`). Karena itu, Sinta hanya menindaklanjuti calon pembeli dari Telegram.
+
+<details>
+<summary><b>Fitur Telegram lainnya</b></summary>
+
+- **Tautan untuk iklan**: tombol **Salin tautan bot Telegram** ada di menu samping, dan setiap mobil punya tautan sendiri di halaman detail mobil. Tempel tautan ini di iklan Instagram, Facebook, atau OLX.
+- **Deskripsi bot**: bila deskripsi bot masih kosong, Garasify mengisinya otomatis (nama showroom dan ajakan menekan **Mulai**). Deskripsi yang Anda atur sendiri di BotFather tidak ditimpa.
+- **Balas dari Telegram**: tekan **Balas pembeli ini** pada salinan chat, lalu ketik balasan atau kirim foto/video. Pesan diteruskan ke pembeli sebagai pemilik.
+- **Foto bagian mobil**: pembeli bisa meminta bagian tertentu, misalnya *"kirim foto dalamnya"*. Bila belum ada, pemilik mendapat tombol **Kirim foto/video**. Berkas yang dikirim (maksimal 20 MB, ketik `selesai` bila sudah) langsung diteruskan ke pembeli dan disimpan untuk pembeli berikutnya.
+- **Menu**: setiap balasan bot punya tombol **Lihat mobil lain**, dan tombol **Menu** di Telegram membuka `/start`.
+- **Keamanan token**: token bot disimpan di database dan tidak pernah dikirim ke browser (hanya 4 karakter terakhir yang ditampilkan). Tombol **Putuskan Telegram** menghapus token. Penerusan chat ke pemilik bisa dimatikan di **Pengaturan → Akun pemilik**.
+
+</details>
+
+### Langkah 7: Uji langsung
+
+**A. Rara membuat video iklan**
+
+1. Buka menu **Mobil**, lalu klik **Tambah mobil**.
+2. Isi data mobil (merek, model, tahun, harga, dan lainnya). Untuk percobaan cepat, buka bagian **Untuk percobaan (tanpa mobil sungguhan)**, lalu klik **Isi data mobil contoh**.
+3. Klik **Pilih foto/video dari HP**, lalu pilih sampai 6 foto atau video (video maksimal 1 menit dan 100 MB). Tidak punya foto/video? Centang **Pakai 5 video contoh Toyota Voxy hitam**.
+4. Klik **Simpan dan buat video iklan**. Halaman mobil menampilkan progres Rara, misalnya "Memotong klip 2 dari 5". Sekitar 1 menit kemudian, video tegak, video mendatar, dan teks iklan sudah siap.
+5. Periksa hasilnya, lalu klik **Setujui iklan** agar videonya bisa dikirim ke pembeli.
+
+**B. Dimas, Fajar, dan Sinta membalas di Telegram**
+
+> Akun Telegram yang sudah ditautkan sebagai **pemilik** tidak dilayani sebagai pembeli. Untuk langkah ini, pakai **akun Telegram kedua**.
+
+1. Dari akun Telegram kedua, buka `t.me/usernamebot` (ganti dengan username bot Anda), lalu tekan **Mulai**. Dimas menyapa dan menampilkan daftar mobil.
+2. Kirim *"Ada mobil matic di bawah 200 juta?"*. **Dimas** menjawab dengan mobil yang cocok. Pilih satu mobil lewat tombolnya.
+3. Tekan **Simulasi kredit**, lalu **Uang muka 20%**. **Fajar** mengirim cicilan per bulan untuk 1–5 tahun.
+4. Tekan **Jadwalkan kunjungan**, atau ketik *"besok jam 3 sore"*. **Sinta** mencatat jadwal dan mengirim konfirmasi.
+5. Lihat hasilnya di website: chat ada di menu **Pembeli**, jadwal ada di menu **Jadwal**, dan semua kerja agen terlihat di **Dasbor** serta **Kantor Virtual**. Akun Telegram pemilik juga menerima salinan chatnya.
+
+Ingin mencoba perintah lain? Lihat [Coba sendiri: contoh perintah](#coba-sendiri-contoh-perintah).
 
 ## Masalah dan solusi
 
@@ -116,30 +278,6 @@ Cara bayar: transfer bank atau QRIS (Quick Response Code Indonesian Standard) di
 - **Tersambung langsung**: memasang iklan otomatis ke Instagram dan Facebook, serta mengirim pengajuan kredit ke perusahaan pembiayaan (leasing).
 - **Sebelum dipakai sungguhan**: pasang HTTPS (alamat web yang aman), ganti kunci admin dengan yang kuat, pakai gerbang pembayaran resmi, dan buat cadangan database secara rutin.
 
-## Cara menjalankan
-
-Syarat: Windows, [Node.js](https://nodejs.org) 22.5 atau lebih baru, dan Git.
-
-```powershell
-git clone https://github.com/AlamsyahSahlan/garasify.git
-cd garasify
-npm install
-npm run demo
-```
-
-Buka <http://localhost:3000>, tekan **Daftar**, lalu isi data akun dan showroom.
-
-**Ingin langsung melihat data contoh?** Hentikan demo (Ctrl+C), jalankan `npm run demo:reset`, lalu `npm run demo` lagi. Masuk dengan:
-
-- Email: `demo@garasify.id`
-- Kata sandi: `demo123`
-
-Isinya showroom Jaya Mobil (Makassar, Paket Pro) dengan 8 mobil, 6 calon pembeli, riwayat chat, dan laporan.
-
-`npm run demo` otomatis membuat file pengaturan `.env.local` dan database di folder `data/`, lalu menjalankan website dan **pekerja latar** (agen, bot Telegram, dan penjadwal). Pemeriksaan Copilot, FFmpeg, Telegram, dan database tampil di terminal dan di halaman **Pengaturan**.
-
-**Copilot:** agen memakai akun GitHub Copilot yang sudah login di komputer ini. Tidak perlu kunci rahasia tambahan. Bila belum login, agen memakai mode cadangan.
-
 ## Coba sendiri: contoh perintah
 
 Cocok untuk sesi *Interactive AI Challenge*. Masuk dengan akun contoh, lalu coba perintah di bawah.
@@ -154,7 +292,7 @@ Cocok untuk sesi *Interactive AI Challenge*. Masuk dengan akun contoh, lalu coba
 | Sinta | `jalankan tindak lanjut sekarang` | Pengingat dikirim ke pembeli yang lama diam |
 | Lia | `buat laporan hari ini` | Laporan baru di menu **Laporan** |
 
-**2. Chat Telegram** (sebagai pembeli, setelah bot tersambung):
+**2. Chat Telegram** (sebagai pembeli, setelah bot tersambung; pakai akun Telegram selain akun pemilik):
 
 - `Ada mobil matic di bawah 200 juta?` → Dimas memberi daftar mobil yang cocok.
 - `Bandingkan Avanza dan Xpander` → Dimas membandingkan harga, transmisi, bahan bakar, dan kilometer.
@@ -167,28 +305,6 @@ Cocok untuk sesi *Interactive AI Challenge*. Masuk dengan akun contoh, lalu coba
 
 - `Perlama video jadi 40 detik dan pakai transisi geser`
 - `Ganti latar akhir jadi hitam dengan tulisan emas`
-
-## Menyambungkan Telegram
-
-1. Di Telegram, buka bot resmi **BotFather** (`@BotFather`) dan kirim `/newbot`.
-2. Isi nama bot dan username yang berakhiran `bot`, misalnya `JayaMobilBot`. Salin token yang diberikan.
-3. Di Garasify, buka **Pengaturan → Telegram**, tempel token, lalu tekan **Sambungkan**.
-4. Tekan **Tautkan Telegram saya** dari HP agar akun Telegram Anda menjadi akun pemilik. Bisa juga kirim `/pemilik 123456` ke bot (kode 6 angka ada di halaman Pengaturan).
-5. Tempel tautan bot di iklan. Tombol **Salin tautan bot Telegram** ada di menu samping, dan setiap mobil punya tautan sendiri.
-
-Setelah tertaut, pemilik menerima di Telegram: laporan Lia, salinan chat pembeli, jadwal kunjungan baru, dan video baru dari Rara untuk disetujui.
-
-> Bot hanya bisa mengirim pesan lebih dulu kepada orang yang pernah menekan **Mulai** (`/start`).
-
-<details>
-<summary><b>Fitur Telegram lainnya</b></summary>
-
-- **Balas dari Telegram**: tekan **Balas pembeli ini** pada salinan chat, lalu ketik balasan atau kirim foto/video. Pesan diteruskan ke pembeli sebagai pemilik.
-- **Foto bagian mobil**: pembeli bisa meminta bagian tertentu, misalnya *"kirim foto dalamnya"*. Bila belum ada, pemilik mendapat tombol **Kirim foto/video**. Berkas yang dikirim langsung diteruskan ke pembeli dan disimpan untuk pembeli berikutnya.
-- **Menu**: setiap balasan bot punya tombol **Lihat mobil lain**, dan tombol **Menu** di Telegram membuka `/start`.
-- Token bot disimpan di database dan tidak pernah dikirim ke browser. Penerusan chat ke pemilik bisa dimatikan di **Pengaturan → Akun pemilik**.
-
-</details>
 
 ## Perintah penting
 
