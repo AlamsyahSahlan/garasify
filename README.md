@@ -56,16 +56,25 @@ Contoh dari masukan sampai hasil:
 
 ## Video demo
 
-**Tautan video:** *segera ditambahkan.*
+[![Tonton video demo Garasify](docs/video-demo-sampul.jpg)](docs/video-demo.mp4)
 
-Isi video, dari perintah sampai hasil:
+Klik gambar di atas untuk menonton (3 menit 13 detik, ada suara). Isi video, dari perintah sampai hasil:
 
-1. Tambah mobil dan klip, lalu Rara membuat video iklan (progres terlihat).
-2. Revisi dengan perintah cepat **Gaya mewah emas**, lalu Rara membuat Versi 2.
-3. Pembeli bertanya di Telegram *"Ada mobil matic di bawah 200 juta?"*, lalu Dimas menjawab.
-4. Pembeli memilih uang muka 20%, lalu Fajar mengirim tabel cicilan.
-5. Pembeli mengetik *"besok jam 3 sore"*, lalu Sinta membuat jadwal kunjungan.
-6. Di Kantor Virtual, Lia diberi perintah *"buat laporan hari ini"*, lalu laporan muncul.
+| Menit | Yang ditampilkan |
+| --- | --- |
+| 0:00 | Pembuka dan halaman depan Garasify |
+| 0:16 | **Dasbor**: nilai stok, chat masuk, calon pembeli, dan kunjungan |
+| 0:28 | **Masukan**: isi data mobil dan klip dari HP, lalu tekan **Simpan dan buat video iklan** |
+| 0:40 | **Hasil Rara**: video iklan tegak siap diunggah ke Story, Reels, dan TikTok |
+| 1:00 | **Revisi dengan Copilot**: pemilik menulis perintah revisi di kolom chat |
+| 1:24 | **Hasil revisi**: Versi 3 bergaya mewah emas dengan info kredit uang muka 20% |
+| 1:40 | **Chat pembeli**: Dimas menjawab stok, Fajar menghitung cicilan, dan tawar harga diteruskan ke pemilik |
+| 2:00 | **Hitung cicilan** di halaman detail mobil |
+| 2:12 | **Sinta**: jadwal kunjungan, pengingat, dan kabar mobil pengganti |
+| 2:20 | **Kantor Virtual 3D**: lima agen bekerja, klik agen untuk melihat riwayat dan memberi perintah |
+| 2:40 | **Laporan Lia**: grafik, ringkasan, dan saran harian |
+| 2:48 | **Paket langganan**: Gratis, Starter, dan Pro |
+| 3:08 | Penutup |
 
 ## Fitur utama
 
@@ -295,6 +304,7 @@ src/components   komponen tampilan, termasuk Kantor Virtual 3D
 scripts          perintah npm (demo, seed, admin, reset sandi)
 tests            tes otomatis
 public/demo      foto dan video mobil contoh
+docs             video demo dan gambar sampulnya
 data/            database dan media (dibuat otomatis, tidak diunggah ke GitHub)
 ```
 
