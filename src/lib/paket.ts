@@ -12,13 +12,46 @@ export type AturanPaket = {
   /** "total" = sepanjang masa (Gratis); "bulan" = per bulan kalender. */
   videoPer: "total" | "bulan";
   maksKaryawan: number;
+  /** Revisi video dengan Copilot per mobil. 0 = fitur tidak tersedia di paket ini. */
+  maksRevisiPerMobil: number;
 };
 
 export const PAKET: Record<KodePaket, AturanPaket> = {
-  gratis: { kode: "gratis", nama: "Gratis", harga: 0, maksMobil: 3, maksVideo: 5, videoPer: "total", maksKaryawan: 0 },
-  starter: { kode: "starter", nama: "Starter", harga: 79_000, maksMobil: 20, maksVideo: 30, videoPer: "bulan", maksKaryawan: 2 },
-  pro: { kode: "pro", nama: "Pro", harga: 149_000, maksMobil: null, maksVideo: 150, videoPer: "bulan", maksKaryawan: 10 },
+  gratis: { kode: "gratis", nama: "Gratis", harga: 0, maksMobil: 3, maksVideo: 5, videoPer: "total", maksKaryawan: 0, maksRevisiPerMobil: 0 },
+  starter: { kode: "starter", nama: "Starter", harga: 79_000, maksMobil: 20, maksVideo: 30, videoPer: "bulan", maksKaryawan: 2, maksRevisiPerMobil: 3 },
+  pro: { kode: "pro", nama: "Pro", harga: 149_000, maksMobil: null, maksVideo: 150, videoPer: "bulan", maksKaryawan: 10, maksRevisiPerMobil: 3 },
 };
+
+export const PESAN_REVISI_KHUSUS_BERBAYAR =
+  "Revisi video dengan Copilot hanya tersedia di Paket Starter dan Pro. Silakan daftar Paket Starter atau Pro dulu di menu Langganan.";
+
+export function pesanRevisiHabis(batas: number): string {
+  return `Batas ${batas} revisi video dengan Copilot untuk mobil ini sudah habis. Anda tetap bisa memilih versi video sebelumnya dengan tombol Gunakan versi ini, ` +
+    "atau menekan Buat ulang video (memakai 1 jatah video iklan).";
+}
+
+export function teksRevisiPaket(p: AturanPaket): string {
+  return p.maksRevisiPerMobil ? `Revisi video dengan Copilot ${p.maksRevisiPerMobil} kali per mobil` : "Revisi video dengan Copilot (khusus Starter & Pro)";
+}
+
+/** Baris kartu paket yang sama di halaman depan dan halaman Langganan. `ada: false` = tidak termasuk paket (ikon silang, redup). */
+export function fiturPaket(p: AturanPaket): { teks: string; ada: boolean }[] {
+  return [
+    ...(p.kode === "gratis" ? [{ teks: "Berlaku selamanya, tanpa batas waktu", ada: true }] : []),
+    { teks: p.maksMobil === null ? "Mobil tanpa batas" : `Maksimal ${p.maksMobil} mobil aktif`, ada: true },
+    {
+      teks: p.videoPer === "total" ? `${p.maksVideo} video iklan untuk seumur akun (tidak bertambah tiap bulan)` : `Maksimal ${p.maksVideo} video iklan per bulan`,
+      ada: true,
+    },
+    { teks: p.maksKaryawan ? `1 akun pemilik + ${p.maksKaryawan} akun karyawan/penjual` : "1 akun pemilik, tanpa akun karyawan", ada: true },
+    { teks: teksRevisiPaket(p), ada: p.maksRevisiPerMobil > 0 },
+  ];
+}
+
+/** Satuan di samping harga kartu paket: Gratis tidak punya masa berlaku. */
+export function satuanHarga(p: AturanPaket): string {
+  return p.harga ? "/ bulan" : "/ selamanya";
+}
 
 export const DAFTAR_PAKET: AturanPaket[] = [PAKET.gratis, PAKET.starter, PAKET.pro];
 export const PAKET_BERBAYAR: KodePaket[] = ["starter", "pro"];

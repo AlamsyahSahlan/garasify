@@ -1,11 +1,10 @@
 import { ambilGaya, bacaDataVersi, bacaGaya, type DataVersi, type GayaVideo, HANYA_SIMPAN_GAYA, pengaturanAwal, type PengaturanVideo, pengaturanVideoSchema } from "@/lib/pengaturan-video";
+import { PESAN_REVISI_KHUSUS_BERBAYAR, pesanRevisiHabis } from "@/lib/paket";
 import type { AdAsset } from "@/lib/types";
 import { getDb, getSetelan, sekarangIso, setSetelan, transaksi, type Db } from "@/server/db";
-import { cekKuotaVideo, jobVideoAktif } from "@/server/kuota";
+import { infoPaket, jobVideoAktif } from "@/server/kuota";
 import { ambilShowroom, catatAktivitas, mediaMobil, mobilShowroom } from "@/server/repo";
 
-/** Revisi gratis per mobil yang tidak mengurangi kuota video bulanan paket. */
-export const BATAS_REVISI_GRATIS = 3;
 export const KUNCI_GAYA = "gaya_video";
 
 export type VersiVideo = {
@@ -123,10 +122,10 @@ export function riwayatRevisi(sid: number, carId: number, db: Db = getDb(), bata
     .all(sid, carId, batas) as RevisiVideo[];
 }
 
-/** Revisi gratis yang sudah terpakai: revisi yang benar-benar merakit video (tanpa perubahan dan gagal tidak dihitung). */
-export function revisiGratisTerpakai(sid: number, carId: number, db: Db = getDb()): number {
+/** Revisi yang sudah terpakai untuk satu mobil: revisi yang merakit ulang video, termasuk yang masih antre atau berjalan. Gagal dan "tanpa perubahan" tidak dihitung. */
+export function revisiTerpakai(sid: number, carId: number, db: Db = getDb()): number {
   const { n } = db.prepare(`SELECT COUNT(*) AS n FROM revisi_video r LEFT JOIN jobs j ON j.id = r.job_id
-    WHERE r.showroom_id = ? AND r.car_id = ? AND r.gratis = 1 AND r.status IN ('antre', 'proses', 'selesai') AND (j.id IS NULL OR j.status != 'gagal')`)
+    WHERE r.showroom_id = ? AND r.car_id = ? AND r.status IN ('antre', 'proses', 'selesai') AND (j.id IS NULL OR j.status != 'gagal')`)
     .get(sid, carId) as { n: number };
   return n;
 }
@@ -135,15 +134,17 @@ export type MasukanRevisi =
   | { perintah: string }
   | { perintah: string; pengaturan: PengaturanVideo; ringkasan: string };
 
-export type HasilRevisi = { ok: true; pesan: string; jobId: number | null; gratis: boolean } | { ok: false; pesan: string };
+export type HasilRevisi = { ok: true; pesan: string; jobId: number | null } | { ok: false; pesan: string };
 
 /**
- * Satu-satunya pintu revisi video: memeriksa mobil milik showroom yang masuk, mencegah antrean ganda,
- * memakai 3 revisi gratis per mobil lalu kuota video paket, kemudian mengantre pekerjaan Rara.
+ * Satu-satunya pintu revisi video: hanya Paket Starter/Pro (batas per mobil dari `PAKET`), memeriksa mobil milik showroom yang masuk,
+ * mencegah antrean ganda, lalu mengantre pekerjaan Rara. Revisi tidak pernah memakai jatah video iklan.
  */
 export function mintaRevisi(sid: number, carId: number, masukan: MasukanRevisi, db: Db = getDb()): HasilRevisi {
   const car = mobilShowroom(sid, carId, db);
   if (!car) return { ok: false, pesan: "Mobil tidak ditemukan." };
+  const batas = infoPaket(sid, db).aturan.maksRevisiPerMobil;
+  if (!batas) return { ok: false, pesan: PESAN_REVISI_KHUSUS_BERBAYAR };
   const perintah = masukan.perintah.replace(/\s+/g, " ").trim().slice(0, 500);
   if (perintah.length < 2) return { ok: false, pesan: "Tulis perubahan yang diinginkan, misalnya \"Perlama video jadi 40 detik\"." };
   if (jobVideoAktif(carId, db)) return { ok: false, pesan: "Rara masih membuat video mobil ini. Tunggu sampai selesai, lalu kirim revisi lagi." };
@@ -156,32 +157,22 @@ export function mintaRevisi(sid: number, carId: number, masukan: MasukanRevisi, 
     simpanGayaShowroom(sid, pengaturanAktif(sid, carId, db), db);
     db.prepare("INSERT INTO revisi_video(showroom_id, car_id, perintah, ringkasan, mode, status, dibuat_pada) VALUES (?, ?, ?, ?, 'cadangan', 'tanpa_perubahan', ?)")
       .run(sid, carId, perintah, "Baik. Gaya video ini disimpan sebagai gaya bawaan showroom dan otomatis dipakai untuk video mobil berikutnya.", sekarangIso());
-    return { ok: true, pesan: "Gaya video disimpan sebagai gaya bawaan showroom.", jobId: null, gratis: true };
+    return { ok: true, pesan: "Gaya video disimpan sebagai gaya bawaan showroom.", jobId: null };
   }
 
   return transaksi(db, () => {
-    const terpakai = revisiGratisTerpakai(sid, carId, db);
-    const gratis = terpakai < BATAS_REVISI_GRATIS;
-    if (!gratis) {
-      const kuota = cekKuotaVideo(sid, db);
-      if (!kuota.ok) return { ok: false as const, pesan: `${BATAS_REVISI_GRATIS} revisi gratis untuk mobil ini sudah terpakai. ${kuota.pesan}` };
-    }
+    const terpakai = revisiTerpakai(sid, carId, db);
+    if (terpakai >= batas) return { ok: false as const, pesan: pesanRevisiHabis(batas) };
     const manual = "pengaturan" in masukan;
     const waktu = sekarangIso();
     const revisi = db.prepare(`INSERT INTO revisi_video(showroom_id, car_id, perintah, ringkasan, pengaturan_json, mode, status, gratis, dibuat_pada)
-      VALUES (?, ?, ?, ?, ?, ?, 'antre', ?, ?)`).run(sid, carId, perintah, manual ? masukan.ringkasan : null,
-      manual ? JSON.stringify(pengaturanVideoSchema.parse(masukan.pengaturan)) : null, manual ? "manual" : null, gratis ? 1 : 0, waktu);
+      VALUES (?, ?, ?, ?, ?, ?, 'antre', 1, ?)`).run(sid, carId, perintah, manual ? masukan.ringkasan : null,
+      manual ? JSON.stringify(pengaturanVideoSchema.parse(masukan.pengaturan)) : null, manual ? "manual" : null, waktu);
     const revisiId = Number(revisi.lastInsertRowid);
     const job = db.prepare("INSERT INTO jobs(showroom_id, jenis, payload_json, dibuat_pada) VALUES (?, 'rara', ?, ?)")
       .run(sid, JSON.stringify({ car_id: carId, revisi_id: revisiId }), waktu);
     const jobId = Number(job.lastInsertRowid);
     db.prepare("UPDATE revisi_video SET job_id = ? WHERE id = ?").run(jobId, revisiId);
-    if (!gratis) db.prepare("INSERT INTO pemakaian_video(showroom_id, car_id, job_id, waktu) VALUES (?, ?, ?, ?)").run(sid, carId, jobId, waktu);
-    return {
-      ok: true as const, jobId, gratis,
-      pesan: gratis
-        ? `Rara mulai merevisi video (revisi gratis ${terpakai + 1} dari ${BATAS_REVISI_GRATIS}).`
-        : "Rara mulai merevisi video. Revisi ini memakai 1 kuota video paket.",
-    };
+    return { ok: true as const, jobId, pesan: `Rara mulai merevisi video (revisi ${terpakai + 1} dari ${batas} untuk mobil ini).` };
   });
 }

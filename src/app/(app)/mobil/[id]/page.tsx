@@ -14,6 +14,7 @@ import { LABEL_STATUS_MOBIL } from "@/lib/agen";
 import { formatAngka, formatRupiah, LABEL_TRANSMISI, namaMobil } from "@/lib/format";
 import { urlMedia } from "@/lib/media";
 import { tautanBot } from "@/lib/telegram-aturan";
+import { PESAN_REVISI_KHUSUS_BERBAYAR, pesanRevisiHabis } from "@/lib/paket";
 import { klipEfektif } from "@/lib/pengaturan-video";
 import { LABEL_KLIP_TAMPIL, type AdAsset } from "@/lib/types";
 import { formatBulanTahun, formatTanggalJam } from "@/lib/waktu";
@@ -21,7 +22,7 @@ import { cekKuotaVideo, infoPaket } from "@/server/kuota";
 import { antreanMobil, jobRaraAktif, jobRaraTerakhir, statusTelegram } from "@/server/kueri";
 import { ambilShowroom, mediaMobil, mobilShowroom } from "@/server/repo";
 import { wajibMasuk } from "@/server/sesi";
-import { BATAS_REVISI_GRATIS, daftarVersi, pengaturanAktif, revisiGratisTerpakai, riwayatRevisi, versiAktif, versiPembeli } from "@/server/video-versi";
+import { daftarVersi, pengaturanAktif, revisiTerpakai, riwayatRevisi, versiAktif, versiPembeli } from "@/server/video-versi";
 
 const JUDUL_TEKS: Record<string, string> = { teks_olx: "OLX", teks_facebook: "Facebook Marketplace", teks_instagram: "Instagram & TikTok", teks_telegram: "Telegram" };
 const NADA_STATUS = { disetujui: "utama", draf: "kuning", ditolak: "netral" } as const;
@@ -50,7 +51,8 @@ export default async function HalamanDetailMobil({ params, searchParams }: { par
   await connection();
   const { id } = await params;
   const { versi: versiDiminta } = await searchParams;
-  const { showroom_id: sid } = await wajibMasuk();
+  const pengguna = await wajibMasuk();
+  const sid = pengguna.showroom_id;
   const car = mobilShowroom(sid, Number(id));
   if (!car) notFound();
   const media = mediaMobil(car.id);
@@ -75,7 +77,6 @@ export default async function HalamanDetailMobil({ params, searchParams }: { par
     id: r.id, perintah: r.perintah, ringkasan: r.ringkasan, mode: r.mode, status: r.status, gratis: r.gratis === 1, versi: r.versi,
     waktu: formatTanggalJam(r.dibuat_pada, zona), gagal: r.job_status === "gagal" ? (r.job_error ?? "galat tidak dikenal").slice(0, 160) : null,
   }));
-  const sisaGratis = Math.max(0, BATAS_REVISI_GRATIS - revisiGratisTerpakai(sid, car.id));
   const pengaturan = pengaturanAktif(sid, car.id);
   const klipPanel = klipEfektif(pengaturan.klip, media).map((k) => {
     const m = media.find((x) => x.id === k.media_id);
@@ -87,6 +88,13 @@ export default async function HalamanDetailMobil({ params, searchParams }: { par
   });
   const tg = statusTelegram(sid);
   const kuota = infoPaket(sid);
+  // Revisi video dengan Copilot: khusus Starter/Pro, batas per mobil dari PAKET.
+  const batasRevisi = kuota.aturan.maksRevisiPerMobil;
+  const sisaRevisi = Math.max(0, batasRevisi - revisiTerpakai(sid, car.id));
+  const pemilik = pengguna.peran === "pemilik";
+  const kunciRevisi = !batasRevisi
+    ? { jenis: "paket" as const, pesan: PESAN_REVISI_KHUSUS_BERBAYAR, pemilik }
+    : sisaRevisi === 0 ? { jenis: "habis" as const, pesan: pesanRevisiHabis(batasRevisi), pemilik } : null;
   const sisaKuota = kuota.aturan.videoPer === "total"
     ? `sisa ${Math.max(0, kuota.aturan.maksVideo - kuota.video)} dari ${kuota.aturan.maksVideo} video`
     : `sisa ${Math.max(0, kuota.aturan.maksVideo - kuota.video)} dari ${kuota.aturan.maksVideo} video bulan ini`;
@@ -156,7 +164,7 @@ export default async function HalamanDetailMobil({ params, searchParams }: { par
                 <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px]">
                   <li>Setelah disetujui, Dimas langsung mengirimkannya ke pembeli yang bertanya tentang mobil ini di Telegram.</li>
                   <li>Iklan <b>tidak</b> dipasang otomatis ke OLX, Instagram, TikTok, atau Facebook. Unduh video dan salin teksnya untuk dipasang sendiri.</li>
-                  <li>Kurang cocok? Tulis perubahannya di <b>Revisi Video dengan Copilot</b> di bawah ({BATAS_REVISI_GRATIS} revisi gratis per mobil).</li>
+                  <li>Kurang cocok? Tulis perubahannya di <b>Revisi Video dengan Copilot</b> di bawah ({batasRevisi ? `${batasRevisi} kali per mobil` : "khusus Paket Starter dan Pro"}).</li>
                 </ul>
               </div>
             )}
@@ -180,7 +188,7 @@ export default async function HalamanDetailMobil({ params, searchParams }: { par
             )}
           </section>
           {aktif && (
-            <PanelRevisiVideo carId={car.id} riwayat={revisi} sisaGratis={sisaGratis} batasGratis={BATAS_REVISI_GRATIS} sisaKuota={sisaKuota}
+            <PanelRevisiVideo carId={car.id} riwayat={revisi} sisaRevisi={sisaRevisi} batasRevisi={batasRevisi} kunci={kunciRevisi}
               sedangProses={!!job} pengaturan={pengaturan} klip={klipPanel} />
           )}
           {teks.length > 0 && (

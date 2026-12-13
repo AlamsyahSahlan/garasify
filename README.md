@@ -27,7 +27,7 @@ Di halaman detail mobil (`/mobil/[id]`), bagian **Revisi Video dengan Copilot (R
 - Cara kerja: Copilot membaca pengaturan versi sekarang, daftar klip, dan data mobil, lalu hanya boleh mengembalikan JSON sesuai skema. Hasilnya dilengkapi perubahan yang dikenali aturan, diperiksa ulang (klip milik mobil ini, warna `#RRGGBB`, angka dibatasi, tulisan tidak boleh menyebut harga lain atau potongan harga), lalu Rara merakit ulang video tegak dan mendatar di pekerja latar (progres tampil langsung). Bila Copilot mati, mode cadangan berbasis aturan tetap menjalankan perintah umum.
 - **Riwayat versi**: setiap hasil revisi menjadi Versi baru (file versi lama tidak dihapus). Pilih versi di atas video untuk memutarnya, lalu tekan **Gunakan versi ini** untuk menjadikannya video aktif kembali. Versi revisi berstatus draf; pembeli tetap menerima versi yang sudah disetujui sampai versi baru disetujui.
 - **Gaya bawaan showroom**: tekan **Simpan sebagai gaya bawaan showroom** (atau tulis "simpan gaya ini untuk video berikutnya"). Rara memakainya otomatis untuk video mobil berikutnya.
-- **Kuota adil**: 3 revisi gratis per mobil (tidak mengurangi kuota video paket). Revisi ke-4 dan seterusnya memakai kuota video paket. Revisi tanpa perubahan atau yang gagal tidak dihitung. Tombol kirim ditahan selama video mobil masih dibuat.
+- **Batas per paket** (angka di `PAKET` pada `src/lib/paket.ts`, dibaca kartu paket, panel revisi, dan server): Paket **Gratis** tidak termasuk revisi video dengan Copilot. Panelnya tetap tampil tetapi terkunci (gembok, isian redup); bila diklik muncul ajakan **Daftar Paket Starter atau Pro** (karyawan diminta menghubungi pemilik), dan server (`mintaRevisi`) ikut menolak. Paket **Starter** dan **Pro**: maksimal **3 revisi per mobil**; revisi ke-4 ditolak (pakai **Gunakan versi ini** atau **Buat ulang video**). Revisi tidak pernah mengurangi jatah video iklan. Yang dihitung hanya revisi yang merakit ulang video (termasuk yang masih antre/berjalan); revisi gagal, perintah tanpa perubahan, dan "Simpan gaya" tidak dihitung. Bila paket berbayar habis, revisi terkunci kembali tanpa menghapus versi dan riwayat lama; setelah membayar lagi, hitungan per mobil dilanjutkan. Tombol kirim ditahan selama video mobil masih dibuat.
 
 ### Antrean peminat mobil yang sama
 
@@ -54,11 +54,11 @@ Pemilik menambah, menonaktifkan, atau menghapus akun karyawan di **Pengaturan â†
 
 Semua paket mendapat lima agen lengkap. Bedanya hanya batas pemakaian:
 
-| Paket | Harga | Mobil | Video iklan Rara | Akun |
-| --- | --- | --- | --- | --- |
-| Gratis | Rp 0 | Maksimal 3 mobil aktif | Maksimal 5 video (total) | 1 pemilik |
-| Starter (paling direkomendasikan) | Rp 79.000/bulan | Maksimal 20 mobil aktif | Maksimal 30 video per bulan | 1 pemilik + 2 karyawan |
-| Pro | Rp 149.000/bulan | Tanpa batas | Maksimal 150 video per bulan | 1 pemilik + 10 karyawan |
+| Paket | Harga | Mobil | Video iklan Rara | Revisi video dengan Copilot | Akun |
+| --- | --- | --- | --- | --- | --- |
+| Gratis | Rp 0 (selamanya, tanpa batas waktu) | Maksimal 3 mobil aktif | 5 video untuk seumur akun (tidak bertambah tiap bulan) | Tidak tersedia | 1 pemilik |
+| Starter (paling direkomendasikan) | Rp 79.000/bulan | Maksimal 20 mobil aktif | Maksimal 30 video per bulan | 3 kali per mobil | 1 pemilik + 2 karyawan |
+| Pro | Rp 149.000/bulan | Tanpa batas | Maksimal 150 video per bulan | 3 kali per mobil | 1 pemilik + 10 karyawan |
 
 Batas ditegakkan di server: tambah mobil ditolak bila mobil aktif (belum terjual) sudah penuh; "Buat ulang video", mobil baru, dan perintah ke Rara tidak membuat video bila kuota habis (mobil baru tetap tersimpan); tambah karyawan ditolak bila batas tercapai. Video mobil contoh saat mendaftar dan video yang gagal dibuat tidak dihitung. Bila masa aktif Starter/Pro habis, batas kembali ke Gratis tanpa menghapus data.
 

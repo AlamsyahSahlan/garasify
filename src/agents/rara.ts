@@ -181,7 +181,7 @@ export async function jalankanRara(jobId: number, carId: number, opsi: { tanpaCo
         db.prepare("UPDATE revisi_video SET ringkasan = ?, mode = ?, pengaturan_json = ?, status = ? WHERE id = ?")
           .run(hasil.ringkasan, hasil.mode, JSON.stringify(hasil.pengaturan), hasil.berubah ? "proses" : "tanpa_perubahan", revisi.id);
         if (!hasil.berubah) {
-          // Tidak ada perubahan: jatah revisi gratis dan kuota video tidak terpakai.
+          // Tidak ada perubahan: jatah revisi tidak terpakai (catatan kuota video revisi lama, bila ada, ikut dibatalkan).
           db.prepare("DELETE FROM pemakaian_video WHERE job_id = ?").run(jobId);
           progresJob(jobId, 100, "Tidak ada perubahan", db);
           perbaruiAktivitas(aktivitas, { status: "selesai", mode: hasil.mode, ringkasan: `Perintah revisi video ${nama} tidak mengubah video` }, db);

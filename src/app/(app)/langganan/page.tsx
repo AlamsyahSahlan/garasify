@@ -1,10 +1,10 @@
 import { connection } from "next/server";
-import { Check, CreditCard, Landmark, QrCode } from "lucide-react";
+import { Check, CreditCard, Landmark, Lock, QrCode, X } from "lucide-react";
 import { FormBuktiBayar } from "@/components/form-bukti-bayar";
 import { Penyegar } from "@/components/penyegar";
 import { JudulHalaman, Kosong, Lencana } from "@/components/ui";
 import { formatRupiah } from "@/lib/format";
-import { DAFTAR_PAKET, PAKET } from "@/lib/paket";
+import { DAFTAR_PAKET, fiturPaket, PAKET, satuanHarga } from "@/lib/paket";
 import { urlMedia } from "@/lib/media";
 import { formatTanggal, formatTanggalJam } from "@/lib/waktu";
 import { infoPaket } from "@/server/kuota";
@@ -73,16 +73,29 @@ export default async function HalamanLangganan() {
               {info.kode === "gratis"
                 ? info.kedaluwarsa
                   ? `Masa aktif paket berbayar berakhir ${info.berakhir ? formatTanggal(info.berakhir, { zona }) : ""}. Batas kembali ke Paket Gratis; data lama tetap aman dan tidak dihapus.`
-                  : "Paket Gratis berlaku selamanya. Naikkan paket bila butuh lebih banyak mobil, video, atau akun karyawan."
+                  : "Paket Gratis berlaku selamanya. Naikkan paket bila butuh lebih banyak mobil, video, akun karyawan, atau revisi video dengan Copilot."
                 : `Aktif sampai ${formatTanggal(info.berakhir!, { hari: true, zona })}. Perpanjang sebelum habis agar batas tidak kembali ke Paket Gratis.`}
             </p>
           </div>
         </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Pemakaian label="Mobil aktif (belum terjual)" nilai={info.mobilAktif} maks={aturan.maksMobil} keterangan="Mobil terjual tidak dihitung" />
-          <Pemakaian label={aturan.videoPer === "total" ? "Video iklan (total)" : "Video iklan bulan ini"} nilai={info.video} maks={aturan.maksVideo}
-            keterangan={aturan.videoPer === "total" ? "Video contoh saat daftar tidak dihitung" : "Kuota terisi lagi setiap tanggal 1"} />
+          <Pemakaian label={aturan.videoPer === "total" ? "Video iklan (seumur akun)" : "Video iklan bulan ini"} nilai={info.video} maks={aturan.maksVideo}
+            keterangan={aturan.videoPer === "total" ? "Tidak bertambah tiap bulan. Video contoh saat daftar tidak dihitung" : "Kuota terisi lagi setiap tanggal 1"} />
           <Pemakaian label="Akun karyawan" nilai={info.karyawan} maks={aturan.maksKaryawan} keterangan="Ditambah di menu Pengaturan" />
+          {aturan.maksRevisiPerMobil ? (
+            <div className="rounded-k border border-garis p-4">
+              <p className="text-xs font-semibold text-redup">Revisi video dengan Copilot</p>
+              <p className="mt-1 text-2xl font-extrabold tracking-tight">{aturan.maksRevisiPerMobil}<span className="text-base font-bold text-samar"> kali per mobil</span></p>
+              <p className="mt-1.5 text-xs text-samar">Sisa revisi tiap mobil terlihat di halaman detail mobil. Tidak mengurangi jatah video.</p>
+            </div>
+          ) : (
+            <div className="rounded-k border border-dashed border-garis p-4">
+              <p className="text-xs font-semibold text-redup">Revisi video dengan Copilot</p>
+              <p className="mt-1 flex items-center gap-1.5 text-base font-bold text-samar"><Lock size={15} aria-hidden="true" />Tidak tersedia</p>
+              <p className="mt-1.5 text-xs text-samar">Tersedia di Paket Starter dan Pro (3 kali per mobil).</p>
+            </div>
+          )}
         </div>
       </section>
 
@@ -97,14 +110,15 @@ export default async function HalamanLangganan() {
                 <article key={p.kode} className={`kartu relative flex flex-col p-5 ${rekomendasi ? "border-utama ring-1 ring-utama" : ""}`}>
                   {rekomendasi && <span className="absolute -top-2.5 left-5 rounded-full bg-utama px-2.5 py-0.5 text-[11px] font-bold text-white">Paling direkomendasikan</span>}
                   <h3 className="text-lg font-extrabold">{p.nama}</h3>
-                  <p className="mt-1 text-2xl font-extrabold tracking-tight"><span className="whitespace-nowrap">{p.harga ? formatRupiah(p.harga) : "Rp 0"}</span>{p.harga ? <span className="whitespace-nowrap text-sm font-semibold text-samar"> / bulan</span> : null}</p>
+                  <p className="mt-1 text-2xl font-extrabold tracking-tight"><span className="whitespace-nowrap">{p.harga ? formatRupiah(p.harga) : "Rp 0"}</span><span className="whitespace-nowrap text-sm font-semibold text-samar"> {satuanHarga(p)}</span></p>
                   <ul className="mt-4 flex-1 space-y-2 text-sm">
-                    {[
-                      p.maksMobil === null ? "Jumlah mobil tanpa batas" : `Maksimal ${p.maksMobil} mobil aktif`,
-                      p.videoPer === "total" ? `Maksimal ${p.maksVideo} video iklan (total)` : `Maksimal ${p.maksVideo} video iklan per bulan`,
-                      p.maksKaryawan === 0 ? "1 akun pemilik" : `1 akun pemilik + ${p.maksKaryawan} akun karyawan`,
-                      "5 agen AI lengkap",
-                    ].map((f) => <li key={f} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-utama" aria-hidden="true" />{f}</li>)}
+                    <li className="flex gap-2 font-semibold"><Check size={16} className="mt-0.5 shrink-0 text-utama" aria-hidden="true" />Kelima agen AI aktif</li>
+                    {fiturPaket(p).map((f) => (
+                      <li key={f.teks} className={`flex gap-2 ${f.ada ? "" : "text-samar"}`}>
+                        {f.ada ? <Check size={16} className="mt-0.5 shrink-0 text-utama" aria-hidden="true" /> : <X size={16} className="mt-0.5 shrink-0 text-samar" aria-hidden="true" />}
+                        <span>{f.ada ? f.teks : <><span className="sr-only">Tidak termasuk: </span>{f.teks}</>}</span>
+                      </li>
+                    ))}
                   </ul>
                   <p className={`mt-4 rounded-lg px-3 py-2 text-center text-xs font-semibold ${aktif ? "bg-utama-muda text-utama-tua" : "bg-netral text-redup"}`}>
                     {aktif ? "Paket Anda sekarang" : p.kode === "gratis" ? "Otomatis bila paket habis" : "Bayar di formulir sebelah"}

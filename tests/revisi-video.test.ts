@@ -14,12 +14,13 @@ import {
 } from "@/lib/pengaturan-video";
 import type { Car } from "@/lib/types";
 import { daftarAkun } from "@/server/auth";
-import { bukaDb, sekarangIso, setDb, type Db } from "@/server/db";
+import { bukaDb, setDb, type Db } from "@/server/db";
 import { hitungVideo } from "@/server/kuota";
 import { asetTerbaru } from "@/server/repo";
+import { PESAN_REVISI_KHUSUS_BERBAYAR, pesanRevisiHabis } from "@/lib/paket";
 import { isiDataContoh } from "@/server/seed";
 import {
-  daftarVersi, gayaShowroom, gunakanVersi, mintaRevisi, pengaturanAktif, revisiGratisTerpakai, riwayatRevisi, simpanGayaShowroom, simpanVersi, versiAktif, versiPembeli,
+  daftarVersi, gayaShowroom, gunakanVersi, mintaRevisi, pengaturanAktif, revisiTerpakai, riwayatRevisi, simpanGayaShowroom, simpanVersi, versiAktif, versiPembeli,
 } from "@/server/video-versi";
 
 const car = {
@@ -233,9 +234,10 @@ describe("Riwayat versi, gaya bawaan, dan kuota revisi (database)", () => {
   let db: Db;
   let sid: number;
   let voxy: number;
-  const versi = (status: "draf" | "disetujui", n: number, data?: PengaturanVideo) => simpanVersi({
-    sid, carId: voxy, status, waktu: new Date(Date.now() + n * 1000).toISOString(),
-    videoTegak: `media/iklan/${voxy}/${n}-tegak.mp4`, videoMendatar: `media/iklan/${voxy}/${n}-mendatar.mp4`,
+  const versi = (status: "draf" | "disetujui", n: number, data?: PengaturanVideo) => versiMobil(voxy, n, status, data);
+  const versiMobil = (carId: number, n: number, status: "draf" | "disetujui" = "disetujui", data?: PengaturanVideo) => simpanVersi({
+    sid, carId, status, waktu: new Date(Date.now() + n * 1000).toISOString(),
+    videoTegak: `media/iklan/${carId}/${n}-tegak.mp4`, videoMendatar: `media/iklan/${carId}/${n}-mendatar.mp4`,
     teks: { olx: `olx ${n}`, facebook: `fb ${n}`, instagram: `ig ${n}`, telegram: `tg ${n}` },
     data: { pengaturan: data ?? awal, teks_layar: ["A", "B", "C"] },
   }, db);
@@ -286,37 +288,73 @@ describe("Riwayat versi, gaya bawaan, dan kuota revisi (database)", () => {
     const simpan = mintaRevisi(sid, voxy, { perintah: "Simpan gaya ini untuk video berikutnya" }, db);
     expect(simpan).toMatchObject({ ok: true, jobId: null });
     expect(gayaShowroom(sid, db)?.durasi_target).toBe(awal.durasi_target);
-    expect(revisiGratisTerpakai(sid, voxy, db)).toBe(0);
+    expect(revisiTerpakai(sid, voxy, db)).toBe(0);
   });
 
-  it("3 revisi gratis per mobil, revisi ke-4 memakai kuota paket, antrean ganda ditahan, dan revisi gagal tidak dihitung", () => {
+  it("Starter dan Pro: 3 revisi per mobil, revisi ke-4 ditolak tanpa memotong jatah video; gagal tidak dihitung, yang masih antre dihitung", () => {
     expect(mintaRevisi(sid, voxy, { perintah: "Matikan musik" }, db)).toMatchObject({ ok: false, pesan: expect.stringMatching(/Belum ada video/) });
     versi("disetujui", 1);
     const selesaikan = (status = "selesai") => db.prepare("UPDATE jobs SET status = ? WHERE jenis = 'rara' AND status = 'antre'").run(status);
     const videoAwal = hitungVideo(sid, "pro", "Asia/Makassar", db);
+    const pemakaianAwal = db.prepare("SELECT COUNT(*) AS n FROM pemakaian_video").get();
 
     const r1 = mintaRevisi(sid, voxy, { perintah: "Matikan musik" }, db);
-    expect(r1).toMatchObject({ ok: true, gratis: true, pesan: expect.stringMatching(/revisi gratis 1 dari 3/) });
+    expect(r1).toMatchObject({ ok: true, pesan: expect.stringMatching(/revisi 1 dari 3/) });
+    expect(revisiTerpakai(sid, voxy, db)).toBe(1); // masih antre tetap dihitung
     expect(mintaRevisi(sid, voxy, { perintah: "Perlama 40 detik" }, db)).toMatchObject({ ok: false, pesan: expect.stringMatching(/masih membuat video/) });
     selesaikan("gagal");
-    expect(revisiGratisTerpakai(sid, voxy, db)).toBe(0); // gagal tidak dihitung
+    expect(revisiTerpakai(sid, voxy, db)).toBe(0); // gagal tidak dihitung
 
     for (let i = 1; i <= 3; i++) {
-      expect(mintaRevisi(sid, voxy, { perintah: `Perlama ${30 + i} detik` }, db)).toMatchObject({ ok: true, gratis: true });
+      expect(mintaRevisi(sid, voxy, { perintah: `Perlama ${30 + i} detik` }, db)).toMatchObject({ ok: true, pesan: expect.stringMatching(new RegExp(`revisi ${i} dari 3`)) });
       selesaikan();
     }
+    expect(mintaRevisi(sid, voxy, { perintah: "Pakai gaya mewah emas" }, db)).toEqual({ ok: false, pesan: pesanRevisiHabis(3) });
+    expect(pesanRevisiHabis(3)).toMatch(/^Batas 3 revisi video dengan Copilot untuk mobil ini sudah habis\./);
     expect(hitungVideo(sid, "pro", "Asia/Makassar", db)).toBe(videoAwal);
+    // "Simpan gaya" tetap bisa (tidak merakit video, tidak dihitung).
+    expect(mintaRevisi(sid, voxy, { perintah: "Simpan gaya ini untuk video berikutnya" }, db)).toMatchObject({ ok: true, jobId: null });
+    expect(revisiTerpakai(sid, voxy, db)).toBe(3);
 
-    const r4 = mintaRevisi(sid, voxy, { perintah: "Pakai gaya mewah emas" }, db);
-    expect(r4).toMatchObject({ ok: true, gratis: false, pesan: expect.stringMatching(/memakai 1 kuota/) });
-    expect(hitungVideo(sid, "pro", "Asia/Makassar", db)).toBe(videoAwal + 1);
+    // Batas dihitung per mobil, dan Starter memakai batas yang sama.
+    db.prepare("UPDATE showroom SET paket = 'starter' WHERE id = ?").run(sid);
+    const brio = (db.prepare("SELECT id FROM cars WHERE model = 'Brio'").get() as { id: number }).id;
+    versiMobil(brio, 1);
+    expect(mintaRevisi(sid, voxy, { perintah: "Matikan musik" }, db)).toEqual({ ok: false, pesan: pesanRevisiHabis(3) });
+    expect(mintaRevisi(sid, brio, { perintah: "Matikan musik" }, db)).toMatchObject({ ok: true, pesan: expect.stringMatching(/revisi 1 dari 3/) });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM pemakaian_video").get()).toEqual(pemakaianAwal);
+  });
+
+  it("Paket Gratis: revisi Copilot ditolak tanpa job/riwayat; paket berbayar yang habis ikut terkunci, versi lama tetap bisa dipakai, hitungan dilanjutkan setelah bayar lagi", () => {
+    versi("disetujui", 1);
+    const selesaikan = () => db.prepare("UPDATE jobs SET status = 'selesai' WHERE jenis = 'rara' AND status = 'antre'").run();
+    const jumlah = () => db.prepare("SELECT (SELECT COUNT(*) FROM jobs WHERE jenis = 'rara') AS job, (SELECT COUNT(*) FROM revisi_video) AS revisi").get();
+    expect(PESAN_REVISI_KHUSUS_BERBAYAR).toMatch(/daftar Paket Starter atau Pro/);
+
+    db.prepare("UPDATE showroom SET paket = 'gratis', paket_berakhir = NULL WHERE id = ?").run(sid);
+    const sebelum = jumlah();
+    for (const masukan of [
+      { perintah: "Matikan musik" },
+      { perintah: "Simpan gaya ini untuk video berikutnya" },
+      { perintah: "Ubah cepat", pengaturan: { ...awal, durasi_target: 40 }, ringkasan: "Durasi 40 detik" },
+    ]) expect(mintaRevisi(sid, voxy, masukan, db)).toEqual({ ok: false, pesan: PESAN_REVISI_KHUSUS_BERBAYAR });
+    expect(jumlah()).toEqual(sebelum);
+
+    // Pro aktif: 2 revisi, lalu masa aktif habis (kembali ke Gratis).
+    db.prepare("UPDATE showroom SET paket = 'pro', paket_berakhir = ? WHERE id = ?").run(new Date(Date.now() + 86_400_000).toISOString(), sid);
+    for (let i = 0; i < 2; i++) { expect(mintaRevisi(sid, voxy, { perintah: `Perlama ${35 + i} detik` }, db).ok).toBe(true); selesaikan(); }
+    versi("draf", 2, { ...awal, durasi_target: 40 });
+    db.prepare("UPDATE showroom SET paket_berakhir = ? WHERE id = ?").run(new Date(Date.now() - 1000).toISOString(), sid);
+    expect(mintaRevisi(sid, voxy, { perintah: "Matikan musik" }, db)).toEqual({ ok: false, pesan: PESAN_REVISI_KHUSUS_BERBAYAR });
+    expect(gunakanVersi(sid, voxy, 1, db).ok).toBe(true);
+    expect(daftarVersi(voxy, db)).toHaveLength(2);
+    expect(riwayatRevisi(sid, voxy, db)).toHaveLength(2);
+
+    // Bayar lagi: sisa revisi melanjutkan hitungan lama (revisi ke-3, lalu habis).
+    db.prepare("UPDATE showroom SET paket_berakhir = ? WHERE id = ?").run(new Date(Date.now() + 86_400_000).toISOString(), sid);
+    expect(mintaRevisi(sid, voxy, { perintah: "Matikan musik" }, db)).toMatchObject({ ok: true, pesan: expect.stringMatching(/revisi 3 dari 3/) });
     selesaikan();
-
-    // Kuota paket habis: revisi ke-5 ditolak dengan pesan jelas.
-    db.prepare("UPDATE showroom SET paket = 'gratis' WHERE id = ?").run(sid);
-    const isi = db.prepare("INSERT INTO pemakaian_video(showroom_id, car_id, job_id, waktu) VALUES (?, NULL, NULL, ?)");
-    for (let i = 0; i < 6; i++) isi.run(sid, sekarangIso());
-    expect(mintaRevisi(sid, voxy, { perintah: "Matikan musik" }, db)).toMatchObject({ ok: false, pesan: expect.stringMatching(/3 revisi gratis untuk mobil ini sudah terpakai/) });
+    expect(mintaRevisi(sid, voxy, { perintah: "Pakai transisi geser" }, db)).toEqual({ ok: false, pesan: pesanRevisiHabis(3) });
   });
 
   it("perintah tanpa perubahan tidak memakai jatah revisi atau kuota", async () => {
@@ -328,7 +366,7 @@ describe("Riwayat versi, gaya bawaan, dan kuota revisi (database)", () => {
     const riwayat = riwayatRevisi(sid, voxy, db);
     expect(riwayat[0]).toMatchObject({ status: "tanpa_perubahan", mode: "cadangan" });
     expect(riwayat[0].ringkasan).toMatch(/belum menemukan perubahan/);
-    expect(revisiGratisTerpakai(sid, voxy, db)).toBe(0);
+    expect(revisiTerpakai(sid, voxy, db)).toBe(0);
     expect(daftarVersi(voxy, db)).toHaveLength(1);
   });
 

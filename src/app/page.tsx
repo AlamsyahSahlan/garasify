@@ -11,12 +11,15 @@ import {
   Share2,
   Sparkles,
   UserPlus,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import { Logo, OrnamenMobil } from "@/components/logo";
 import { PratinjauBeranda } from "@/components/pratinjau-beranda";
 import { AGEN } from "@/lib/agen";
+import { formatRupiah } from "@/lib/format";
 import { NAMA_APLIKASI, SLOGAN_AWAL, SLOGAN_SOROT } from "@/lib/merek";
+import { PAKET as ATURAN_PAKET, fiturPaket, satuanHarga, type KodePaket } from "@/lib/paket";
 import type { Agen } from "@/lib/types";
 
 const PENJELASAN_AGEN: Record<Agen, { isi: string; Ikon: LucideIcon }> = {
@@ -33,29 +36,10 @@ const LANGKAH = [
   { judul: "Pasang iklan dan pantau", isi: "Unggah video dan teks promosi ke Instagram, TikTok, Facebook, dan OLX. Pembeli klik tautan dan langsung masuk ke bot Telegram, Anda pantau dari Dasbor.", Ikon: Share2 },
 ];
 
-const PAKET = [
-  {
-    nama: "Gratis",
-    keterangan: "Untuk mencoba semua agen di showroom Anda.",
-    harga: "Rp 0",
-    ajakan: "Mulai gratis",
-    batas: ["Maksimal 3 mobil aktif", "Maksimal 5 video iklan (total)", "1 akun pemilik, tanpa akun karyawan"],
-  },
-  {
-    nama: "Starter",
-    keterangan: "Untuk showroom yang rutin beriklan setiap minggu.",
-    harga: "Rp 79.000",
-    ajakan: "Pilih Starter",
-    batas: ["Maksimal 20 mobil aktif", "Maksimal 30 video iklan per bulan", "1 akun pemilik + 2 akun karyawan/penjual"],
-    unggulan: true,
-  },
-  {
-    nama: "Pro",
-    keterangan: "Untuk showroom dengan stok banyak dan tim penjual.",
-    harga: "Rp 149.000",
-    ajakan: "Pilih Pro",
-    batas: ["Mobil tanpa batas", "Maksimal 150 video iklan per bulan", "1 akun pemilik + 10 akun karyawan/penjual"],
-  },
+const KARTU_PAKET: { kode: KodePaket; keterangan: string; ajakan: string; unggulan?: boolean }[] = [
+  { kode: "gratis", keterangan: "Untuk mencoba semua agen di showroom Anda.", ajakan: "Mulai gratis" },
+  { kode: "starter", keterangan: "Untuk showroom yang rutin beriklan setiap minggu.", ajakan: "Pilih Starter", unggulan: true },
+  { kode: "pro", keterangan: "Untuk showroom dengan stok banyak dan tim penjual.", ajakan: "Pilih Pro" },
 ];
 
 const TAUTAN_NAV = [
@@ -207,38 +191,41 @@ export default function Beranda() {
               </p>
               <h2 id="j-harga" className="mt-3 text-balance text-3xl font-extrabold tracking-tight text-teks sm:text-4xl">Semua paket sudah termasuk kelima agen.</h2>
               <p className="mt-3 text-base leading-relaxed text-redup sm:text-lg">
-                Rara, Dimas, Fajar, Sinta, dan Lia aktif di setiap paket. Bedanya hanya pada batas mobil, video iklan, dan jumlah akun.
+                Rara, Dimas, Fajar, Sinta, dan Lia aktif di setiap paket. Bedanya pada batas mobil, video iklan, revisi video dengan Copilot, dan jumlah akun.
               </p>
             </div>
 
-            <div className="mx-auto mt-14 grid max-w-5xl items-center gap-5 lg:grid-cols-3">
-              {PAKET.map((p) => {
-                const gelap = !!p.unggulan;
+            <div className="mx-auto mt-14 grid max-w-5xl items-stretch gap-5 lg:grid-cols-3">
+              {KARTU_PAKET.map((k) => {
+                const p = ATURAN_PAKET[k.kode];
+                const gelap = !!k.unggulan;
                 return (
-                  <div key={p.nama} className={`relative flex flex-col p-7 ${gelap ? "kartu-gelap lg:-my-4 lg:py-11" : "kartu"}`}>
+                  <div key={p.kode} className={`relative flex flex-col p-7 ${gelap ? "kartu-gelap lg:-my-4 lg:py-11" : "kartu"}`}>
                     {gelap && (
                       <span className="absolute -top-3 left-7 rounded-full bg-[linear-gradient(180deg,#EBCF8E,#C9A35A)] px-3 py-1 text-[11px] font-bold text-[#1A1408] shadow-[0_6px_16px_-6px_rgba(201,163,90,0.8)]">
                         Paling direkomendasikan
                       </span>
                     )}
                     <h3 className={`text-lg font-bold ${gelap ? "text-white" : "text-teks"}`}>{p.nama}</h3>
-                    <p className={`mt-1.5 text-sm ${gelap ? "text-white/60" : "text-redup"}`}>{p.keterangan}</p>
+                    <p className={`mt-1.5 text-sm ${gelap ? "text-white/60" : "text-redup"}`}>{k.keterangan}</p>
                     <p className="mt-6 flex items-baseline gap-1.5">
-                      <span className={`text-4xl font-extrabold tracking-tight ${gelap ? "teks-emas" : "text-teks"}`}>{p.harga}</span>
-                      <span className={`text-sm ${gelap ? "text-white/45" : "text-samar"}`}>/ bulan</span>
+                      <span className={`text-4xl font-extrabold tracking-tight ${gelap ? "teks-emas" : "text-teks"}`}>{p.harga ? formatRupiah(p.harga) : "Rp 0"}</span>
+                      <span className={`text-sm ${gelap ? "text-white/45" : "text-samar"}`}>{satuanHarga(p)}</span>
                     </p>
                     <Link href="/daftar" className={`tombol mt-6 w-full py-2.5 ${gelap ? "tombol-emas" : "tombol-utama"}`}>
-                      {p.ajakan}
+                      {k.ajakan}
                     </Link>
                     <ul className={`mt-7 space-y-3 border-t pt-6 text-sm ${gelap ? "border-white/10 text-white/70" : "border-garis text-redup"}`}>
                       <li className={`flex items-start gap-2.5 font-semibold ${gelap ? "text-white" : "text-teks"}`}>
                         <Check size={16} className={`mt-0.5 shrink-0 ${gelap ? "text-emas-terang" : "text-utama"}`} aria-hidden="true" />
                         Kelima agen AI aktif
                       </li>
-                      {p.batas.map((b) => (
-                        <li key={b} className="flex items-start gap-2.5">
-                          <Check size={16} className={`mt-0.5 shrink-0 ${gelap ? "text-emas-terang" : "text-utama"}`} aria-hidden="true" />
-                          {b}
+                      {fiturPaket(p).map((f) => (
+                        <li key={f.teks} className={`flex items-start gap-2.5 ${f.ada ? "" : gelap ? "text-white/40" : "text-samar"}`}>
+                          {f.ada
+                            ? <Check size={16} className={`mt-0.5 shrink-0 ${gelap ? "text-emas-terang" : "text-utama"}`} aria-hidden="true" />
+                            : <X size={16} className={`mt-0.5 shrink-0 ${gelap ? "text-white/35" : "text-samar"}`} aria-hidden="true" />}
+                          <span>{f.ada ? f.teks : <><span className="sr-only">Tidak termasuk: </span>{f.teks}</>}</span>
                         </li>
                       ))}
                     </ul>
@@ -246,6 +233,9 @@ export default function Beranda() {
                 );
               })}
             </div>
+            <p className="mx-auto mt-10 max-w-2xl text-center text-sm text-samar">
+              Revisi video dengan Copilot dihitung per mobil dan tidak mengurangi jatah video iklan.
+            </p>
           </div>
         </section>
 
