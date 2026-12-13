@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Video demo Garasify</title>
+<link rel="icon" href="data:,">
 <meta name="description" content="Video demo Garasify: AI Agent Virtual Office untuk showroom mobil bekas, dari perintah sampai hasil.">
 <style>
   :root { color-scheme: dark; }
@@ -27,7 +28,7 @@
 <main>
   <h1>GARASI<span>FY</span> · Video demo</h1>
   <p>AI Agent Virtual Office untuk showroom mobil bekas. Lima agen AI bekerja dari perintah sampai hasil (3 menit 13 detik, ada suara).</p>
-  <video id="video" controls preload="metadata" playsinline poster="video-demo-sampul.jpg">
+  <video id="video" controls preload="metadata" playsinline poster="video-demo-poster.jpg">
     <source src="video-demo.mp4" type="video/mp4">
     Browser Anda tidak bisa memutar video ini. <a href="video-demo.mp4">Unduh videonya</a>.
   </video>
@@ -35,18 +36,18 @@
   <h2>Isi video (klik untuk loncat)</h2>
   <ol>
     <li><button data-t="0"><b>0:00</b>Pembuka dan halaman depan Garasify</button></li>
-    <li><button data-t="16"><b>0:16</b>Dasbor: nilai stok, chat masuk, calon pembeli, dan kunjungan</button></li>
-    <li><button data-t="28"><b>0:28</b>Masukan: isi data mobil dan klip dari HP, lalu Simpan dan buat video iklan</button></li>
+    <li><button data-t="18"><b>0:18</b>Dasbor: nilai stok, chat masuk, calon pembeli, dan kunjungan</button></li>
+    <li><button data-t="27"><b>0:27</b>Masukan: isi data mobil dan klip dari HP, lalu Simpan dan buat video iklan</button></li>
     <li><button data-t="40"><b>0:40</b>Hasil Rara: video iklan tegak siap diunggah ke Story, Reels, dan TikTok</button></li>
-    <li><button data-t="60"><b>1:00</b>Revisi dengan Copilot: pemilik menulis perintah revisi di kolom chat</button></li>
+    <li><button data-t="62"><b>1:02</b>Revisi dengan Copilot: pemilik menulis perintah revisi di kolom chat</button></li>
     <li><button data-t="84"><b>1:24</b>Hasil revisi: Versi 3 bergaya mewah emas dengan info kredit uang muka 20%</button></li>
-    <li><button data-t="100"><b>1:40</b>Chat pembeli: Dimas menjawab stok, Fajar menghitung cicilan, tawar harga diteruskan ke pemilik</button></li>
-    <li><button data-t="120"><b>2:00</b>Hitung cicilan di halaman detail mobil</button></li>
+    <li><button data-t="101"><b>1:41</b>Chat pembeli: Dimas menjawab stok, Fajar menghitung cicilan, tawar harga diteruskan ke pemilik</button></li>
+    <li><button data-t="122"><b>2:02</b>Hitung cicilan di halaman detail mobil</button></li>
     <li><button data-t="132"><b>2:12</b>Sinta: jadwal kunjungan, pengingat, dan kabar mobil pengganti</button></li>
-    <li><button data-t="140"><b>2:20</b>Kantor Virtual 3D: lima agen bekerja, klik agen untuk memberi perintah</button></li>
+    <li><button data-t="141"><b>2:21</b>Kantor Virtual 3D: lima agen bekerja, klik agen untuk memberi perintah</button></li>
     <li><button data-t="160"><b>2:40</b>Laporan Lia: grafik, ringkasan, dan saran harian</button></li>
     <li><button data-t="168"><b>2:48</b>Paket langganan: Gratis, Starter, dan Pro</button></li>
-    <li><button data-t="188"><b>3:08</b>Penutup</button></li>
+    <li><button data-t="187"><b>3:07</b>Penutup</button></li>
   </ol>
 
   <footer>Kode dan cara menjalankan: <a href="https://github.com/AlamsyahSahlan/garasify">github.com/AlamsyahSahlan/garasify</a></footer>
@@ -56,7 +57,7 @@
   document.querySelectorAll("button[data-t]").forEach((tombol) => {
     tombol.addEventListener("click", () => {
       video.currentTime = Number(tombol.dataset.t);
-      video.play();
+      video.play().catch(() => {});
       video.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   });

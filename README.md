@@ -63,18 +63,18 @@ Klik gambar di atas untuk menonton di browser (3 menit 13 detik, ada suara). Bis
 | Menit | Yang ditampilkan |
 | --- | --- |
 | 0:00 | Pembuka dan halaman depan Garasify |
-| 0:16 | **Dasbor**: nilai stok, chat masuk, calon pembeli, dan kunjungan |
-| 0:28 | **Masukan**: isi data mobil dan klip dari HP, lalu tekan **Simpan dan buat video iklan** |
+| 0:18 | **Dasbor**: nilai stok, chat masuk, calon pembeli, dan kunjungan |
+| 0:27 | **Masukan**: isi data mobil dan klip dari HP, lalu tekan **Simpan dan buat video iklan** |
 | 0:40 | **Hasil Rara**: video iklan tegak siap diunggah ke Story, Reels, dan TikTok |
-| 1:00 | **Revisi dengan Copilot**: pemilik menulis perintah revisi di kolom chat |
+| 1:02 | **Revisi dengan Copilot**: pemilik menulis perintah revisi di kolom chat |
 | 1:24 | **Hasil revisi**: Versi 3 bergaya mewah emas dengan info kredit uang muka 20% |
-| 1:40 | **Chat pembeli**: Dimas menjawab stok, Fajar menghitung cicilan, dan tawar harga diteruskan ke pemilik |
-| 2:00 | **Hitung cicilan** di halaman detail mobil |
+| 1:41 | **Chat pembeli**: Dimas menjawab stok, Fajar menghitung cicilan, dan tawar harga diteruskan ke pemilik |
+| 2:02 | **Hitung cicilan** di halaman detail mobil |
 | 2:12 | **Sinta**: jadwal kunjungan, pengingat, dan kabar mobil pengganti |
-| 2:20 | **Kantor Virtual 3D**: lima agen bekerja, klik agen untuk melihat riwayat dan memberi perintah |
+| 2:21 | **Kantor Virtual 3D**: lima agen bekerja, klik agen untuk melihat riwayat dan memberi perintah |
 | 2:40 | **Laporan Lia**: grafik, ringkasan, dan saran harian |
 | 2:48 | **Paket langganan**: Gratis, Starter, dan Pro |
-| 3:08 | Penutup |
+| 3:07 | Penutup |
 
 ## Fitur utama
 
