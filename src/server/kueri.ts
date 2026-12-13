@@ -38,7 +38,7 @@ export function aktivitasTerbaru(sid: number, batas = 20, agen?: Agen, db: Db = 
   return db.prepare("SELECT * FROM agent_activity WHERE showroom_id = ? ORDER BY waktu DESC, id DESC LIMIT ?").all(sid, batas) as AgentActivity[];
 }
 
-export type LeadRingkas = Lead & { car_nama: string | null; pesan_terakhir: string | null; waktu_terakhir: string | null; belum_dibaca: number };
+export type LeadRingkas = Lead & { car_nama: string | null; pesan_terakhir: string | null; lampiran_terakhir: string | null; waktu_terakhir: string | null; belum_dibaca: number };
 
 const SQL_BELUM_DIBACA = "(l.terakhir_pesan_masuk IS NOT NULL AND l.terakhir_pesan_masuk > COALESCE(l.dibaca_pada, ''))";
 
@@ -71,6 +71,7 @@ export function daftarLead(sid: number, filter: FilterLead = {}, db: Db = getDb(
   if (filter.sumber === "telegram" || filter.sumber === "manual") { syarat.push("l.sumber = ?"); nilai.push(filter.sumber); }
   return db.prepare(`SELECT l.*, (c.merek || ' ' || c.model || ' ' || c.tahun) AS car_nama, ${SQL_BELUM_DIBACA} AS belum_dibaca,
     (SELECT isi FROM messages m WHERE m.lead_id = l.id ORDER BY m.id DESC LIMIT 1) AS pesan_terakhir,
+    (SELECT lampiran_path FROM messages m WHERE m.lead_id = l.id ORDER BY m.id DESC LIMIT 1) AS lampiran_terakhir,
     (SELECT waktu FROM messages m WHERE m.lead_id = l.id ORDER BY m.id DESC LIMIT 1) AS waktu_terakhir
     FROM leads l LEFT JOIN cars c ON c.id = l.car_id_diminati
     WHERE ${syarat.join(" AND ")}

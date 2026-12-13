@@ -2,6 +2,7 @@ import { statSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { Bot, GrammyError, InlineKeyboard, InputFile, Keyboard } from "grammy";
 import type { Message, Tombol } from "@/lib/types";
+import { jenisLampiran, namaBerkasLampiran } from "@/lib/lampiran";
 import { deskripsiBot, keHtmlTelegram, saringUpdate, type UpdateRingkas } from "@/lib/telegram-aturan";
 import { getSetelan, setSetelan, type Db } from "@/server/db";
 import { pathDisk } from "@/server/media";
@@ -164,15 +165,18 @@ export class PengelolaTelegram {
     return denganRetry(() => bot.api.sendMessage(chatId, keHtmlTelegram(isi).slice(0, 4000) || ".", { parse_mode: "HTML", reply_markup: keyboard(tombol) }));
   }
 
-  /** Mengirim satu pesan antrean: kirim status mengetik lalu langsung kirim teks/foto/video/lokasi tanpa jeda buatan. */
+  /** Mengirim satu pesan antrean: kirim status mengetik lalu langsung kirim teks/foto/video/dokumen/lokasi tanpa jeda buatan. */
   async kirimPesan(pesan: Message, chatId: string): Promise<string> {
     if (!this.bot) throw new Error("Bot belum tersambung.");
     const bot = this.bot;
     const tombol = pesan.tombol_json ? (JSON.parse(pesan.tombol_json) as Tombol[]) : null;
     const media = pesan.lampiran_path && !pesan.lampiran_path.startsWith("lokasi:") ? pesan.lampiran_path : null;
-    const foto = !!media && /\.(jpe?g|png|webp)$/i.test(media);
-    const suara = !!media && /\.(ogg|oga|opus|mp3|m4a|wav)$/i.test(media);
-    await bot.api.sendChatAction(chatId, media ? (foto ? "upload_photo" : suara ? "upload_voice" : "upload_video") : "typing").catch(() => undefined);
+    const jenis = jenisLampiran(media);
+    const foto = jenis === "foto";
+    const suara = jenis === "suara";
+    // Telegram hanya memutar MP4/MOV sebagai video; WEBM dan berkas kantor dikirim sebagai dokumen dengan nama aslinya.
+    const dokumen = jenis === "dokumen" || (jenis === "video" && !/\.(mp4|mov|m4v)$/i.test(media!));
+    await bot.api.sendChatAction(chatId, media ? (foto ? "upload_photo" : suara ? "upload_voice" : dokumen ? "upload_document" : "upload_video") : "typing").catch(() => undefined);
     if (media && suara) {
       // Pesan suara pembeli yang diteruskan ke pemilik.
       const file = pathDisk(media);
@@ -191,12 +195,16 @@ export class PengelolaTelegram {
       if (ukuran < (foto ? BATAS_FOTO : BATAS_VIDEO)) {
         const caption = keHtmlTelegram(pesan.isi);
         const muatCaption = caption.length <= 1000;
-        const opsi = { caption: muatCaption ? caption : undefined, parse_mode: "HTML" as const, reply_markup: muatCaption ? keyboard(tombol) : undefined };
+        const opsi = { caption: muatCaption && caption ? caption : undefined, parse_mode: "HTML" as const, reply_markup: muatCaption ? keyboard(tombol) : undefined };
         const simpanan = getSetelan(this.sid, `tg_file:${media}`, this.db);
         const kirim = async (sumber: string | InputFile) => {
           if (foto) {
             const hasil = await bot.api.sendPhoto(chatId, sumber, opsi);
             return { id: hasil.message_id, fileId: hasil.photo.at(-1)?.file_id };
+          }
+          if (dokumen) {
+            const hasil = await bot.api.sendDocument(chatId, typeof sumber === "string" ? sumber : new InputFile(file, namaBerkasLampiran(media)), opsi);
+            return { id: hasil.message_id, fileId: hasil.document?.file_id };
           }
           const hasil = await bot.api.sendVideo(chatId, sumber, { ...opsi, supports_streaming: true });
           return { id: hasil.message_id, fileId: hasil.video?.file_id };

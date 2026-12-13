@@ -1,16 +1,25 @@
+import { Download, FileSpreadsheet, FileText } from "lucide-react";
+import { ekstensi, jenisLampiran, namaBerkasLampiran } from "@/lib/lampiran";
 import { urlMedia } from "@/lib/media";
 
 /** Menampilkan isi pesan: blok ``` sebagai tabel monospace, lampiran foto, video, suara, dokumen, atau peta. */
 export function IsiPesan({ isi, lampiran }: { isi: string; lampiran?: string | null }) {
   const bagian = isi.split("```");
-  const foto = !!lampiran && /\.(jpe?g|png|webp)$/i.test(lampiran);
-  const video = !!lampiran && /\.(mp4|mov|webm)$/i.test(lampiran);
-  const suara = !!lampiran && /\.(ogg|oga|mp3|m4a|wav)$/i.test(lampiran);
+  const jenis = jenisLampiran(lampiran);
+  const foto = jenis === "foto";
+  const video = jenis === "video";
+  const suara = jenis === "suara";
   // Video iklan tegak buatan Rara punya gambar sampul (.jpg); klip asli tidak.
   const iklanTegak = video && /\/iklan\/.+-tegak\.mp4$/.test(urlMedia(lampiran!));
+  const namaDokumen = jenis === "dokumen" ? namaBerkasLampiran(lampiran!) : "";
+  const IkonDokumen = /^(xls|xlsx|csv)$/.test(ekstensi(namaDokumen)) ? FileSpreadsheet : FileText;
   return (
     <div className="space-y-2">
-      {foto && <img src={urlMedia(lampiran)} alt="Lampiran foto" className="w-full max-w-sm rounded-k border border-garis" />}
+      {foto && (
+        <a href={urlMedia(lampiran)} target="_blank" rel="noreferrer" title="Buka foto ukuran penuh" className="block">
+          <img src={urlMedia(lampiran)} alt="Lampiran foto" className="w-full max-w-sm rounded-k border border-garis" />
+        </a>
+      )}
       {bagian.map((b, i) => {
         const teks = b.replace(/^\n|\n$/g, "");
         if (!teks) return null;
@@ -27,7 +36,7 @@ export function IsiPesan({ isi, lampiran }: { isi: string; lampiran?: string | n
       {video && (
         iklanTegak
           ? (
-            <video controls preload="metadata" playsInline poster={urlMedia(lampiran.replace(/\.mp4$/, ".jpg"))} className="aspect-[9/16] w-44 rounded-k border border-garis bg-netral">
+            <video controls preload="metadata" playsInline poster={urlMedia(lampiran!.replace(/\.mp4$/, ".jpg"))} className="aspect-[9/16] w-44 rounded-k border border-garis bg-netral">
               <source src={urlMedia(lampiran)} type="video/mp4" />
             </video>
           )
@@ -37,8 +46,17 @@ export function IsiPesan({ isi, lampiran }: { isi: string; lampiran?: string | n
             </video>
           )
       )}
-      {lampiran && !foto && !video && !suara && !lampiran.startsWith("lokasi:") && (
-        <a href={urlMedia(lampiran)} download className="tombol py-1 text-xs">Unduh lampiran</a>
+      {jenis === "dokumen" && (
+        <div className="flex max-w-sm items-center gap-2.5 rounded-k border border-garis bg-panel px-3 py-2">
+          <IkonDokumen size={22} className="shrink-0 text-utama" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold" title={namaDokumen}>{namaDokumen}</span>
+            <span className="block text-[11px] uppercase text-samar">Dokumen {ekstensi(namaDokumen)}</span>
+          </span>
+          <a href={urlMedia(lampiran)} download={namaDokumen} className="tombol px-2 py-1 text-xs" aria-label={`Unduh ${namaDokumen}`}>
+            <Download size={14} aria-hidden="true" />Unduh
+          </a>
+        </div>
       )}
     </div>
   );

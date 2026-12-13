@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { aksiAmbilAlih, aksiBalasManual, aksiStatusLead } from "@/app/aksi";
+import { aksiAmbilAlih, aksiStatusLead } from "@/app/aksi";
+import { BalasPembeli } from "@/components/balas-pembeli";
 import { IsiPesan } from "@/components/isi-pesan";
 import { Penyegar } from "@/components/penyegar";
 import { TombolKirim } from "@/components/tombol-kirim";
 import { JudulHalaman, Kosong, Lencana, StatusLeadLencana } from "@/components/ui";
 import { LABEL_PENGIRIM, LABEL_STATUS_LEAD } from "@/lib/agen";
 import { formatRupiah } from "@/lib/format";
+import { labelLampiran } from "@/lib/lampiran";
 import type { Tombol } from "@/lib/types";
 import { STATUS_LEAD } from "@/lib/types";
 import { formatTanggalJam, relatif } from "@/lib/waktu";
@@ -78,7 +80,7 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
           {adaFilter && <Link href="/pembeli" className="tombol">Reset</Link>}
         </div>
       </form>
-      <div className="grid gap-4 lg:grid-cols-[300px_1fr] xl:grid-cols-[300px_1fr_280px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_280px]">
         <section className="kartu max-h-[75vh] overflow-y-auto" aria-label="Daftar calon pembeli">
           <p className="flex items-center justify-between border-b border-garis px-3 py-2 text-xs font-semibold text-samar"><span>{leads.length} calon pembeli{adaFilter ? " cocok" : ""}</span>{jumlahBaru > 0 && <span className="text-utama">{jumlahBaru} chat baru</span>}</p>
           {leads.length === 0 ? <Kosong>{status === "belum_dibaca" ? "Semua chat sudah Anda buka." : adaFilter ? "Tidak ada calon pembeli yang cocok dengan pencarian." : "Belum ada calon pembeli."}</Kosong> : (
@@ -92,7 +94,7 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
                       <span className={`flex-1 truncate text-sm ${l.belum_dibaca ? "font-extrabold text-teks" : "font-semibold"}`}>{l.nama}</span>
                       <span className="text-[11px] text-samar">{l.waktu_terakhir ? relatif(l.waktu_terakhir, new Date().getTime(), zona) : ""}</span>
                     </div>
-                    <p className="truncate text-xs text-redup">{l.pesan_terakhir?.replace(/```[\s\S]*?```/g, "[tabel]") ?? "-"}</p>
+                    <p className="truncate text-xs text-redup">{l.pesan_terakhir?.replace(/```[\s\S]*?```/g, "[tabel]") || labelLampiran(l.lampiran_terakhir) || "-"}</p>
                     <div className="mt-1 flex flex-wrap gap-1">
                       <StatusLeadLencana status={l.status} />
                       <Lencana>{LABEL_SUMBER[l.sumber] ?? l.sumber}</Lencana>
@@ -146,12 +148,7 @@ export default async function HalamanPembeli({ searchParams }: { searchParams: P
                   );
                 })}
               </ol>
-              <form action={aksiBalasManual} className="flex gap-2 border-t border-garis p-3">
-                <input type="hidden" name="lead_id" value={lead.id} />
-                <label className="sr-only" htmlFor="isi-balasan">Balasan pemilik</label>
-                <textarea id="isi-balasan" name="isi" rows={2} required maxLength={2000} className="masukan flex-1" placeholder={lead.telegram_chat_id ? "Tulis balasan. Terkirim ke Telegram pembeli sebagai pemilik." : "Tulis balasan sebagai pemilik."} />
-                <TombolKirim className="tombol tombol-utama self-end">Kirim</TombolKirim>
-              </form>
+              <BalasPembeli key={lead.id} leadId={lead.id} telegram={!!lead.telegram_chat_id} />
             </>
           )}
         </section>

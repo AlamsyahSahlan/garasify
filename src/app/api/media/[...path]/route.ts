@@ -10,7 +10,10 @@ const JENIS: Record<string, string> = {
   ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm",
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
   ".ogg": "audio/ogg", ".oga": "audio/ogg", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav",
-  ".pdf": "application/pdf",
+  ".pdf": "application/pdf", ".txt": "text/plain; charset=utf-8", ".csv": "text/csv; charset=utf-8", ".m4v": "video/mp4",
+  ".doc": "application/msword", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".xls": "application/vnd.ms-excel", ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".ppt": "application/vnd.ms-powerpoint", ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 };
 
 /** Menyajikan media dari ./data/media dengan dukungan Range (pemutar video). Media showroom lain tidak bisa dibuka. */

@@ -37,6 +37,15 @@ Agar pembeli tidak telanjur datang saat mobil sudah dipesan atau terjual (semua 
 - **Ubah status mobil** (halaman detail mobil, atau tombol **Membeli** di Jadwal) memakai satu fungsi pusat `perbaruiStatusMobil` (`src/agents/antrean.ts`). Saat mobil menjadi **Dipesan** atau **Terjual**, jadwal kunjungan aktif pembeli lain otomatis dibatalkan (pengingat H-1 tidak terkirim), lalu Sinta mengabari mereka di Telegram beserta 2–3 mobil pengganti (transmisi sama, harga terdekat). Pilih **Pembeli yang memesan/membeli** agar jadwal pembeli tersebut tidak ikut dibatalkan. Kejadian ini tercatat di linimasa; pembeli tanpa Telegram ditandai perlu dihubungi lewat telepon.
 - **Mobil pengganti dan daftar tunggu**: pembeli yang membuka atau menanyakan mobil dipesan/terjual langsung mendapat mobil pengganti. Untuk mobil dipesan ada tombol **Ingatkan jika batal dipesan** (disimpan di tabel `car_waitlist`); saat mobil kembali **Tersedia**, Sinta otomatis mengabari mereka sekali beserta harga dan tombol **Jadwalkan kunjungan**. Mobil terjual tidak bisa dijadwalkan kunjungan, dan pengingat 24 jam Sinta tidak pernah menyebut mobil yang sudah dipesan/terjual sebagai "masih tersedia".
 
+### Kirim foto, video, dan dokumen dari chat Pembeli
+
+Kolom balasan di halaman **Pembeli** bekerja seperti WhatsApp/Instagram. Pemilik dan karyawan bisa mengirim teks dan lampiran ke calon pembeli. Lampiran dikirim lewat bot Telegram showroom tanpa biaya tambahan.
+
+- **Cara melampirkan**: tekan ikon klip, tempel gambar (Ctrl+V), atau seret berkas ke kolom balasan. Maksimal 5 berkas sekali kirim. Pratinjau tampil sebelum dikirim dan bisa dibatalkan dengan tombol ×. Teks yang ditulis menjadi keterangan berkas pertama.
+- **Format dan ukuran** (batas Bot API Telegram): foto JPG/PNG/WEBP maksimal 10 MB. Video MP4/MOV/WEBM maksimal 50 MB. Dokumen PDF, Word, Excel, PowerPoint, TXT, atau CSV maksimal 50 MB. Contoh: brosur PDF, rincian kredit Excel, atau foto bukti servis.
+- **Keamanan**: isi berkas diperiksa harus cocok dengan jenisnya, jadi berkas palsu yang diganti namanya akan ditolak. Format berbahaya seperti HTML, SVG, atau program juga ditolak. Berkas disimpan di `data/media/unggahan/pemilik/<showroom>` dan hanya bisa dibuka pengguna showroom itu.
+- **Di Telegram pembeli**: foto terkirim sebagai foto, video MP4/MOV sebagai video, lalu dokumen dan WEBM sebagai berkas dengan nama aslinya. Di web, dokumen tampil sebagai kartu dengan tombol **Unduh**, dan daftar chat menampilkan pratinjau seperti "Dokumen: brosur.pdf".
+
 Satu website Garasify bisa dipakai **banyak showroom**. Setiap showroom punya data sendiri (mobil, pembeli, chat, jadwal, laporan), bot Telegram sendiri, zona waktu sendiri, dan paket langganan sendiri. Pengguna showroom A tidak bisa melihat, mengubah, atau mencari data maupun media showroom B.
 
 ### Akun pemilik dan karyawan
@@ -203,7 +212,7 @@ Di HP muncul tombol arah sentuh di layar. Tombol gerak tidak diambil alih saat m
 6. **Simulasi kredit**. Tekan **Simulasi kredit**, pilih **Uang muka 15%–30%** atau ketik langsung (mis. "DP 50 juta"). Fajar mengirim cicilan 1–5 tahun.
 7. **Tindak lanjut & jadwal** (30 detik). Di Kantor Virtual, klik meja Sinta, tekan **Jalankan sekarang**, atau ketik langsung waktu kunjungan di Telegram (mis. **"besok jam 3 sore"**). Jadwal otomatis muncul di **Jadwal**.
 8. **Laporan** (30 detik). Klik meja Lia atau buka **Laporan**, tekan **Buat laporan sekarang**. Laporan muncul (dan terkirim ke Telegram pemilik bila tertaut).
-9. Tutup dengan **Pembeli**: semua percakapan berlabel pengirim, tombol **Saya balas sendiri**, dan balasan manual.
+9. Tutup dengan **Pembeli**: semua percakapan berlabel pengirim, tombol **Saya balas sendiri**, dan balasan manual (bisa melampirkan foto, video, atau dokumen).
 
 ## Struktur singkat
 
