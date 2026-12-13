@@ -83,10 +83,11 @@ Disetujui berarti paket langsung aktif 30 hari (diperpanjang dari tanggal berakh
 
 ## Menjalankan
 
-Syarat: Windows, Node.js 22.5 atau lebih baru (disarankan versi terbaru), koneksi internet untuk `npm install`.
+Syarat: Windows, Node.js 22.5 atau lebih baru (disarankan versi terbaru), Git, dan koneksi internet untuk `npm install`.
 
 ```powershell
-cd D:\Alam\garasi-pintar
+git clone https://github.com/AlamsyahSahlan/garasify.git
+cd garasify
 npm install
 npm run demo
 ```
