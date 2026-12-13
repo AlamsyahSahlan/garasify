@@ -56,9 +56,9 @@ Contoh dari masukan sampai hasil:
 
 ## Video demo
 
-[![Tonton video demo Garasify](docs/video-demo-sampul.jpg)](docs/video-demo.mp4)
+[![Tonton video demo Garasify](docs/video-demo-sampul.jpg)](https://alamsyahsahlan.github.io/garasify/)
 
-Klik gambar di atas untuk menonton (3 menit 13 detik, ada suara). Isi video, dari perintah sampai hasil:
+Klik gambar di atas untuk menonton di browser (3 menit 13 detik, ada suara). Bisa juga [unduh videonya](https://github.com/AlamsyahSahlan/garasify/raw/main/docs/video-demo.mp4). Isi video, dari perintah sampai hasil:
 
 | Menit | Yang ditampilkan |
 | --- | --- |
@@ -304,7 +304,7 @@ src/components   komponen tampilan, termasuk Kantor Virtual 3D
 scripts          perintah npm (demo, seed, admin, reset sandi)
 tests            tes otomatis
 public/demo      foto dan video mobil contoh
-docs             video demo dan gambar sampulnya
+docs             video demo, gambar sampul, dan halaman pemutar (GitHub Pages)
 data/            database dan media (dibuat otomatis, tidak diunggah ke GitHub)
 ```
 
