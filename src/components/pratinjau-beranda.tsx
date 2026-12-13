@@ -43,6 +43,8 @@ const AKTIVITAS_MINI = [
   { huruf: "F", warna: "bg-emas-muda text-[#995C16]", teks: "Simulasi cicilan 4 tahun terkirim", waktu: "20 mnt" },
   { huruf: "L", warna: "bg-[#FBF0F4] text-[#9E2B57]", teks: "Laporan harian siap dibaca", waktu: "1 jam" },
   { huruf: "D", warna: "bg-utama-muda text-utama", teks: "Mengirim video HR-V ke Andi", waktu: "1 jam" },
+  { huruf: "S", warna: "bg-[#E8F6F4] text-[#0E6E64]", teks: "Pengingat H-1 terkirim ke Rina", waktu: "2 jam", layarBesar: true },
+  { huruf: "R", warna: "bg-[#F3EFFC] text-[#5B3EB8]", teks: "Teks iklan OLX Brio 2020 siap", waktu: "3 jam", layarBesar: true },
 ];
 
 const HARI_MINI = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
@@ -193,8 +195,8 @@ function LayarDasbor() {
             <div className="flex min-h-0 flex-col rounded-lg border border-garis bg-panel p-2.5 shadow-[0_1px_2px_rgba(20,32,27,0.04)]">
               <p className="text-[10px] font-bold">Aktivitas Agen</p>
               <ul className="mt-1.5 flex-1 divide-y divide-garis overflow-hidden">
-                {AKTIVITAS_MINI.map(({ huruf, warna, teks, waktu }) => (
-                  <li key={teks} className="flex items-center gap-1.5 py-[5px]">
+                {AKTIVITAS_MINI.map(({ huruf, warna, teks, waktu, layarBesar }) => (
+                  <li key={teks} className={`${layarBesar ? "hidden xl:flex" : "flex"} items-center gap-1.5 py-[5px]`}>
                     <span className={`inline-flex size-[18px] shrink-0 items-center justify-center rounded-full text-[8.5px] font-bold ${warna}`}>{huruf}</span>
                     <span className="min-w-0 flex-1 truncate text-[9px] text-redup">{teks}</span>
                     <span className="shrink-0 text-[8px] text-samar">{waktu}</span>
@@ -209,18 +211,21 @@ function LayarDasbor() {
   );
 }
 
-function Laptop() {
+function Komputer() {
   return (
     <div>
-      <div className="relative mx-auto w-[88%] rounded-t-[20px] rounded-b-[4px] border border-[#3A3C42] bg-[linear-gradient(180deg,#2F3136_0%,#17181B_100%)] px-[11px] pb-[11px] pt-[18px] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-        <span className="absolute left-1/2 top-[7px] size-[5px] -translate-x-1/2 rounded-full bg-[#4A4C52]" />
-        <div className="aspect-[16/10] overflow-hidden rounded-[6px] border border-black/60 bg-panel">
+      <div className="relative rounded-[18px] border border-[#3A3C42] bg-[linear-gradient(180deg,#2C2E33_0%,#151619_100%)] px-[9px] pt-[9px] shadow-[0_30px_60px_-28px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
+        <span className="absolute left-1/2 top-[3px] size-[4px] -translate-x-1/2 rounded-full bg-[#4A4C52]" />
+        <div className="aspect-video overflow-hidden rounded-[8px] border border-black/60 bg-panel">
           <LayarDasbor />
         </div>
+        <div className="flex h-[28px] items-center justify-center">
+          <span className="text-[8px] font-bold tracking-[0.42em] text-emas-terang/55">GARASIFY</span>
+        </div>
       </div>
-      <div className="relative h-4 rounded-b-[18px] rounded-t-[2px] border border-t-0 border-[#2A2C31] bg-[linear-gradient(180deg,#45474D_0%,#26282C_55%,#141518_100%)] shadow-[0_40px_60px_-24px_rgba(0,0,0,0.8)]">
-        <span className="absolute left-1/2 top-0 h-1.5 w-[15%] -translate-x-1/2 rounded-b-lg bg-[#16171A]" />
-      </div>
+      {/* Penyangga monitor: leher dan alas. */}
+      <div className="mx-auto h-[64px] w-[15%] bg-[linear-gradient(90deg,#141518_0%,#3A3C42_42%,#2C2E33_62%,#121316_100%)] [clip-path:polygon(16%_0,84%_0,100%_100%,0_100%)]" />
+      <div className="mx-auto h-[11px] w-[36%] rounded-full border border-[#3A3C42] bg-[linear-gradient(180deg,#4A4C52_0%,#26282C_55%,#141518_100%)] shadow-[0_18px_30px_-10px_rgba(0,0,0,0.9)]" />
     </div>
   );
 }
@@ -307,18 +312,22 @@ function Ponsel() {
   );
 }
 
-/** Ilustrasi beranda: laptop berisi Dasbor Garasify dan ponsel berisi balasan otomatis Dimas di Telegram. */
+/**
+ * Ilustrasi beranda: monitor komputer berisi Dasbor Garasify dan ponsel (lebih kecil, berdiri di depan sisi kanan monitor)
+ * berisi balasan otomatis Dimas di Telegram. Di layar kecil hanya ponsel yang tampil.
+ */
 export function PratinjauBeranda() {
   return (
     <div
       role="img"
-      aria-label="Pratinjau Dasbor Garasify di laptop dan balasan otomatis Dimas di Telegram pada ponsel"
+      aria-label="Pratinjau Dasbor Garasify di komputer dan balasan otomatis Dimas di Telegram pada ponsel"
       className="relative mx-auto max-w-[1080px] select-none"
     >
-      <div className="hidden lg:mr-[196px] lg:block">
-        <Laptop />
+      <div className="hidden lg:block lg:w-[82%]">
+        <Komputer />
       </div>
-      <div className="mx-auto w-fit lg:absolute lg:-bottom-6 lg:right-0 lg:origin-bottom-right lg:scale-[0.86] xl:scale-100">
+      <div aria-hidden="true" className="absolute inset-x-[6%] -bottom-4 hidden h-8 rounded-full bg-black/45 blur-2xl lg:block" />
+      <div className="mx-auto w-fit lg:absolute lg:-bottom-3 lg:right-0 lg:origin-bottom-right lg:scale-[0.7] xl:scale-[0.78]">
         <Ponsel />
       </div>
     </div>
