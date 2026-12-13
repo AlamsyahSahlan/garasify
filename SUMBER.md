@@ -36,6 +36,36 @@ Sumber: Wikimedia Commons (foto asli, lisensi bebas). Foto diperkecil ke lebar m
 
 Lisensi: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
+### Foto berseri: beberapa sudut dari satu mobil yang sama
+
+Agar video Rara dari foto berisi banyak adegan (bukan satu foto diam), dua Avanza di data demo memakai seri foto dari **satu mobil yang sama** di Wikimedia Commons (tanggal unduh **13 Desember 2026**). Semua foto diperkecil ke lebar maksimal 1600 px. Lisensi: CC BY-SA 4.0; versi yang diubah di bawah ini dibagikan dengan lisensi yang sama.
+
+**Toyota Avanza 2021, Putih, matic** (`avanza-2021-*.jpg`). Seri "2019 Toyota Avanza 1.5 S+" oleh **Bindydad123**, difoto di ruang pamer S&D Tama, Penang, Malaysia (25 Desember 2019). Generasi dan model sama dengan Avanza 2021 (facelift 2019–2021), transmisi otomatis; warna data mobil disamakan menjadi Putih. Tulisan kecil nama dealer di pelat depan dan belakang ditutup warna latar pelat.
+
+| Berkas | Label | Sumber |
+| --- | --- | --- |
+| `avanza-2021-depan.jpg` | depan | https://commons.wikimedia.org/wiki/File:2019_Toyota_Avanza_1.5_S%2B_(83).jpg |
+| `avanza-2021-samping.jpg` | samping | https://commons.wikimedia.org/wiki/File:2019_Toyota_Avanza_1.5_S%2B_(47).jpg |
+| `avanza-2021-belakang.jpg` | belakang | https://commons.wikimedia.org/wiki/File:2019_Toyota_Avanza_1.5_S%2B_(46).jpg |
+| `avanza-2021-interior.jpg` | interior | https://commons.wikimedia.org/wiki/File:2019_Toyota_Avanza_1.5_S%2B_(53).jpg |
+| `avanza-2021-dasbor.jpg` | dasbor | https://commons.wikimedia.org/wiki/File:2019_Toyota_Avanza_1.5_S%2B_(60).jpg |
+| `avanza-2021-transmisi.jpg` | lainnya | https://commons.wikimedia.org/wiki/File:2019_Toyota_Avanza_1.5_S%2B_(77).jpg |
+| `avanza-2021-velg.jpg` | lainnya | https://commons.wikimedia.org/wiki/File:2019_Toyota_Avanza_1.5_S%2B_(7).jpg |
+
+**Toyota Avanza 2022, Silver, 1.5 G CVT** (`avanza-2022-*.jpg`). Seri "2021 Toyota Avanza 1.5 G Toyota Safety Sense W101RE" oleh **オーバードライブ83** (generasi W100, tipe 1.5 G sama dengan data mobil). Orang di latar belakang foto depan diburamkan; stiker promosi dealer di kaca belakang dihapus. Foto `avanza.jpg` lama tetap dipakai mobil contoh saat mendaftar.
+
+| Berkas | Label | Sumber |
+| --- | --- | --- |
+| `avanza-2022-depan.jpg` | depan | https://commons.wikimedia.org/wiki/File:2021_Toyota_Avanza_1.5_G_Toyota_Safety_Sense_W101RE_(20211227)_01.jpg |
+| `avanza-2022-belakang.jpg` | belakang | https://commons.wikimedia.org/wiki/File:2021_Toyota_Avanza_1.5_G_Toyota_Safety_Sense_W101RE_(20211227)_02.jpg |
+| `avanza-2022-interior.jpg` | interior | https://commons.wikimedia.org/wiki/File:2021_Toyota_Avanza_1.5_G_Toyota_Safety_Sense_W101RE_interior_(20211227).jpg |
+| `avanza-2022-dasbor.jpg` | dasbor | https://commons.wikimedia.org/wiki/File:2021_Toyota_Avanza_1.5_G_Toyota_Safety_Sense_W101RE_instrument_cluster_(20211227).jpg |
+| `avanza-2022-mesin.jpg` | mesin | https://commons.wikimedia.org/wiki/File:2021_Toyota_Avanza_1.5_G_Toyota_Safety_Sense_W101RE_2NR-VE_engine_(20211117).jpg |
+| `avanza-2022-velg.jpg` | lainnya | https://commons.wikimedia.org/wiki/File:2021_Toyota_Avanza_1.5_G_Toyota_Safety_Sense_W101RE_alloy_wheel_(20211227).jpg |
+| `avanza-2022-bagasi.jpg` | lainnya | https://commons.wikimedia.org/wiki/File:2021_Toyota_Avanza_1.5_G_Toyota_Safety_Sense_W101RE_trunk_(20211227).jpg |
+
+Catatan: video Avanza asli berlisensi bebas tidak tersedia di Pexels, Pixabay, maupun Wikimedia Commons, sehingga kedua Avanza memakai seri foto. Rara mengubah setiap foto menjadi adegan bergerak (mendekat dan bergeser) dengan transisi.
+
 ## Musik — `public/audio/musik-tenang.mp3`
 
 | Judul | Artis | URL | Lisensi |
