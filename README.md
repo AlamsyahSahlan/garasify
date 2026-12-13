@@ -34,16 +34,14 @@ Kalimat jawaban ditulis oleh **GitHub Copilot**. Angka (harga, cicilan, laporan)
 
 ```mermaid
 flowchart LR
-    A["Masukan<br/>chat pembeli, data mobil,<br/>atau perintah pemilik"] --> B["Antrean tugas<br/>di database"]
-    B --> C["Pekerja latar<br/>memilih agen"]
-    C --> D["Agen<br/>Rara, Dimas, Fajar,<br/>Sinta, Lia"]
-    D --> E["GitHub Copilot<br/>menulis kalimat"]
-    D --> F["Kode<br/>menghitung angka<br/>dan memeriksa jawaban"]
-    E -. "bila gagal" .-> M["Mode cadangan<br/>jawaban bawaan"]
-    E --> G["Hasil<br/>balasan Telegram, video iklan,<br/>jadwal, laporan"]
+    A["Masukan<br/>chat pembeli, data mobil,<br/>atau perintah pemilik"] --> B["Antrean tugas<br/>dan pekerja latar"]
+    B --> C["Agen<br/>Rara, Dimas, Fajar,<br/>Sinta, Lia"]
+    C --> D["GitHub Copilot<br/>menulis kalimat"]
+    C --> E["Kode<br/>menghitung angka<br/>dan memeriksa jawaban"]
+    D -. "bila gagal" .-> F["Mode cadangan<br/>jawaban bawaan"]
+    D --> G["Hasil<br/>balasan Telegram, video iklan,<br/>jadwal, laporan<br/>(tampil di Dasbor dan<br/>Kantor Virtual 3D)"]
+    E --> G
     F --> G
-    M --> G
-    G --> H["Dasbor dan<br/>Kantor Virtual 3D"]
 ```
 
 Contoh dari masukan sampai hasil:
